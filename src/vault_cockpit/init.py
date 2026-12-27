@@ -288,7 +288,7 @@ def propose(vault):
         git = (vault / ".git").exists()
         out["date_fallback"] = ["git", "file"] if git else ["file"]
         say("dates", "dates_git" if git else "dates_file")
-        if not git:
+        if not git and not pf["updated"]:
             hint("h_file_dates")
     know = {"active_status": [s for s in status if s.lower() in ACTIVE],
             "finished_status": [s for s in status if s.lower() in FINISHED],

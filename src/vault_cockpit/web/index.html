@@ -796,7 +796,7 @@ function viewHelp(){
     [true, "s_vault", {n:s.pages}, ""],
     [s.configured, "s_config", {}, `<a class="btn small" href="#/setup" style="margin-top:8px;display:inline-block">${esc(t("su_open"))}</a>`],
     [S.items.length+S.decisions.length>0, "s_first", {}, `<a class="btn small" href="#/new" style="margin-top:8px;display:inline-block">${esc(t("new"))}</a>`],
-    [null, "s_claude", {}, cmd(`claude mcp add vault-cockpit -- vault-cockpit --vault ${q(s.path)} mcp`)],
+    [null, "s_claude", {}, cmd(`claude mcp add vault-cockpit -- ${s.command} --vault ${q(s.path)} mcp`)],
     [s.sources>0, "s_sources", {n:s.sources, type:s.source_type}, ""],
     [S.config.unread, "s_unread", {}, ""],
     [S.config.ask && !!S.config.questions, "s_check", {}, ""],

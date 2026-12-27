@@ -76,7 +76,7 @@ def _git_dates(cfg):
 def _file_dates(cfg):
     """A function that dates a file by git or by the file itself, for pages that carry no date."""
     use, dates, changed = cfg["date_fallback"], {}, set()
-    if "git" in use and (cfg.vault / ".git").exists():
+    if "git" in use and store.has_git(cfg):
         try:
             dates, changed = _git_dates(cfg)
         except (OSError, RuntimeError, subprocess.SubprocessError):
@@ -281,7 +281,7 @@ def _git(cfg, *args):
 
 def _base(cfg, days):
     """The last commit before the period, or the empty tree if the vault is younger."""
-    if not (cfg.vault / ".git").exists():
+    if not store.has_git(cfg):
         return None
     since = (dt.date.today() - dt.timedelta(days=days)).isoformat()
     rev = _git(cfg, "rev-list", "-1", f"--before={since}T00:00:00", "HEAD").strip()

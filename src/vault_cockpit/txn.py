@@ -287,6 +287,9 @@ def git_commit(cfg, paths, message, attempts=5):
     on failure the paths are unstaged again so the rollback leaves the index clean."""
     if not (cfg.vault / ".git").exists():
         return
+    from . import store
+    if not store.has_git(cfg):
+        raise CheckFailed(["git.commit is on, but git is not installed on this computer"])
     rels = [p.resolve().relative_to(cfg.vault).as_posix() for p in paths]
     for i in range(attempts):
         add = subprocess.run(["git", "add", "-A", "--"] + rels, cwd=cfg.vault, capture_output=True, text=True, encoding="utf-8", errors="replace")

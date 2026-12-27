@@ -1,7 +1,11 @@
 """Local web server. Binds to 127.0.0.1 only; every write needs the session token."""
 import json
+import os
 import secrets
+import shlex
 import socket
+import sys
+import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
@@ -24,7 +28,7 @@ def state(cfg):
     thought_today = any(p.stem.startswith(store.today()) for p in knowledge.thoughts(cfg))
     return {"config": cfg.public(), "today": store.today(), "items": items, "decisions": store.decisions(cfg),
             "care": knowledge.due_today(cfg, pages, stale), "stale_total": len(stale),
-            "setup": {"path": str(cfg.vault), "configured": (cfg.vault / "cockpit.json").exists(), "pages": len(pages), "sources": sum(p["is_source"] for p in pages.values()),
+            "setup": {"path": str(cfg.vault), "command": shlex.quote(os.environ.get("VAULT_COCKPIT_COMMAND") or "vault-cockpit"), "configured": (cfg.vault / "cockpit.json").exists(), "pages": len(pages), "sources": sum(p["is_source"] for p in pages.values()),
                       "source_type": knowledge.source_types(cfg)},
             "reading": unread, "think": unread[0]["slug"] if unread and not thought_today else "",
             "inbox": [{k: e[k] for k in ("kind", "id", "title", "path")} for e in knowledge.inbox(cfg, pages)]}
@@ -180,6 +184,25 @@ def _listening(port):
     with socket.socket() as s:
         s.settimeout(0.3)
         return s.connect_ex(("127.0.0.1", port)) == 0
+
+
+def serve_app(cfg, port=0):
+    """For a program that shows the cockpit in a window of its own: reports the address as one line of
+    JSON and ends as soon as that program closes its end of standard input, also when it crashes."""
+    port = 0 if port and _listening(port) else port
+    httpd = ThreadingHTTPServer(("127.0.0.1", port), BaseHTTPRequestHandler)
+    port = httpd.server_address[1]
+    httpd.RequestHandlerClass = make_handler(cfg, secrets.token_urlsafe(24), port)
+    httpd.daemon_threads = True
+
+    def wait():
+        while sys.stdin.buffer.read(1024):
+            pass
+        httpd.shutdown()
+    threading.Thread(target=wait, daemon=True).start()
+    print(json.dumps({"url": f"http://127.0.0.1:{port}/", "port": port}), flush=True)
+    httpd.serve_forever()
+    httpd.server_close()
 
 
 def serve(cfg, port=8765, open_browser=True, find_port=False):

@@ -721,6 +721,22 @@ class OtherVaultsTest(unittest.TestCase):
         with self.assertRaises(actions.Invalid):
             server.confirm(cfg)
 
+    def test_app_mode(self):
+        import subprocess
+        env = dict(__import__("os").environ, PYTHONPATH=str(ROOT / "src"), VAULT_COCKPIT_COMMAND="/My App/vault-cockpit")
+        p = subprocess.Popen([sys.executable, "-m", "vault_cockpit", "--vault", str(self.tmp), "serve", "--app", "--port", "0"],
+                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env)
+        lines = [p.stdout.readline() for _ in range(1)]
+        url = json.loads(lines[0])["url"]
+        with urllib.request.urlopen(url + "api/state") as r:
+            s = json.load(r)
+        self.assertTrue(s["config"]["readonly"])
+        self.assertEqual(s["setup"]["command"], "'/My App/vault-cockpit'")
+        p.stdin.close()
+        self.assertEqual(p.wait(10), 0)
+        p.stdout.close()
+        self.assertEqual(list(self.tmp.iterdir()), [])
+
     def test_dates(self):
         for text, want in {"2026-01-02T10:00": "2026-01-02", "January 1, 2026 3:04 PM": "2026-01-01", "3. März 2026": "2026-03-03",
                            "03.02.2026": "2026-02-03", "[[Jan 1st, 2026]]": "2026-01-01", "01/02/2026": "", "soon": ""}.items():
