@@ -20,24 +20,22 @@ keeps both as plain Markdown files in your vault:
 
 ## Try it
 
-You need Python 3.9 or newer. The demo vault is fictional.
-
-```bash
-git clone https://github.com/rammc/vault-cockpit && cd vault-cockpit
-PYTHONPATH=src python3 -m vault_cockpit --vault examples/demo-vault serve
-```
-
-## Use it with your vault
+You need Python 3.9 or newer and [pipx](https://pipx.pypa.io).
 
 ```bash
 pipx install git+https://github.com/rammc/vault-cockpit
+vault-cockpit demo
 ```
 
-1. Add a `cockpit.json` to the vault root ([schema](spec/cockpit.schema.json), [German example](examples/german.cockpit.json)).
+This opens a fictional vault in your browser. Your changes are gone when you stop it.
+
+## Use it with your vault
+
+1. `vault-cockpit --vault ~/my-vault init` reads your vault and proposes a `cockpit.json`: folders, language, and your own words for types and statuses. It asks before it writes that one file.
 2. If you already keep a list of open questions, `vault-cockpit --vault ~/my-vault migrate` shows how it would be split into files. Add `--write` to do it.
 3. Start the cockpit with `vault-cockpit --vault ~/my-vault serve`. The question mark at the bottom left explains the daily routine and shows which setup steps are missing.
 
-Or let Claude Code do the setup with the [setup prompt](docs/SETUP_PROMPT.md). It reads your vault first and asks before it writes.
+Or let Claude Code do the setup with the [setup prompt](docs/SETUP_PROMPT.md). It also asks about the things `init` cannot see.
 
 ## Connect Claude
 

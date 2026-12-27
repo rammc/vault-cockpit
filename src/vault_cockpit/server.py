@@ -1,6 +1,7 @@
 """Local web server. Binds to 127.0.0.1 only; every write needs the session token."""
 import json
 import secrets
+import socket
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
@@ -23,7 +24,7 @@ def state(cfg):
     thought_today = any(p.stem.startswith(store.today()) for p in knowledge.thoughts(cfg))
     return {"config": cfg.public(), "today": store.today(), "items": items, "decisions": store.decisions(cfg),
             "care": knowledge.due_today(cfg, pages, stale), "stale_total": len(stale),
-            "setup": {"path": str(cfg.vault), "pages": len(pages), "sources": sum(p["is_source"] for p in pages.values()),
+            "setup": {"path": str(cfg.vault), "configured": (cfg.vault / "cockpit.json").exists(), "pages": len(pages), "sources": sum(p["is_source"] for p in pages.values()),
                       "source_type": knowledge.source_types(cfg)},
             "reading": unread, "think": unread[0]["slug"] if unread and not thought_today else "",
             "inbox": [{k: e[k] for k in ("kind", "id", "title", "path")} for e in knowledge.inbox(cfg, pages)]}
@@ -146,11 +147,21 @@ def make_handler(cfg, token, port):
     return Handler
 
 
-def serve(cfg, port=8765, open_browser=True):
+def _listening(port):
+    with socket.socket() as s:
+        s.settimeout(0.3)
+        return s.connect_ex(("127.0.0.1", port)) == 0
+
+
+def serve(cfg, port=8765, open_browser=True, find_port=False):
+    if _listening(port):  # asked first: Windows would let two servers share a port
+        if not find_port:
+            raise RuntimeError(f"port {port} is in use, maybe by another cockpit; choose one with --port")
+        port = next((p for p in range(port + 1, port + 20) if not _listening(p)), port)
     token = secrets.token_urlsafe(24)
     httpd = ThreadingHTTPServer(("127.0.0.1", port), make_handler(cfg, token, port))
     url = f"http://127.0.0.1:{port}/"
-    print(f"Vault Cockpit for {cfg.vault} on {url}  (Ctrl+C to stop)")
+    print(f"Vault Cockpit for {cfg.vault} on {url}  (Ctrl+C to stop)", flush=True)
     if open_browser:
         webbrowser.open(url)
     try:

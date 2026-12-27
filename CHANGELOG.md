@@ -2,6 +2,18 @@
 
 Notable changes to this project, newest first.
 
+## 0.4.0 (2026-12-27)
+
+### New
+- **`vault-cockpit init`** reads your vault and proposes a `cockpit.json`: folders, language, and your words for types, statuses and fields. It says what each part is based on and asks before it writes.
+- **`vault-cockpit demo`** opens a fictional vault with one command, without cloning the repository.
+- The page “How it works” shows whether your vault has its own settings.
+
+### Changed
+- A list of open questions written by hand is no longer replaced by the first action. Run `migrate` first, or choose another file for the overview.
+- `sources` in the frontmatter may contain web addresses.
+- A clear message if the port is already in use.
+
 ## 0.3.0 (2026-12-27)
 
 ### New

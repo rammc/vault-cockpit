@@ -3,6 +3,8 @@
 ## CLI
 
 ```
+vault-cockpit [--vault PATH] init [--yes]
+vault-cockpit demo [--port 8765] [--to DIR]
 vault-cockpit [--vault PATH] serve [--port 8765] [--no-browser]
 vault-cockpit [--vault PATH] mcp
 vault-cockpit [--vault PATH] migrate [--write] [--json]
@@ -16,6 +18,19 @@ vault-cockpit [--vault PATH] suggest ID {done,stale,duplicate,keep} REASON
 ```
 
 `--vault` defaults to `$VAULT_COCKPIT_VAULT`, then the current directory.
+
+## First setup
+
+`init` reads all pages and proposes a `cockpit.json`. It recognises the wiki folder, the
+language, the types for sources, decisions and questions, domains, date fields, status words
+and the marker for unread signals, in English and German. It writes only `cockpit.json`, only
+after a yes, and never replaces an existing file. With an existing file it lists settings that
+fit your vault and are not in it, for example after an update.
+
+It relaxes checks your pages would fail today and says so. Git commits, lint and index commands
+stay off, because they are your choice.
+
+A list of questions written by hand is never replaced. If one is found, run `migrate` first.
 
 ## Configuration
 

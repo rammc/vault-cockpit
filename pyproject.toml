@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -27,4 +27,4 @@ version = { attr = "vault_cockpit.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-vault_cockpit = ["web/*.html", "web/*.svg"]
+vault_cockpit = ["web/*.html", "web/*.svg", "demo_vault/**/*"]

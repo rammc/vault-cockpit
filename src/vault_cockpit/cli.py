@@ -2,9 +2,13 @@
 import argparse
 import json
 import os
+import shlex
+import signal
 import sys
+import tempfile
+from pathlib import Path
 
-from . import __version__, actions, config, generate, knowledge, migrate, store
+from . import __version__, actions, config, generate, init, knowledge, migrate, store
 from .txn import CheckFailed, Transaction
 
 
@@ -18,25 +22,57 @@ def _vault(args):
 
 def _no_wiki(cfg):
     """Say what to do next instead of only what is missing."""
-    msg = f"no wiki folder at {cfg.path('wiki')}"
     if not cfg.vault.is_dir():
         return f"no folder at {cfg.vault}; pass the path of your vault with --vault"
+    msg = f"no wiki folder at {cfg.path('wiki')}"
     if (cfg.vault / "cockpit.json").exists():
         return msg + "; check paths.wiki in cockpit.json"
-    found = sorted(d.name for d in cfg.vault.iterdir()
-                   if d.is_dir() and not d.name.startswith(".") and next(d.rglob("*.md"), None))
-    if any(cfg.vault.glob("*.md")):
-        found.append(".")
-    if not found:
-        return msg + "; there are no Markdown files in this folder, pass the path of your vault with --vault"
-    w = found[0]
-    pre = "" if w == "." else w + "/"
-    example = {"paths": {"wiki": w, "items": f"{pre}open", "overview": f"{pre}open.md", "log": f"{pre}log.md",
-                         "decisions": [f"{pre}decisions"]}}
-    return (f"{msg}\nFolders with Markdown files: {', '.join(found)}\n\n"
-            f"Save this as {cfg.vault / 'cockpit.json'} and adjust it if another folder is the right one:\n\n"
-            f"{json.dumps(example, indent=2)}\n\n"
-            "Or let Claude Code do the setup: https://github.com/rammc/vault-cockpit/blob/main/docs/SETUP_PROMPT.md")
+    return (f"{msg}\n`vault-cockpit --vault {shlex.quote(str(cfg.vault))} init` reads your vault and proposes the settings.\n"
+            "`vault-cockpit demo` shows the cockpit with a sample vault.")
+
+
+def _init(vault, yes):
+    proposal, found, hints = init.propose(vault)
+    vault = config.load(vault).vault
+    print(f"Vault: {vault}\n")
+    for label, text in found:
+        print(f"  {label + ':':<16} {text}")
+    for h in hints:
+        print(f"\n  Note: {h}")
+    if (vault / "cockpit.json").exists():
+        new = init.missing(vault, proposal)
+        print("\ncockpit.json already exists and stays as it is.")
+        if new:
+            print("It does not mention these settings, which fit your vault:\n\n" + init.dump(new))
+        return
+    print("\nProposed cockpit.json:\n\n" + init.dump(proposal) + "\n")
+    if not yes:
+        try:
+            yes = input(f"Write it to {vault / 'cockpit.json'}? Your pages stay as they are. [y/N] ").strip().lower() in ("y", "yes", "j", "ja")
+        except EOFError:
+            print()
+    if not yes:
+        print("Nothing written.")
+        return
+    init.write(vault, proposal)
+    call = f"vault-cockpit --vault {shlex.quote(str(vault))}"
+    print("Written. Next:\n")
+    if any("`migrate`" in h for h in hints):
+        print(f"  {call} migrate        see how your list would be split, then add --write")
+    print(f"  {call} serve")
+
+
+def _demo(port, to):
+    from .server import serve
+    if to:
+        print(f"Sample vault: {init.copy_demo(to)}")
+        return
+    for name in ("SIGTERM", "SIGHUP"):  # closing the terminal also has to remove the copy
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), signal.default_int_handler)
+    with tempfile.TemporaryDirectory(prefix="vault-cockpit-") as d:
+        print("This is a fictional vault. Try anything, your changes are gone when you stop.")
+        serve(config.load(init.copy_demo(Path(d) / "demo-vault")), port, find_port=True)
 
 
 def _print(obj, as_json):
@@ -64,6 +100,13 @@ def main(argv=None):
     s = sub.add_parser("serve", help="start the local web cockpit")
     s.add_argument("--port", type=int, default=8765)
     s.add_argument("--no-browser", action="store_true")
+
+    n = sub.add_parser("init", help="read the vault and propose a cockpit.json")
+    n.add_argument("--yes", action="store_true", help="write the file without asking")
+
+    dm = sub.add_parser("demo", help="open the cockpit with a fictional sample vault")
+    dm.add_argument("--port", type=int, default=8765)
+    dm.add_argument("--to", metavar="DIR", help="copy the sample vault to a new folder instead of opening it")
 
     sub.add_parser("mcp", help="serve the agent's tools over MCP on stdin/stdout")
 
@@ -100,6 +143,13 @@ def main(argv=None):
     ls.add_argument("--all", action="store_true")
 
     args = ap.parse_args(argv)
+    try:
+        if args.cmd == "init":
+            return _init(args.vault or os.environ.get("VAULT_COCKPIT_VAULT") or ".", args.yes)
+        if args.cmd == "demo":
+            return _demo(args.port, args.to)
+    except (OSError, RuntimeError) as e:
+        sys.exit(f"error: {e}")
     cfg = _vault(args)
     try:
         if args.cmd == "serve":
@@ -115,7 +165,8 @@ def main(argv=None):
             else:
                 _print(json.dumps(summary, ensure_ascii=False, indent=2), False)
                 if not drafts:
-                    print(f"no overview page at {cfg['paths']['overview']}, nothing to migrate. Start with `add`.")
+                    what = "no open questions found in" if cfg.path("overview").exists() else "no overview page at"
+                    print(f"{what} {cfg['paths']['overview']}, nothing to migrate.")
                 elif not args.write:
                     print("dry run, nothing written. Add --write to migrate.")
         elif args.cmd == "generate":
@@ -149,7 +200,7 @@ def main(argv=None):
         for p in e.problems:
             print("  -", p, file=sys.stderr)
         sys.exit(2)
-    except (actions.Invalid, KeyError, RuntimeError) as e:
+    except (actions.Invalid, KeyError, OSError, RuntimeError) as e:
         sys.exit(f"error: {e}")
 
 

@@ -11,10 +11,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from vault_cockpit import actions, config, fm, generate, knowledge, mcp, migrate, questions, server, store  # noqa: E402
+from vault_cockpit import actions, cli, config, fm, generate, init, knowledge, mcp, migrate, questions, server, store  # noqa: E402
 from vault_cockpit.txn import CheckFailed  # noqa: E402
 
-DEMO = ROOT / "examples" / "demo-vault"
+DEMO = ROOT / "src" / "vault_cockpit" / "demo_vault"
 
 
 def _rmtree(path):
@@ -501,21 +501,79 @@ class McpTest(VaultCase):
 
 
 class FirstStepsTest(unittest.TestCase):
-    def test_hint_works_as_given(self):
-        import tempfile
-        from vault_cockpit import cli
-        with tempfile.TemporaryDirectory() as d:
-            v = Path(d).resolve()
-            (v / "notes").mkdir()
-            (v / "notes" / "Garden.md").write_text("# Garden\n", encoding="utf-8")
-            with self.assertRaises(SystemExit) as e:
-                cli._vault(type("A", (), {"vault": str(v)}))
-            hint = str(e.exception.code)
-            (v / "cockpit.json").write_text(hint[hint.index("{"):hint.rindex("}") + 1], encoding="utf-8")
-            cfg = cli._vault(type("A", (), {"vault": str(v)}))
-            actions.create_item(cfg, "First question?", pages=["Garden"])
-            self.assertEqual(len(server.state(cfg)["items"]), 1)
-            self.assertEqual(server.state(cfg)["setup"]["pages"], 1)
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp()).resolve()
+
+    def tearDown(self):
+        _rmtree(self.tmp)
+
+    def page(self, name, text):
+        p = self.tmp / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding="utf-8")
+
+    def cli(self, *args, answer=None):
+        import contextlib
+        import io
+        from unittest import mock
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), mock.patch("builtins.input", side_effect=[answer] if answer else EOFError):
+            cli.main(["--vault", str(self.tmp), *args])
+        return out.getvalue()
+
+    def test_init_asks_and_never_overwrites(self):
+        self.page("notes/Garden.md", "# Garden\n\nThe garden and the tools.\n")
+        with self.assertRaises(SystemExit) as e:
+            self.cli("list")
+        self.assertIn(" init`", str(e.exception.code))
+        self.assertIn("Nothing written", self.cli("init"))
+        self.assertFalse((self.tmp / "cockpit.json").exists())
+        self.cli("init", answer="y")
+        self.assertEqual(config.load(self.tmp)["paths"]["wiki"], "notes")
+        self.cli("add", "First question?", "--page", "Garden")
+        self.assertEqual(len(server.state(config.load(self.tmp))["items"]), 1)
+        before = (self.tmp / "cockpit.json").read_bytes()
+        self.assertIn("already exists", self.cli("init", "--yes"))
+        self.assertEqual((self.tmp / "cockpit.json").read_bytes(), before)
+
+    def test_init_finds_the_words_of_a_german_vault(self):
+        for area in ("beruf", "privat"):
+            for n in (1, 2):
+                self.page(f"Wiki/{area}/entscheidungen/2026-0{n}-01-{area}.md",
+                          f"---\ntitle: E\ntype: entscheidung\ndomain: {area}\nstatus: gilt\nentschieden_von: ich\n---\n\nDas ist die Wahl.\n")
+        self.page("Wiki/beruf/quellen/2026-03-01-brief.md", "---\ntitle: B\ntype: quelle\ndomain: beruf\nstatus: aktiv\n"
+                  "updated: 2026-03-02\n---\n\nDer Brief ist nicht lang. [nicht gelesen]\n")
+        p, _, _ = init.propose(self.tmp)
+        self.assertEqual((p["vault_language"], p["types"]["source"], p["unread_marker"]), ("de", "quelle", "[nicht gelesen]"))
+        self.assertEqual(p["paths"]["decisions"], ["Wiki/*/entscheidungen"])
+        self.assertEqual(p["decision_fields"]["decided_by"], "entschieden_von")
+        self.assertEqual(p["knowledge"]["active_status"], ["aktiv"])
+
+    def test_a_hand_written_list_is_never_replaced(self):
+        text = "# Open questions\n\n## Shop\n\n- Which payment methods do we offer?\n- Who signs the contract?\n"
+        self.page("Wiki/open.md", text)
+        self.assertIn("migrate", self.cli("init", "--yes"))
+        cfg = config.load(self.tmp)
+        with self.assertRaises(CheckFailed):
+            actions.create_item(cfg, "New one?")
+        self.assertEqual((self.tmp / "Wiki/open.md").read_text(encoding="utf-8"), text)
+        self.assertEqual(store.items(cfg), [])
+        migrate.run(cfg, write=True)
+        actions.create_item(cfg, "New one?")
+        self.assertEqual(len(store.items(cfg)), 3)
+
+    def test_demo_copy(self):
+        self.cli("demo", "--to", str(self.tmp / "demo"))
+        self.assertEqual(snapshot(self.tmp / "demo"), snapshot(DEMO))
+
+    def test_missing_settings(self):
+        shutil.copytree(DEMO, self.tmp / "v")
+        f = self.tmp / "v" / "cockpit.json"
+        data = json.loads(f.read_text(encoding="utf-8"))
+        del data["unread_marker"], data["types"]
+        f.write_text(json.dumps(data), encoding="utf-8")
+        new = init.missing(self.tmp / "v", init.propose(self.tmp / "v")[0])
+        self.assertEqual((new["unread_marker"], new["types"]["source"]), ("[unread]", "quelle"))
 
 
 class KnowledgeTest(VaultCase):

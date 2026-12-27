@@ -273,7 +273,8 @@ stateDiagram-v2
 | Web UI | `web/index.html` | Single page, vanilla JS, no build step. Views: Today, questions, item, register, decision, suggestions, knowledge, changes, reading, vault check, inbox, new. German and English, light and dark. Built for the desktop |
 | HTTP API | `server.py` | `GET /api/state`, `POST /api/...` for every action. Host, Origin and token checks |
 | MCP server | `mcp.py` | The agent's actions as tools on stdin/stdout. No tool answers, closes or decides |
-| CLI | `cli.py` | `serve`, `mcp`, `migrate`, `generate`, `list`, `add`, `inbox`, `done`, `suggest`, `stale` |
+| First setup | `init.py` | Reads a vault and proposes `cockpit.json`; copies the demo vault |
+| CLI | `cli.py` | `init`, `demo`, `serve`, `mcp`, `migrate`, `generate`, `list`, `add`, `inbox`, `done`, `suggest`, `stale` |
 | Actions | `actions.py` | Business logic of every change, one transaction each |
 | Transaction | `txn.py` | Lock, RAW guard, rollback, generators, checks, lint, git |
 | Reader | `store.py` | Parses items and decisions, attaches review hints |
@@ -386,6 +387,7 @@ links, RAW sources, and at most one valid decision per subject.
 | Agent edits overview by hand | Agent uses `add` / `suggest` / `done` | Skill | Done |
 | Rules checked after the fact | Rules enforced while writing | MCP server exposing the same actions to the agent | Done (`mcp`) |
 | Pages fall behind unnoticed | Ranked list, a few a day | `knowledge.py`, Today and Knowledge views | Done |
+| Settings written by hand | Proposed from the vault | `init` | Done |
 | No measure of retrieval quality | Fixed questions with expected pages | Vault check | Done |
 | Single owner | Several owners | Owner list exists; per-owner views and notifications | Open |
 
@@ -397,7 +399,7 @@ links, RAW sources, and at most one valid decision per subject.
 | Two writers at once (cockpit and an editor) | Low | Medium | Writes are small and atomic per file; git shows conflicts |
 | Migration misreads an unusual overview layout | Medium | Low | Dry run first; nothing is closed automatically |
 | Lint output format changes | Low | Medium | `no-regression` only compares `Label: N` lines; `exit` mode as fallback |
-| Overview edited by hand | Medium | Low | Header says "generated"; the next action overwrites it |
+| Overview edited by hand | Medium | Low | Header says "generated"; the next action overwrites it. A page without that header is never replaced, except by `migrate` |
 
 ## 11. Architecture governance
 

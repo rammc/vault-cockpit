@@ -196,6 +196,7 @@ const I18N = {
     h_title:"How it works", h_sub:"Claude maintains the wiki. You answer and decide.",
     f1:"Claude asks", f1_t:"While it takes in new sources, Claude records what it cannot know as an open question.", f2:"You answer", f2_t:"In Today, in your own words. Two minutes are often enough.", f3:"Claude works it in", f3_t:"It updates the pages, names your answer as the source and takes the entry out of its inbox.",
     h_setup:"Setup", s_vault:"Vault connected", s_vault_y:"Pages found: {n}.", s_vault_n:"",
+    s_config:"Settings match your vault", s_config_y:"Read from `cockpit.json`.", s_config_n:"The cockpit runs with default settings. This command reads your vault and proposes better ones. It asks before it writes.",
     s_first:"Record a first question", s_first_y:"Done.", s_first_n:"Something about your notes that only you can answer.",
     s_claude:"Connect Claude", s_claude_y:"", s_claude_n:"Run this once in the terminal, in the folder of your vault. The cockpit cannot see whether it is already done.",
     s_sources:"Recognise sources", s_sources_y:"{n} source pages found. The cockpit can tell which pages fall behind.", s_sources_n:"No page has the type `{type}`. Set `types.source` in `cockpit.json` to the word you use, and the cockpit finds pages that fall behind.",
@@ -273,6 +274,7 @@ const I18N = {
     h_title:"So funktioniert’s", h_sub:"Claude pflegt das Wiki. Du antwortest und entscheidest.",
     f1:"Claude fragt", f1_t:"Beim Einarbeiten neuer Quellen hält Claude als offene Frage fest, was es nicht wissen kann.", f2:"Du antwortest", f2_t:"In „Heute“, in deinen eigenen Worten. Oft reichen zwei Minuten.", f3:"Claude arbeitet ein", f3_t:"Es aktualisiert die Seiten, nennt deine Antwort als Quelle und nimmt den Eintrag aus seiner Inbox.",
     h_setup:"Einrichtung", s_vault:"Vault verbunden", s_vault_y:"Gefundene Seiten: {n}.", s_vault_n:"",
+    s_config:"Einstellungen passen zum Vault", s_config_y:"Stehen in `cockpit.json`.", s_config_n:"Das Cockpit läuft mit Standardwerten. Dieser Befehl liest dein Vault und schlägt passende vor. Er fragt, bevor er schreibt.",
     s_first:"Eine erste Frage anlegen", s_first_y:"Erledigt.", s_first_n:"Etwas zu deinen Notizen, das nur du beantworten kannst.",
     s_claude:"Claude verbinden", s_claude_y:"", s_claude_n:"Einmal im Terminal ausführen, im Ordner deines Vaults. Ob das schon geschehen ist, kann das Cockpit nicht sehen.",
     s_sources:"Quellen erkennen", s_sources_y:"{n} Quellen-Seiten gefunden. Das Cockpit sieht, welche Seiten zurückliegen.", s_sources_n:"Keine Seite hat den Typ `{type}`. Trage in `cockpit.json` unter `types.source` dein Wort dafür ein, dann findet das Cockpit Seiten, die zurückliegen.",
@@ -755,6 +757,7 @@ function viewHelp(){
   // null: the cockpit cannot see this one from here
   const steps = [
     [true, "s_vault", {n:s.pages}, ""],
+    [s.configured, "s_config", {}, cmd(`vault-cockpit --vault ${q(s.path)} init`)],
     [S.items.length+S.decisions.length>0, "s_first", {}, `<a class="btn small" href="#/new" style="margin-top:8px;display:inline-block">${esc(t("new"))}</a>`],
     [null, "s_claude", {}, cmd(`claude mcp add vault-cockpit -- vault-cockpit --vault ${q(s.path)} mcp`)],
     [s.sources>0, "s_sources", {n:s.sources, type:s.source_type}, ""],
