@@ -14,8 +14,10 @@ install -m 755 launcher.sh "$app/Contents/Resources/bin/vault-cockpit"
 rsync -a --exclude __pycache__ ../src/vault_cockpit "$app/Contents/Resources/lib/"
 cp ../LICENSE "$app/Contents/Resources/"
 if [ -n "${PYTHON_RUNTIME:-}" ]; then
-  rsync -a --exclude __pycache__ --exclude test --exclude idlelib --exclude tkinter --exclude ensurepip --exclude include \
-    --exclude site-packages --exclude 'tcl*' --exclude 'tk*' --exclude 'libtcl*' --exclude 'libtk*' --exclude share \
+  rsync -a --exclude __pycache__ --exclude /include --exclude /share --exclude /lib/pkgconfig --exclude '/lib/*.tbd.in' \
+    --exclude '/lib/tcl*' --exclude '/lib/tk*' --exclude '/lib/itcl*' --exclude '/lib/thread*' --exclude '/lib/libtcl*' \
+    --exclude '/lib/libtk*' --exclude '/lib/python3*/test' --exclude '/lib/python3*/idlelib' --exclude '/lib/python3*/tkinter' \
+    --exclude '/lib/python3*/ensurepip' --exclude '/lib/python3*/site-packages' \
     "$PYTHON_RUNTIME/" "$app/Contents/Resources/python/"
   "$app/Contents/Resources/python/bin/python3" -I -m compileall -q "$app/Contents/Resources/python/lib" "$app/Contents/Resources/lib" || true
 fi
@@ -30,4 +32,8 @@ if [ -d "$app/Contents/Resources/python" ]; then
 fi
 "${sign[@]}" "$app"
 codesign --verify --deep --strict "$app"
+# start it once the way the app does: input is closed, so it ends at once
+probe=$(mktemp -d)
+"$app/Contents/Resources/bin/vault-cockpit" --vault "$probe" serve --app --port 0 </dev/null | grep -q '"url"'
+rmdir "$probe"
 du -sh "$app"
