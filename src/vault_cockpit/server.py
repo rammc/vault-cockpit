@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import actions, config, connect, init, knowledge, questions, store
+from . import actions, config, connect, init, knowledge, questions, store, structure
 from .txn import CheckFailed
 
 
@@ -109,6 +109,8 @@ def make_handler(cfg, token, port):
                     return self._send(200, setup(cfg))
                 if path == "/api/claude":
                     return self._send(200, connect.status(cfg))
+                if path == "/api/structure":
+                    return self._send(200, structure.overview(cfg))
                 if path == "/api/knowledge":
                     return self._send(200, knowledge.overview(cfg))
                 if path in ("/api/changes", "/api/diff"):

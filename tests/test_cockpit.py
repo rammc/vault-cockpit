@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from vault_cockpit import actions, cli, config, connect, fm, generate, init, knowledge, mcp, migrate, pages, questions, server, store  # noqa: E402
+from vault_cockpit import actions, cli, config, connect, fm, generate, init, knowledge, mcp, migrate, pages, questions, server, store, structure  # noqa: E402
 from vault_cockpit.txn import CheckFailed  # noqa: E402
 
 DEMO = ROOT / "src" / "vault_cockpit" / "demo_vault"
@@ -891,6 +891,55 @@ class KnowledgeTest(VaultCase):
         questions.setup(cfg)
         self.assertEqual({q["expected"][0] for q in questions.questions(cfg)}, {"Garden", "Tomatoes"})
         self.assertEqual(set(knowledge.scan(cfg)), {"Garden", "Tomatoes"})
+
+
+class StructureTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(_rmtree, self.tmp)
+
+    def page(self, name, body="", **data):
+        f = self.tmp / "Wiki" / f"{name}.md"
+        f.parent.mkdir(exist_ok=True)
+        rows = "".join(f"{k}: {json.dumps(v)}\n" for k, v in data.items())
+        f.write_text(f"---\ntitle: {name}\n{rows}---\n{body}\n", encoding="utf-8")
+
+    def test_words_that_look_alike(self):
+        same = lambda *w: len(structure.variants(dict.fromkeys(w, 1))) == 1
+        for pair in (("meeting-transcript", "meeting-transkript"), ("one-pager", "onepager"), ("event", "events"), ("Präsentation", "praesentation")):
+            self.assertTrue(same(*pair), pair)
+        for pair in (("sales-ai", "sales-api"), ("release-2025", "release-2026"), ("delivery", "delivery-ai"), ("import", "export")):
+            self.assertFalse(same(*pair), pair)
+
+    def test_overview(self):
+        for i in range(10):
+            self.page(f"topic{i}", type="topic", status="active", summary="x")
+        self.page("project", "[[topic1]]", type="project", status="active")
+        for i in range(20):
+            self.page(f"s{i}", type="source", status="done", topics=[f"topic{i % 9}"], kind="web-page")
+        self.page("odd", type="source", status="done", topics=["project", "nowhere"], kind="webpage")
+        self.page("loose", type="source", status="done", topics=[], kind="web-page")
+        self.page("text", "[[topic2]]", type="source", status="done", kind="web-page")
+        self.page("contents", " ".join(f"[[{p.stem}]]" for p in (self.tmp / "Wiki").glob("*.md")))
+        before = snapshot(self.tmp)
+        o = structure.overview(config.load(self.tmp))
+        self.assertEqual(snapshot(self.tmp), before)
+        rel = o["relations"][0]
+        self.assertEqual((rel["field"], rel["n"], rel["main"]), ("topics", 21, "topic"))
+        self.assertEqual([(x["slug"], x["target"]) for x in rel["broken"] + rel["other"]], [("odd", "nowhere"), ("odd", "project")])
+        slugs = lambda k: [p["slug"] for p in o[k]["pages"]]
+        self.assertEqual(o["lists"], ["contents"])
+        self.assertNotIn("", [x["type"] for x in o["types"]])
+        self.assertEqual((slugs("loose"), slugs("unnamed"), slugs("orphans")), (["loose"], ["loose", "text"], ["topic9"]))
+        self.assertEqual([[v["word"] for v in g] for f in o["words"] if f["field"] == "kind" for g in f["variants"]], [["web-page", "webpage"]])
+        self.assertIn(("source", "topics", 1), [(m["type"], m["field"], m["total"]) for m in o["missing"]])
+
+    def test_vault_without_types(self):
+        (self.tmp / "Wiki").mkdir()
+        (self.tmp / "Wiki" / "a.md").write_text("Just [[b]]", encoding="utf-8")
+        o = structure.overview(config.load(self.tmp))
+        self.assertEqual((o["types"][0]["type"], o["relations"], o["words"]), ("", [], []))
+        self.assertEqual(structure.overview(config.load(self.tmp / "Wiki"))["total"], 0)
 
 
 FAKE_CLAUDE = """#!{python}

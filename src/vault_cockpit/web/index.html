@@ -65,6 +65,13 @@ header .foot{display:flex;gap:4px;padding:12px 2px 0;border-top:1px solid var(--
 .steps .body{flex:1;gap:8px;padding-top:2px}.steps .body>b+.sub{margin-top:-6px}
 .steps .ok .mark{background:var(--green-soft);color:var(--green)}.steps .now .mark{background:var(--accent);color:var(--on-accent)}
 .steps .later>.body>b{color:var(--muted);font-weight:500}
+.map{display:block;width:100%;max-width:760px;margin:0 auto}.map line{stroke:var(--accent);opacity:.32}.map circle{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}.map .src{fill:var(--green-soft);stroke:var(--green)}
+.map text{font:600 13px var(--sans);fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--panel);stroke-width:5px;stroke-linejoin:round}.map .c{font-weight:400;fill:var(--muted);font-size:12px}
+.finds{list-style:none;margin:0;padding:0}.finds>li{border-bottom:1px solid var(--line2)}.finds>li:last-child{border:0}
+.finds summary{display:flex;align-items:center;gap:14px;padding:13px 20px;margin:0!important;color:var(--ink);list-style:none}.finds summary::-webkit-details-marker{display:none}.finds summary:hover{background:var(--line2)}
+.finds summary .n{flex:none;min-width:42px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums;background:var(--amber-soft);color:var(--amber-ink);border-radius:8px;padding:3px 8px}
+.finds summary::after{content:"";margin-left:auto;flex:none;width:7px;height:7px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}.finds [open]>summary::after{transform:rotate(-135deg)}
+.finds .in{padding:2px 20px 16px 76px;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;max-height:340px;overflow:auto}
 .cmd{display:flex;gap:10px;align-items:center;margin-top:8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 8px 8px 12px}.cmd code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:12.5px}
 main{min-width:0;padding:28px 32px 56px;display:flex;flex-direction:column;gap:18px}
 main>*{width:100%;max-width:1180px}
@@ -237,6 +244,13 @@ const I18N = {
     go_claude:"Start in Claude Code", go_hint:"Opens a terminal window in this vault and begins right away. This uses your Claude plan.", go_ok:"Claude Code is opening", copy_prompt:"Copy the prompt",
     s_check_n:"Fixed questions show whether Claude finds the right pages.",
     ck_what:"The cockpit asks Claude Code each question and compares the pages it names. This works without the connection.", ck_new:"Not set up yet", ck_new_t:"The cockpit creates `{q}` with a few questions about your most linked pages. Replace them later with questions you really ask.", ck_new_ask:"Your questions are there. What is missing is the command that asks Claude.", ck_make:"Set up the vault check", ck_edit:"The questions are in `{q}`.", ck_noclaude:"Claude Code was not found on this computer. The check needs it.",
+    structure:"Structure", x_title:"Structure", x_sub:"The model your notes really follow, read from {n} pages. Nothing is changed here.", d_structure:"Which kinds of pages there are, how they relate, and where the model frays.",
+    x_map:"Pages and their links", x_map_t:"The larger the circle, the more pages. The thicker the line, the more links.", x_none:"no type",
+    x_look:"Worth a look", x_clean:"Nothing stands out. Pages, relations and words fit together.",
+    x_loose:"Sources without any connection", x_loose_t:"No link leads from or to a knowledge page.", x_orphans:"Pages nothing links to", x_orphans_t:"Claude only finds them by searching.", x_broken:"“{f}” names pages that do not exist", x_broken_t:"Spelled differently, renamed or never created.", x_other:"“{f}” points to another kind of page", x_other_t:"It almost always means the type “{m}”.", x_missing:"“{f}” is missing", x_missing_t:"Nearly all pages of the type “{m}” have this field.", x_variants:"Similar words in “{f}”", x_tagvars:"Similar tags", x_variants_t:"Perhaps the same thing. The cockpit only compares the spelling.",
+    x_unnamed:"Sources that name no relation in their fields", x_unnamed_t:"Most of them may still be linked in the text. Only a field such as {f} says which project or topic a source belongs to.",
+    x_types:"Kinds of pages", x_type:"Type", x_status:"Status", x_rel:"Relations", x_rel_t:"Fields whose values are pages.", x_field:"Field", x_from:"From", x_to:"To", x_n:"Links", x_norel:"No field names other pages. Relations only exist as links in the text.",
+    x_words:"Words in use", x_words_t:"Fields with a small set of values.", x_values:"Values", x_tags:"Tags", x_tags_n:"{a} different, {b} of them used once", x_more:"and {n} more", x_lists:"Left out as directories, because they link to at least half of all pages: {n}.",
     help:"How it works", lang_to:"Switch to English", copy:"Copy", 
     h_title:"How it works", h_sub:"Claude maintains the wiki. You answer and decide.",
     f1:"Claude asks", f1_t:"While it takes in new sources, Claude records what it cannot know as an open question.", f2:"You answer", f2_t:"In Today, in your own words. Two minutes are often enough.", f3:"Claude works it in", f3_t:"It updates the pages, names your answer as the source and takes the entry out of its inbox.",
@@ -342,6 +356,13 @@ const I18N = {
     go_claude:"In Claude Code starten", go_hint:"Öffnet ein Terminal-Fenster in diesem Vault und legt direkt los. Das nutzt dein Claude-Kontingent.", go_ok:"Claude Code wird geöffnet", copy_prompt:"Prompt kopieren",
     s_check_n:"Feste Fragen zeigen, ob Claude die richtigen Seiten findet.",
     ck_what:"Das Cockpit stellt Claude Code jede Frage und vergleicht die genannten Seiten. Die Verbindung zu Claude ist dafür nicht nötig.", ck_new:"Noch nicht eingerichtet", ck_new_t:"Das Cockpit legt `{q}` mit ein paar Fragen zu deinen meistverlinkten Seiten an. Ersetze sie später durch Fragen, die du wirklich stellst.", ck_new_ask:"Deine Fragen sind da. Es fehlt nur der Befehl, mit dem Claude gefragt wird.", ck_make:"Vault-Test einrichten", ck_edit:"Die Fragen stehen in `{q}`.", ck_noclaude:"Claude Code wurde auf diesem Rechner nicht gefunden. Der Test braucht es.",
+    structure:"Struktur", x_title:"Struktur", x_sub:"Das Modell, dem deine Notizen wirklich folgen, gelesen aus {n} Seiten. Hier wird nichts geändert.", d_structure:"Welche Arten von Seiten es gibt, wie sie zusammenhängen und wo das Modell ausfranst.",
+    x_map:"Seiten und ihre Verbindungen", x_map_t:"Je größer der Kreis, desto mehr Seiten. Je dicker die Linie, desto mehr Links.", x_none:"ohne Typ",
+    x_look:"Einen Blick wert", x_clean:"Nichts fällt auf. Seiten, Beziehungen und Begriffe passen zusammen.",
+    x_loose:"Quellen ohne jede Verbindung", x_loose_t:"Kein Link führt von oder zu einer Wissensseite.", x_orphans:"Seiten, auf die nichts verweist", x_orphans_t:"Claude findet sie nur über die Suche.", x_broken:"„{f}“ nennt Seiten, die es nicht gibt", x_broken_t:"Anders geschrieben, umbenannt oder nie angelegt.", x_other:"„{f}“ zeigt auf eine andere Art von Seite", x_other_t:"Fast immer ist damit der Typ „{m}“ gemeint.", x_missing:"„{f}“ fehlt", x_missing_t:"Fast alle Seiten vom Typ „{m}“ haben dieses Feld.", x_variants:"Ähnliche Begriffe in „{f}“", x_tagvars:"Ähnliche Tags", x_variants_t:"Vielleicht dasselbe. Das Cockpit vergleicht nur die Schreibweise.",
+    x_unnamed:"Quellen, die in ihren Feldern keine Beziehung nennen", x_unnamed_t:"Die meisten können trotzdem im Text verlinkt sein. Zu welchem Projekt oder Thema eine Quelle gehört, sagt aber nur ein Feld wie {f}.",
+    x_types:"Arten von Seiten", x_type:"Typ", x_status:"Status", x_rel:"Beziehungen", x_rel_t:"Felder, deren Werte Seiten sind.", x_field:"Feld", x_from:"Von", x_to:"Zu", x_n:"Verweise", x_norel:"Kein Feld nennt andere Seiten. Beziehungen gibt es nur als Links im Text.",
+    x_words:"Verwendete Begriffe", x_words_t:"Felder mit wenigen festen Werten.", x_values:"Werte", x_tags:"Tags", x_tags_n:"{a} verschiedene, {b} davon nur einmal verwendet", x_more:"und {n} weitere", x_lists:"Als Verzeichnis ausgenommen, weil sie auf mindestens die Hälfte aller Seiten verlinken: {n}.",
     help:"So funktioniert’s", lang_to:"Auf Deutsch umstellen", copy:"Kopieren", 
     h_title:"So funktioniert’s", h_sub:"Claude pflegt das Wiki. Du antwortest und entscheidest.",
     f1:"Claude fragt", f1_t:"Beim Einarbeiten neuer Quellen hält Claude als offene Frage fest, was es nicht wissen kann.", f2:"Du antwortest", f2_t:"In „Heute“, in deinen eigenen Worten. Oft reichen zwei Minuten.", f3:"Claude arbeitet ein", f3_t:"Es aktualisiert die Seiten, nennt deine Antwort als Quelle und nimmt den Eintrag aus seiner Inbox.",
@@ -478,6 +499,7 @@ const ICON = {
   triage: '<path d="M12 3.5l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9ZM18.5 16.5v4M16.5 18.5h4"/>',
   decisions: '<path d="M12 20.5V4M12 6h6l2.5 2.5L18 11h-6M12 11.5H6L3.5 14 6 16.5h6"/>',
   knowledge: '<circle cx="6" cy="7" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.5 6.8l7-.6M7.2 9.2l3.6 6.6M16.8 8.2l-3.6 7.6"/>',
+  structure: '<rect x="8.5" y="3.5" width="7" height="5" rx="1.5"/><rect x="3" y="15.5" width="7" height="5" rx="1.5"/><rect x="14" y="15.5" width="7" height="5" rx="1.5"/><path d="M12 8.5V12M6.5 15.5V12h11v3.5"/>',
   reading: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500ZM12 6.500v13"/>',
   inbox: '<path d="M4 13.500 6.500 5h11L20 13.500V19H4ZM4 13.500h5a3 3 0 0 0 6 0h5"/>',
   check: '<circle cx="12" cy="12" r="8.500"/><path d="M8.500 12.200l2.400 2.400 4.700-5"/>',
@@ -488,7 +510,7 @@ const ICON = {
 function nav(route){
   const Q = queue(), hints = S.decisions.filter(d=>d.hints.length).length;
   const G = [["g_you", [["#/","today",Q.need], ["#/open","open",S.items.filter(isOpen).length], ["#/triage","triage",S.items.filter(i=>isLive(i)&&i.suggestion).length], ["#/decisions","decisions",hints]]],
-             ["g_wiki", [["#/knowledge","knowledge",S.stale_total], ["#/reading","reading",S.reading.length]]],
+             ["g_wiki", [["#/knowledge","knowledge",S.stale_total], ["#/reading","reading",S.reading.length], ["#/structure","structure",0]]],
              ["g_claude", [["#/inbox","inbox",inboxCount()], ["#/check","check",0]]]];
   const c = S.config.readonly ? null : claude();
   $("#nav").innerHTML = G.map(([g,L]) => `<div class="group">${esc(t(g))}</div>` + L.map(([h,k,n]) => `<a href="${h}" ${route===k?'class="on" aria-current="page"':""}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg><span class="grow">${esc(t(k))}</span>${n?`<span class="n">${n}</span>`:""}</a>`).join("")).join("");
@@ -908,7 +930,7 @@ function viewHelp(){
   <h2>${esc(t("h_more"))}</h2>
   <div class="panel"><ol class="steps">${more.map(([ok,k,v,x])=>`<li class="${ok?"ok":""}"><span class="mark">${ok?"✓":""}</span><div class="body"><b>${esc(t(k))}</b><div class="sub">${md(t(ok?k+"_y":k+"_n",v))}</div>${ok?"":x}</div></li>`).join("")}</ol></div>
   <h2>${esc(t("h_daily"))}</h2>
-  <div class="panel scroll"><table class="table"><tbody>${[["#/","today"],["#/inbox","inbox"],["#/decisions","decisions"],["#/triage","triage"],["#/knowledge","knowledge"],["#/reading","reading"],["#/check","check"]].map(([h,k])=>`<tr class="click" data-go="${h}"><td class="nowrap"><a href="${h}">${esc(t(k))}</a></td><td>${esc(t("d_"+k))}</td></tr>`).join("")}</tbody></table></div>
+  <div class="panel scroll"><table class="table"><tbody>${[["#/","today"],["#/inbox","inbox"],["#/decisions","decisions"],["#/triage","triage"],["#/knowledge","knowledge"],["#/reading","reading"],["#/structure","structure"],["#/check","check"]].map(([h,k])=>`<tr class="click" data-go="${h}"><td class="nowrap"><a href="${h}">${esc(t(k))}</a></td><td>${esc(t("d_"+k))}</td></tr>`).join("")}</tbody></table></div>
   <h2>${esc(t("h_rules"))}</h2>
   <div class="panel pad"><ul class="plain">${[1,2,3].map(n=>`<li>${esc(t("r"+n))}</li>`).join("")}</ul></div>`;
 }
@@ -1032,6 +1054,51 @@ function bindRead(slug){
   $("#f")?.addEventListener("submit", e => { e.preventDefault(); go(e.target.querySelector("[type=submit]"), $("#th").value); });
   $("#readonly")?.addEventListener("click", e => go(e.target, ""));
 }
+// ---------- structure ----------
+const typeName = k => k || t("x_none");
+function typeMap(X){
+  const T = X.types.slice(0, 8), W = 760, H = 380, big = Math.max(...T.map(x => x.n)), at = {};
+  if (T.length < 2) return "";
+  T.forEach((x, i) => { const a = Math.PI * (2 * i / T.length - 1); at[x.type] = {x: W/2 + 270*Math.cos(a), y: H/2 - 12 + 125*Math.sin(a), r: 12 + 30*Math.sqrt(x.n/big)}; });
+  const L = {};
+  X.links.forEach(l => { if (l.from !== l.to && at[l.from] && at[l.to]) { const k = JSON.stringify([l.from, l.to].sort()); L[k] = (L[k]||0) + l.n; } });
+  const top = Math.max(1, ...Object.values(L));
+  return `<svg class="map" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t("x_map"))}">
+    ${Object.entries(L).map(([k,n]) => { const [a,b] = JSON.parse(k), p = at[a], q = at[b]; return `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" stroke-width="${(1 + 9*Math.sqrt(n/top)).toFixed(1)}"><title>${esc(typeName(a))} – ${esc(typeName(b))}: ${n}</title></line>`; }).join("")}
+    ${T.map(x => { const p = at[x.type]; return `<g><circle cx="${p.x}" cy="${p.y}" r="${p.r.toFixed(1)}" ${x.source?'class="src"':""}/><text x="${p.x}" y="${p.y+p.r+17}">${esc(typeName(x.type))}</text><text class="c" x="${p.x}" y="${p.y+p.r+33}">${x.n}</text></g>`; }).join("")}</svg>`;
+}
+function viewStructure(){
+  const X = need("structure", "/api/structure"), w = waiting(X);
+  const head = n => `<div><h1>${esc(t("x_title"))}</h1><div class="sub">${esc(t("x_sub",{n}))}</div></div>`;
+  if (w) return head(S.setup.pages) + w;
+  const link = p => `<a href="${esc(pageHref(p.slug))}">${esc(p.title)}</a>`, rest = (n, got) => n>got ? `<span class="sub">${esc(t("x_more",{n:n-got}))}</span>` : "";
+  const list = o => o.pages.map(link).join("") + rest(o.total, o.pages.length);
+  const pairs = (L, n) => L.map(p => `<span>${link(p)} → <span class="mono">${esc(p.target)}</span></span>`).join("") + rest(n, L.length);
+  const groups = G => G.map(g => `<span>${g.map(v => `${esc(v.word)} <span class="sub">${v.n}</span>`).join(" · ")}</span>`).join("");
+  const finds = [], find = (n, title, text, body) => { if (n) finds.push([n, title, text, body]); };
+  X.relations.forEach(r => find(r.broken_total, t("x_broken",{f:r.field}), t("x_broken_t"), pairs(r.broken, r.broken_total)));
+  X.relations.forEach(r => find(r.other_total, t("x_other",{f:r.field}), t("x_other_t",{m:typeName(r.main)}), pairs(r.other, r.other_total)));
+  find(X.loose.total, t("x_loose"), t("x_loose_t"), list(X.loose));
+  find(X.orphans.total, t("x_orphans"), t("x_orphans_t"), list(X.orphans));
+  X.words.forEach(f => find(f.variants.length, t("x_variants",{f:f.field}), t("x_variants_t"), groups(f.variants)));
+  X.missing.forEach(m => find(m.total, t("x_missing",{f:m.field}), t("x_missing_t",{m:typeName(m.type)}), list(m)));
+  find(X.tags.variants.length, t("x_tagvars"), t("x_variants_t"), groups(X.tags.variants));
+  find(X.unnamed.total, t("x_unnamed"), t("x_unnamed_t",{f:X.relations.map(r => r.field).slice(0,3).join(", ")}), list(X.unnamed));
+  const chips = L => L.map(([k,n]) => `${esc(typeName(k))} <span class="sub">${n}</span>`).join(" · ");
+  const map = typeMap(X);
+  return head(X.total) + `
+  ${map?`<section class="panel pad"><div><b>${esc(t("x_map"))}</b><div class="sub">${esc(t("x_map_t"))}</div></div>${map}</section>`:""}
+  <h2>${esc(t("x_look"))}</h2>
+  <div class="panel">${finds.length?`<ul class="finds">${finds.map(([n,a,b,c])=>`<li><details><summary><span class="n">${n}</span><span><b>${esc(a)}</b><span class="sub" style="display:block">${esc(b)}</span></span></summary><div class="in">${c}</div></details></li>`).join("")}</ul>`:`<div class="empty">${esc(t("x_clean"))}</div>`}</div>
+  <h2>${esc(t("x_types"))}</h2>
+  <div class="panel scroll"><table class="table"><thead><tr><th>${esc(t("x_type"))}</th><th class="num">${esc(t("pages_n"))}</th><th>${esc(t("x_status"))}</th></tr></thead><tbody>${X.types.map(x=>`<tr><td>${esc(typeName(x.type))}</td><td class="num">${x.n}</td><td>${chips(x.status)}</td></tr>`).join("")}</tbody></table></div>
+  <div><h2>${esc(t("x_rel"))}</h2><div class="sub">${esc(t(X.relations.length?"x_rel_t":"x_norel"))}</div></div>
+  ${X.relations.length?`<div class="panel scroll"><table class="table"><thead><tr><th>${esc(t("x_field"))}</th><th>${esc(t("x_from"))}</th><th>${esc(t("x_to"))}</th><th class="num">${esc(t("x_n"))}</th></tr></thead><tbody>${X.relations.map(r=>`<tr><td class="mono">${esc(r.field)}</td><td>${chips(r.from)}</td><td>${chips(r.to)}</td><td class="num">${r.n}</td></tr>`).join("")}</tbody></table></div>`:""}
+  <div><h2>${esc(t("x_words"))}</h2><div class="sub">${esc(t("x_words_t"))}</div></div>
+  <div class="panel scroll"><table class="table"><thead><tr><th>${esc(t("x_field"))}</th><th>${esc(t("x_values"))}</th></tr></thead><tbody>${X.words.map(f=>`<tr><td class="mono">${esc(f.field)}</td><td>${chips(f.values.map(v=>[v.word,v.n]))}</td></tr>`).join("")}<tr><td>${esc(t("x_tags"))}</td><td>${esc(t("x_tags_n",{a:X.tags.total,b:X.tags.once}))}</td></tr></tbody></table></div>
+  ${X.lists.length?`<div class="sub">${esc(t("x_lists",{n:X.lists.join(", ")}))}</div>`:""}`;
+}
+
 function viewReading(){
   return `<div><h1>${esc(t("rd_title"))}</h1><div class="sub">${esc(t("rd_sub"))}</div></div>
   <div class="panel scroll">${S.reading.length?`<table class="table"><tbody>${S.reading.map(r=>`<tr class="click" data-go="#/read/${esc(encodeURIComponent(r.slug))}"><td class="mono nowrap">${esc(fmtDate(r.date))}</td><td><a href="#/read/${esc(encodeURIComponent(r.slug))}">${esc(r.title)}</a><div class="sub">${esc(firstLines(r.signals[0].text.replace(/[*_\[\]]/g,""),150))}</div></td><td class="num sub">${esc(plural("signals",r.signals.length))}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">${md(t(S.config.unread?"rd_none":"rd_setup"))}</div>`}</div>`;
@@ -1130,7 +1197,7 @@ function render(){
     triage: ["triage", viewTriage, bindTriage], inbox: ["inbox", viewInbox, bindClaude],
     knowledge: ["knowledge", viewKnowledge, bindKnowledge], page: ["knowledge", () => viewPage(arg), () => bindPage(arg)],
     changes: ["knowledge", viewChanges, bindChanges], diff: ["knowledge", () => viewDiff(arg), () => {}],
-    reading: ["reading", viewReading, () => {}], read: ["reading", () => viewRead(arg), () => bindRead(arg)], check: ["check", viewCheck, bindCheck], help: ["help", viewHelp, bindClaude], setup: ["setup", viewSetup, bindSetup], new: ["", viewNew, bindNew],
+    reading: ["reading", viewReading, () => {}], read: ["reading", () => viewRead(arg), () => bindRead(arg)], check: ["check", viewCheck, bindCheck], structure: ["structure", viewStructure, () => {}], help: ["help", viewHelp, bindClaude], setup: ["setup", viewSetup, bindSetup], new: ["", viewNew, bindNew],
   };
   const [key, view, bind] = routes[r] || routes[""];
   const top = $("#queue")?.scrollTop || 0, y = window.scrollY;

@@ -280,6 +280,7 @@ stateDiagram-v2
 | Pages | `pages.py` | Finds page files, follows links of every kind, reads dates and Notion properties |
 | Reader | `store.py` | Parses items and decisions, attaches review hints |
 | Knowledge | `knowledge.py` | Read only: links between pages, stale pages, areas, changes from git, unread signals, the inbox |
+| Structure | `structure.py` | Reads types, relations and vocabulary from the pages and points out what does not fit; needs no settings |
 | Connection | `connect.py` | Asks Claude Code about its entry for this vault, adds or renews it after the owner's click; calls no model |
 | Vault check | `questions.py` | Runs `commands.ask` per fixed question in the background, compares the named pages, saves the run |
 | Frontmatter | `fm.py` | Reads a YAML subset, edits single keys in place without reflowing the header |
