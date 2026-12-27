@@ -2,7 +2,7 @@
 
 Notable changes to this project, newest first.
 
-## 0.6.0 (unreleased)
+## 0.6.0 (2026-12-27)
 
 ### New
 - **Connect Claude with one click.** The page “How it works” shows whether Claude Code is connected to this vault, sets the connection up and repairs it. Before, this needed a command in the terminal and the cockpit could not tell whether it had worked.

@@ -395,6 +395,8 @@ links, RAW sources, and at most one valid decision per subject.
 | Pages fall behind unnoticed | Ranked list, a few a day | `knowledge.py`, Today and Knowledge views | Done |
 | Settings written by hand | Proposed from the vault | `init` | Done |
 | No measure of retrieval quality | Fixed questions with expected pages | Vault check | Done |
+| Structure only visible page by page | Model read from the notes, changes suggested and applied together | `structure.py`, `cleanup.py` | Done |
+| Setup in a terminal | Mac app, one click to connect Claude | `mac/`, `connect.py` | Done |
 | Single owner | Several owners | Owner list exists; per-owner views and notifications | Open |
 
 ## 10. Risks
