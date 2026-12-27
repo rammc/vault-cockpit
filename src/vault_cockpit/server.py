@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import actions, config, connect, init, knowledge, questions, store, structure
+from . import actions, cleanup, config, connect, init, knowledge, questions, store, structure
 from .txn import CheckFailed
 
 
@@ -25,7 +25,7 @@ def state(cfg):
     stale, unread = knowledge.stale(cfg, pages), knowledge.unread(cfg, pages)
     thought_today = any(p.stem.startswith(store.today()) for p in knowledge.thoughts(cfg))
     return {"config": cfg.public(), "today": store.today(), "items": items, "decisions": store.decisions(cfg),
-            "care": knowledge.due_today(cfg, pages, stale), "stale_total": len(stale),
+            "cleanup": cleanup.count(cfg), "care": knowledge.due_today(cfg, pages, stale), "stale_total": len(stale),
             "setup": {"path": str(cfg.vault), "configured": (cfg.vault / "cockpit.json").exists(), "pages": len(pages), "sources": sum(p["is_source"] for p in pages.values()),
                       "source_type": knowledge.source_types(cfg)},
             "reading": unread, "think": unread[0]["slug"] if unread and not thought_today else "",
@@ -109,6 +109,8 @@ def make_handler(cfg, token, port):
                     return self._send(200, setup(cfg))
                 if path == "/api/claude":
                     return self._send(200, connect.status(cfg))
+                if path == "/api/cleanup":
+                    return self._send(200, cleanup.overview(cfg))
                 if path == "/api/structure":
                     return self._send(200, structure.overview(cfg))
                 if path == "/api/knowledge":
@@ -176,7 +178,13 @@ def make_handler(cfg, token, port):
             if parts == ["claude", "connect"]:
                 return connect.connect(cfg)
             if parts == ["claude", "open"]:
-                return connect.open_claude(cfg, b.get("lang", "en"))
+                return connect.open_claude(cfg, b.get("lang", "en"), b.get("task", "inbox"))
+            if parts == ["cleanup", "apply"]:
+                return cleanup.apply(cfg, b.get("changes", []))
+            if parts == ["cleanup", "undo"]:
+                return cleanup.undo(cfg)
+            if len(parts) == 3 and parts[0] == "cleanup" and parts[2] == "decline":
+                return cleanup.decline(cfg, parts[1])
             if parts == ["check", "setup"]:
                 return questions.setup(cfg)
             if parts == ["check", "start"]:

@@ -79,6 +79,19 @@ important first. When the user asks for maintenance, work through the top of the
 list: read the new sources and update the page. If a source contradicts the page
 and the answer is not clear, add an open item instead of choosing.
 
+## 5. Tidy up
+
+When the user asks to tidy up the structure and the MCP server is available,
+start with `get_structure` and hand in each change with `suggest_cleanup`.
+The human applies them in the cockpit. Do not edit the pages yourself.
+
+- Similar spelling is only a hint. Open the pages before you merge words that
+  could mean different things (a company name and a common word, for example).
+- Look for the same thing in two languages or under two names as well.
+- Keep the more frequent word unless the vault's schema names another.
+- Write a missing summary from the page itself, in the style of its neighbours.
+- Leave out what is doubtful. A short list gets read.
+
 ## Rules
 
 - Never edit RAW files, never close items, never change decision status.

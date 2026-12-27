@@ -281,6 +281,7 @@ stateDiagram-v2
 | Reader | `store.py` | Parses items and decisions, attaches review hints |
 | Knowledge | `knowledge.py` | Read only: links between pages, stale pages, areas, changes from git, unread signals, the inbox |
 | Structure | `structure.py` | Reads types, relations and vocabulary from the pages and points out what does not fit; needs no settings |
+| Tidying up | `cleanup.py` | Keeps the agent's suggestions for page fields, writes the confirmed ones in one transaction, takes the last round back |
 | Connection | `connect.py` | Asks Claude Code about its entry for this vault, adds or renews it after the owner's click; calls no model |
 | Vault check | `questions.py` | Runs `commands.ask` per fixed question in the background, compares the named pages, saves the run |
 | Frontmatter | `fm.py` | Reads a YAML subset, edits single keys in place without reflowing the header |
@@ -300,12 +301,13 @@ stateDiagram-v2
 | `POST /api/read/{source}` | Web UI | `{text}`, empty for read without a note |
 | `POST /api/check/{setup,start,cancel}` | Web UI | vault check |
 | `GET /api/claude`, `POST /api/claude/{connect,open}` | Web UI | state of the connection to Claude Code, set it up, start Claude Code in a terminal window |
+| `GET /api/cleanup`, `POST /api/cleanup/{apply,undo}`, `POST /api/cleanup/{id}/decline` | Web UI | `{changes: [{id, to?}]}`; suggestions, apply, take back, decline |
 | `POST /api/items` | Web UI | create item |
 | `POST /api/items/{id}/{answer,snooze,reopen,discard,duplicate,owner}` | Web UI | item actions |
 | `POST /api/triage` | Web UI | `{verdicts: [{id, verdict, other?}]}` |
 | `POST /api/decisions` | Web UI | create decision |
 | `POST /api/decisions/{slug}/{confirm,keep,supersede,withdraw}` | Web UI | review actions |
-| `vault-cockpit mcp` | Agent | `get_inbox`, `list_stale_pages`, `list_open_items`, `get_open_item`, `list_decisions`, `get_decision`, `add_open_item`, `suggest_triage`, `mark_integrated` |
+| `vault-cockpit mcp` | Agent | `get_inbox`, `list_stale_pages`, `list_open_items`, `get_open_item`, `list_decisions`, `get_decision`, `add_open_item`, `suggest_triage`, `get_structure`, `suggest_cleanup`, `mark_integrated` |
 | `vault-cockpit inbox --json` | Agent | entries queued for integration |
 | `vault-cockpit add / suggest / done` | Agent | capture, propose, report back |
 | `commands.lint`, `commands.index` | Cockpit | external vault tools, run in the vault root |

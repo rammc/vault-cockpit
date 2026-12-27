@@ -9,6 +9,7 @@ Notable changes to this project, newest first.
 - **Start in Claude Code.** A button in the inbox opens Claude Code in the vault and lets it begin (Mac only; elsewhere, copy the prompt).
 - **Vault check without preparation.** One click adds the settings and a few questions about your most linked pages.
 - **Structure.** A new page shows the model your notes really follow: kinds of pages, relations and the words in use. It points out sources without connection, relations that lead nowhere, missing fields and words that look alike. It only reads.
+- **Tidy up.** Claude suggests what to clean up in the fields of your pages: one word for the same thing, a missing summary, a name in the wrong field. You choose, change and apply it in one go, and can undo the last round. Your text is never touched, and what you decline is not suggested again. New MCP tools: `get_structure`, `suggest_cleanup`.
 - **Shorter start.** Three steps, each with one button. Everything else is optional.
 - **Clearer look.** The navigation is grouped and has icons, and the Mac window follows the theme.
 - **Mac app.** Opens your vaults in windows of their own, without a terminal: choose a folder, check the settings, start. Several vaults can be open at once, and the Dock icon shows how much needs you. See [`mac/`](mac/README.md).

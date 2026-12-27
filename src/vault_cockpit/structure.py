@@ -137,7 +137,8 @@ def overview(cfg):
                   for k, g in sorted(by_type.items(), key=lambda kg: -len(kg[1]))],
         "links": [{"from": a, "to": b, "n": n} for (a, b), n in links.most_common()],
         "relations": relations, "words": _words(pages), "missing": _missing(pages, by_type),
-        "tags": {"total": len(tags), "once": sum(n == 1 for n in tags.values()), "variants": variants(tags)},
+        "tags": {"total": len(tags), "once": sum(n == 1 for n in tags.values()), "variants": variants(tags),
+                 "often": [{"word": w, "n": n} for w, n in tags.most_common() if n > 1]},
         "lists": sorted(lists), "sources": len(sources),
         # no link in either direction to a page that keeps knowledge
         "loose": _some(pages, [p["slug"] for p in sources if not (p["out"] | p["inbound"]) & solid]),
