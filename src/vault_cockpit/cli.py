@@ -12,8 +12,31 @@ def _vault(args):
     v = args.vault or os.environ.get("VAULT_COCKPIT_VAULT") or "."
     cfg = config.load(v)
     if not cfg.path("wiki").is_dir():
-        sys.exit(f"no wiki folder at {cfg.path('wiki')}; pass --vault or add cockpit.json")
+        sys.exit(_no_wiki(cfg))
     return cfg
+
+
+def _no_wiki(cfg):
+    """Say what to do next instead of only what is missing."""
+    msg = f"no wiki folder at {cfg.path('wiki')}"
+    if not cfg.vault.is_dir():
+        return f"no folder at {cfg.vault}; pass the path of your vault with --vault"
+    if (cfg.vault / "cockpit.json").exists():
+        return msg + "; check paths.wiki in cockpit.json"
+    found = sorted(d.name for d in cfg.vault.iterdir()
+                   if d.is_dir() and not d.name.startswith(".") and next(d.rglob("*.md"), None))
+    if any(cfg.vault.glob("*.md")):
+        found.append(".")
+    if not found:
+        return msg + "; there are no Markdown files in this folder, pass the path of your vault with --vault"
+    w = found[0]
+    pre = "" if w == "." else w + "/"
+    example = {"paths": {"wiki": w, "items": f"{pre}open", "overview": f"{pre}open.md", "log": f"{pre}log.md",
+                         "decisions": [f"{pre}decisions"]}}
+    return (f"{msg}\nFolders with Markdown files: {', '.join(found)}\n\n"
+            f"Save this as {cfg.vault / 'cockpit.json'} and adjust it if another folder is the right one:\n\n"
+            f"{json.dumps(example, indent=2)}\n\n"
+            "Or let Claude Code do the setup: https://github.com/rammc/vault-cockpit/blob/main/docs/SETUP_PROMPT.md")
 
 
 def _print(obj, as_json):

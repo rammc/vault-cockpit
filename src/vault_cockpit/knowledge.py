@@ -19,6 +19,10 @@ def _list(v):
     return v if isinstance(v, list) else [v] if v else []
 
 
+def source_types(cfg):
+    return ", ".join(_list(cfg["types"]["source"]))
+
+
 def _date(v):
     m = DATED.match(str(v or "")[:10])
     return m.group(1) if m else ""

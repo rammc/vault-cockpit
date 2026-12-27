@@ -23,6 +23,8 @@ def state(cfg):
     thought_today = any(p.stem.startswith(store.today()) for p in knowledge.thoughts(cfg))
     return {"config": cfg.public(), "today": store.today(), "items": items, "decisions": store.decisions(cfg),
             "care": knowledge.due_today(cfg, pages, stale), "stale_total": len(stale),
+            "setup": {"path": str(cfg.vault), "pages": len(pages), "sources": sum(p["is_source"] for p in pages.values()),
+                      "source_type": knowledge.source_types(cfg)},
             "reading": unread, "think": unread[0]["slug"] if unread and not thought_today else "",
             "inbox": [{k: e[k] for k in ("kind", "id", "title", "path")} for e in knowledge.inbox(cfg, pages)]}
 

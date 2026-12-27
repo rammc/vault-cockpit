@@ -35,7 +35,7 @@ pipx install git+https://github.com/rammc/vault-cockpit
 
 1. Add a `cockpit.json` to the vault root ([schema](spec/cockpit.schema.json), [German example](examples/german.cockpit.json)).
 2. If you already keep a list of open questions, `vault-cockpit --vault ~/my-vault migrate` shows how it would be split into files. Add `--write` to do it.
-3. Start the cockpit with `vault-cockpit --vault ~/my-vault serve`.
+3. Start the cockpit with `vault-cockpit --vault ~/my-vault serve`. The question mark at the bottom left explains the daily routine and shows which setup steps are missing.
 
 Or let Claude Code do the setup with the [setup prompt](docs/SETUP_PROMPT.md). It reads your vault first and asks before it writes.
 
@@ -45,7 +45,7 @@ Or let Claude Code do the setup with the [setup prompt](docs/SETUP_PROMPT.md). I
 claude mcp add vault-cockpit -- vault-cockpit --vault ~/my-vault mcp
 ```
 
-Then copy `skill/vault-cockpit/` into `~/.claude/skills/` and say “Work through the cockpit inbox.”
+Run it in the folder of your vault. Then copy `skill/vault-cockpit/` into `~/.claude/skills/` and say “Work through the cockpit inbox.”
 Claude reads your answers, updates the wiki pages and reports each one back. Other MCP clients
 can use the same command, and everything also works on the [command line](docs/REFERENCE.md#cli).
 

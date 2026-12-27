@@ -10,9 +10,12 @@ Notable changes to this project, newest first.
 - **Changes.** What was added and removed in the last 7, 30 or 90 days, by area and page, with the text itself. Needs git.
 - **Reading.** Signals Claude took in but you have not read, grouped by source. Add your own thought, which is stored verbatim, or mark the source as read. Today offers one a day.
 - **Vault check.** Asks Claude your fixed questions and shows whether it finds the expected page, and what got better or worse since the last run. Off until you set `commands.ask`.
+- **How it works.** A page for new users with the daily routine and a setup list that shows what is done and what is missing. An empty vault opens with it.
+- If there is no wiki folder, the command line names the folders it found and prints a `cockpit.json` to start with.
 - `vault-cockpit stale` and the MCP tool `list_stale_pages` for maintenance runs.
 
 ### Changed
+- Refresh, theme and language are icons at the bottom of the navigation.
 - The inbox for Claude also contains pages to update and your own thoughts.
 - `done` and `mark_integrated` also accept a page name. The page then gets today's date in `last_verified`.
 

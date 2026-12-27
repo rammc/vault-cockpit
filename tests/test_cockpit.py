@@ -500,6 +500,24 @@ class McpTest(VaultCase):
         self.assertEqual(out[1]["error"]["code"], -32700)
 
 
+class FirstStepsTest(unittest.TestCase):
+    def test_hint_works_as_given(self):
+        import tempfile
+        from vault_cockpit import cli
+        with tempfile.TemporaryDirectory() as d:
+            v = Path(d).resolve()
+            (v / "notes").mkdir()
+            (v / "notes" / "Garden.md").write_text("# Garden\n", encoding="utf-8")
+            with self.assertRaises(SystemExit) as e:
+                cli._vault(type("A", (), {"vault": str(v)}))
+            hint = str(e.exception.code)
+            (v / "cockpit.json").write_text(hint[hint.index("{"):hint.rindex("}") + 1], encoding="utf-8")
+            cfg = cli._vault(type("A", (), {"vault": str(v)}))
+            actions.create_item(cfg, "First question?", pages=["Garden"])
+            self.assertEqual(len(server.state(cfg)["items"]), 1)
+            self.assertEqual(server.state(cfg)["setup"]["pages"], 1)
+
+
 class KnowledgeTest(VaultCase):
     def slugs(self):
         return [r["slug"] for r in knowledge.stale(self.cfg)]
