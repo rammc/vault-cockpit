@@ -12,6 +12,7 @@ keeps both as plain Markdown files in your vault:
 
 - **Today** shows what needs you: due follow-ups, decisions to review, suggestions by Claude, and the oldest questions. You answer right there.
 - **Knowledge that stays current.** It finds pages that fell behind their sources, areas that are getting old, and what was removed from the wiki.
+- **A tidy structure.** It shows which kinds of pages, relations and words your notes really use. Claude suggests what to clean up, you apply it in one go and can undo it.
 - **Your own thoughts.** For sources Claude read and you did not, two sentences are enough. Claude links them to the right pages.
 - **Your words are kept.** Each answer is stored verbatim as evidence before the wiki changes.
 - **Only you decide.** Claude can ask, suggest and report back. It has no tool to answer, close or decide.
@@ -20,7 +21,10 @@ keeps both as plain Markdown files in your vault:
 
 ## Try it
 
-You need Python 3.9 or newer and [pipx](https://pipx.pypa.io).
+**Mac app.** Download the disk image from the [latest release](https://github.com/rammc/vault-cockpit/releases/latest), move the
+app to your applications and choose the folder of your vault. It needs macOS 14 and a Mac with Apple silicon, and brings its own Python.
+
+**Any system.** You need Python 3.9 or newer and [pipx](https://pipx.pypa.io).
 
 ```bash
 pipx install git+https://github.com/rammc/vault-cockpit

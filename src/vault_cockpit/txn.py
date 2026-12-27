@@ -65,6 +65,7 @@ class Transaction:
         self.before = {}   # path -> original text, or None if the file is new
         self.order = []
         self.generated = set()  # rewritten by the index command; checked by the vault lint, not here
+        self.accepted = set()  # problems the touched pages had before
         self.lock = _VaultLock(cfg)
 
     # -- writing ---------------------------------------------------------
@@ -151,7 +152,8 @@ class Transaction:
             self.write(p, generate.overview(self.cfg))
         if self.cfg["commands"]["index"]:
             self._run_tracked(self.cfg["commands"]["index"])
-        problems = builtin_check(self.cfg, [p for p in self.order if p.suffix == ".md" and p not in self.generated])
+        problems = [x for x in builtin_check(self.cfg, [p for p in self.order if p.suffix == ".md" and p not in self.generated])
+                    if x not in self.accepted]
         out = ""
         mode = self._lint_mode()
         if mode == "exit":

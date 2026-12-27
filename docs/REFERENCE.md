@@ -136,9 +136,20 @@ after checking that the command starts. An entry for all projects is left alone.
 | `list_decisions`, `get_decision` | | Search and read the register |
 | `add_open_item` | ✓ | Record a question, or a review hint on a decision |
 | `suggest_triage` | ✓ | Propose that an item is done, stale or a duplicate |
+| `get_structure` | | Types, relations, words and tags in use, and what does not fit |
+| `suggest_cleanup` | ✓ | Suggest a change to page fields; the pages change only after you apply it |
 | `mark_integrated` | ✓ | Take a worked-in entry out of the inbox |
 
 Every write runs the same checks as the web cockpit. If one fails, nothing is written.
+
+## Tidying up
+
+Claude's suggestions wait in `.vault-cockpit/cleanup.json`, together with what you declined and the previous
+text of the pages of the last round, which *Undo* needs. The folder ignores itself in git and can be deleted
+at any time. A page that was changed after tidying up is left alone by *Undo*.
+
+Decisions, `title`, `sources`, aliases and the fields the cockpit sets itself are never part of it. Problems
+a page already had do not stop a change, new ones do.
 
 ## Keyboard
 

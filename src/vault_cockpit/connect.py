@@ -16,7 +16,9 @@ from pathlib import Path
 from .actions import Invalid
 
 NAME = "vault-cockpit"
-START = {"en": "Work through the vault cockpit inbox.", "de": "Arbeite die Cockpit-Inbox ab."}
+START = {"inbox": {"en": "Work through the vault cockpit inbox.", "de": "Arbeite die Cockpit-Inbox ab."},
+         "tidy": {"en": "Look through the structure of this vault with the vault cockpit and suggest what to tidy up.",
+                  "de": "Sieh dir mit dem Vault Cockpit die Struktur dieses Vaults an und schlage vor, was sich aufräumen lässt."}}
 
 
 def command(cfg):
@@ -98,15 +100,16 @@ def connect(cfg):
     return status(cfg)
 
 
-def open_claude(cfg, lang="en"):
-    """Open a terminal window with Claude Code in the vault, starting on the inbox."""
+def open_claude(cfg, lang="en", task="inbox"):
+    """Open a terminal window with Claude Code in the vault, starting on one of the fixed tasks."""
+    say = START.get(task, START["inbox"])
     exe = shutil.which("claude")
     if sys.platform != "darwin" or not exe:
         raise Invalid("Claude Code can only be opened from here on a Mac that has it")
     fd, name = tempfile.mkstemp(prefix="vault-cockpit-", suffix=".command")
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write(f"#!/bin/sh\nrm -f \"$0\"\nexport PATH={shlex.quote(os.environ.get('PATH', ''))}\n"
-                f"cd {shlex.quote(str(cfg.vault))} || exit 1\nclear\nexec {shlex.quote(exe)} {shlex.quote(START.get(lang, START['en']))}\n")
+                f"cd {shlex.quote(str(cfg.vault))} || exit 1\nclear\nexec {shlex.quote(exe)} {shlex.quote(say.get(lang, say['en']))}\n")
     os.chmod(name, 0o700)
     if subprocess.run(["open", name], capture_output=True).returncode:
         Path(name).unlink(missing_ok=True)

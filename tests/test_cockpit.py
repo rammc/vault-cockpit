@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from vault_cockpit import actions, cli, config, connect, fm, generate, init, knowledge, mcp, migrate, pages, questions, server, store, structure  # noqa: E402
+from vault_cockpit import actions, cleanup, cli, config, connect, fm, generate, init, knowledge, mcp, migrate, pages, questions, server, store, structure  # noqa: E402
 from vault_cockpit.txn import CheckFailed  # noqa: E402
 
 DEMO = ROOT / "src" / "vault_cockpit" / "demo_vault"
@@ -430,7 +430,7 @@ class McpTest(VaultCase):
         self.assertEqual((d["supportedVersions"], d["resultType"]), ([mcp.MODERN], "complete"))
         listed = self.rpc("tools/list")["result"]
         self.assertIn("ttlMs", listed)
-        self.assertEqual(len(listed["tools"]), 9)
+        self.assertEqual(len(listed["tools"]), 11)
         err = self.rpc("tools/list", version="1900-01-01")["error"]
         self.assertEqual((err["code"], err["data"]["supported"]), (-32022, [mcp.MODERN]))
         self.assertEqual(self.rpc("resources/list")["error"]["code"], -32601)
@@ -482,7 +482,7 @@ class McpTest(VaultCase):
 
     def test_no_tool_answers_closes_or_decides(self):
         self.assertEqual([n for n, (_, s) in mcp.TOOLS.items() if not s["annotations"]["readOnlyHint"]],
-                         ["add_open_item", "suggest_triage", "mark_integrated"])
+                         ["add_open_item", "suggest_triage", "suggest_cleanup", "mark_integrated"])
 
     def test_process_keeps_stdout_clean(self):
         import os
@@ -940,6 +940,91 @@ class StructureTest(unittest.TestCase):
         o = structure.overview(config.load(self.tmp))
         self.assertEqual((o["types"][0]["type"], o["relations"], o["words"]), ("", [], []))
         self.assertEqual(structure.overview(config.load(self.tmp / "Wiki"))["total"], 0)
+
+
+class CleanupTest(VaultCase):
+    def setUp(self):
+        super().setUp()
+        self.a, self.b = self.page("a", "tags: [prompt, garden]\nthemes: [b]"), self.page("b", "tags:\n  - prompts\n  - prompt")
+        self.c = self.page("c", "tags: [other]\npeople: [b, Alex]")
+
+    def page(self, name, head):
+        p = self.cfg.path("wiki") / f"{name}.md"
+        p.write_text(f"---\ntitle: {name.upper()}\ntype: topic\ndomain: work\nstatus: active\nupdated: 2026-09-01\nsources: []\n{head}\n---\n# {name}\n\nText #prompts\n", encoding="utf-8")
+        return p
+
+    def data(self, p):
+        return fm.parse(p.read_text(encoding="utf-8"))[0]
+
+    def test_suggest_apply_and_undo(self):
+        before = snapshot(self.vault)
+        one = cleanup.suggest(self.cfg, "merge", "tags", "Same word", "prompt", ["prompts"])
+        two = cleanup.suggest(self.cfg, "set", "summary", "Missing", "A page: short", page="c")
+        three = cleanup.suggest(self.cfg, "move", "people", "A topic", "themes", ["b"], "c")
+        self.assertEqual(one["pages"], 1)
+        self.assertEqual({k: v for k, v in snapshot(self.vault).items() if ".vault-cockpit" not in k}, before)
+        o = cleanup.overview(self.cfg)
+        self.assertEqual([(p["slug"], p["words"]) for p in o["open"][0]["pages"]], [("a", ["prompt"]), ("b", ["prompts", "prompt"])])
+        out = cleanup.apply(self.cfg, [{"id": x["id"]} for x in (one, two, three)])
+        self.assertEqual(out["pages"], 2)
+        self.assertEqual(self.data(self.b)["tags"], ["prompt"])
+        c = self.data(self.c)
+        self.assertEqual((c["summary"], c["people"], c["themes"]), ("A page: short", ["Alex"], ["b"]))
+        self.assertIn("Text #prompts", self.b.read_text(encoding="utf-8"))
+        self.assertEqual(cleanup.count(self.cfg), 0)
+        self.c.write_text(self.c.read_text(encoding="utf-8") + "More\n", encoding="utf-8")
+        self.assertEqual(cleanup.undo(self.cfg), {"pages": 1, "kept": 1})
+        self.assertEqual(self.b.read_bytes(), before[str(self.b.relative_to(self.cfg.vault))])
+        self.assertIn("More", self.c.read_text(encoding="utf-8"))
+        self.assertEqual(cleanup.count(self.cfg), 3)
+        with self.assertRaises(actions.Invalid):
+            cleanup.undo(self.cfg)
+
+    def test_the_owner_picks_the_other_word(self):
+        i = cleanup.suggest(self.cfg, "merge", "tags", "Same word", "prompt", ["prompts"])["id"]
+        with self.assertRaises(actions.Invalid):
+            cleanup.apply(self.cfg, [{"id": i, "to": "unheard"}])
+        cleanup.apply(self.cfg, [{"id": i, "to": "prompts"}])
+        self.assertEqual((self.data(self.a)["tags"], self.data(self.b)["tags"]), (["prompts", "garden"], ["prompts"]))
+
+    def test_declined_stays_declined(self):
+        i = cleanup.suggest(self.cfg, "merge", "tags", "Same word", "prompt", ["prompts"])["id"]
+        with self.assertRaises(actions.Invalid):
+            cleanup.suggest(self.cfg, "merge", "tags", "Again", "prompts", ["prompt"])
+        cleanup.decline(self.cfg, i)
+        for to, words in (("prompt", ["prompts"]), ("prompts", ["prompt"])):
+            with self.assertRaises(actions.Invalid):
+                cleanup.suggest(self.cfg, "merge", "tags", "Again", to, words)
+
+    def test_what_cannot_be_suggested(self):
+        for args in (("merge", "tags", "r", "x", ["nowhere"]), ("merge", "title", "r", "x", ["A"]), ("set", "tags", "r", "x", (), "a"),
+                     ("set", "summary", "r", "x", (), "nowhere"), ("move", "themes", "r", "sources", ["b"], "a"), ("set", "summary", "r", "a\nb", (), "a")):
+            with self.assertRaises(actions.Invalid, msg=args):
+                cleanup.suggest(self.cfg, *args)
+        d = store.decisions(self.cfg)[0]["slug"]
+        with self.assertRaises(actions.Invalid):
+            cleanup.suggest(self.cfg, "set", "summary", "r", "x", page=d)
+
+    def test_problems_a_page_had_before_do_not_stop_it(self):
+        self.b.write_text(self.b.read_text(encoding="utf-8").replace("domain: work\n", "") + "[[gone]]\n", encoding="utf-8")
+        i = cleanup.suggest(self.cfg, "merge", "tags", "Same word", "prompt", ["prompts"])["id"]
+        cleanup.apply(self.cfg, [{"id": i}])
+        self.assertEqual(self.data(self.b)["tags"], ["prompt"])
+
+    def test_nothing_changes_when_the_lint_fails(self):
+        i = cleanup.suggest(self.cfg, "merge", "tags", "Same word", "prompt", ["prompts"])["id"]
+        self.reconfigure(commands={"lint": [sys.executable, "-c", "exit(1)"], "lint_mode": "exit"})
+        before = snapshot(self.vault)
+        with self.assertRaises(CheckFailed):
+            cleanup.apply(self.cfg, [{"id": i}])
+        self.assertEqual(snapshot(self.vault), before)
+
+    def test_tools(self):
+        out = mcp.call_tool(self.cfg, "suggest_cleanup", {"kind": "merge", "field": "tags", "words": ["prompts"], "to": "prompt", "reason": "Same"})
+        self.assertFalse(out["isError"], out)
+        seen = json.loads(mcp.call_tool(self.cfg, "get_structure", {})["content"][0]["text"])
+        self.assertIn("prompt (2), prompts (1)", seen["similar_tags"])
+        self.assertEqual(seen["already_suggested"][0]["to"], "prompt")
 
 
 FAKE_CLAUDE = """#!{python}

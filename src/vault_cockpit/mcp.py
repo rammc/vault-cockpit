@@ -11,7 +11,7 @@ import json
 import os
 import sys
 
-from . import __version__, actions, knowledge, store
+from . import __version__, actions, cleanup, knowledge, store, structure
 from .txn import CheckFailed
 
 MODERN = "2026-07-28"
@@ -92,6 +92,27 @@ def suggest_triage(cfg, id, verdict, reason, duplicate_of=""):
     return actions.suggest(cfg, id, verdict, reason, duplicate_of)
 
 
+def get_structure(cfg):
+    o = structure.overview(cfg)
+    line = lambda rows: ", ".join(f"{r['word']} ({r['n']})" for r in rows)
+    slugs = lambda f: {"total": f["total"], "pages": [p["slug"] for p in f["pages"]]}
+    return {
+        "types": {t["type"] or "(none)": t["n"] for t in o["types"]},
+        "relations": [{"field": r["field"], "usually_means": r["main"], "wrong_kind": r["other"], "missing_page": r["broken"]} for r in o["relations"]],
+        "words": {w["field"]: line(w["values"]) for w in o["words"]},
+        "similar_words": {w["field"]: [line(g) for g in w["variants"]] for w in o["words"] if w["variants"]},
+        "similar_tags": [line(g) for g in o["tags"]["variants"]],
+        "tags_used_more_than_once": line(o["tags"]["often"]),
+        "missing_fields": [{"type": m["type"], "field": m["field"], "pages": [p["slug"] for p in m["pages"]]} for m in o["missing"]],
+        "sources_without_connection": slugs(o["loose"]), "pages_without_inbound_link": slugs(o["orphans"]),
+        "already_suggested": [{k: s[k] for k in ("id", "kind", "field", "words", "to", "page")} for s in cleanup._load(cfg)["open"]],
+    }
+
+
+def suggest_cleanup(cfg, kind, field, reason, to="", words=(), page=""):
+    return cleanup.suggest(cfg, kind, field, reason, to, words, page)
+
+
 def mark_integrated(cfg, id):
     kind = {e["id"]: e["kind"] for e in get_inbox(cfg)["entries"]}.get(id)
     if kind is None:
@@ -153,6 +174,21 @@ _ALL = [
           {"id": _s("Item id"), "verdict": {"type": "string", "enum": ["done", "stale", "duplicate", "keep"]},
            "reason": _s("A reason the human can check at a glance, with the source"),
            "duplicate_of": _s("The other item's id. Required for duplicate.")}, ["id", "verdict", "reason"], writes=True),
+    _tool(get_structure, "Look at the structure",
+          "The kinds of pages, relations, words and tags the vault really uses, and what does not fit. Use it to find "
+          "things to tidy up. similar_words and similar_tags only compare the spelling: judge the meaning yourself, "
+          "and look for words with the same meaning that are spelled differently."),
+    _tool(suggest_cleanup, "Suggest a change to page fields",
+          "Suggest one change for the human to confirm in the cockpit, which then writes it. Do not edit the pages "
+          "yourself. merge: the words of a field become `to` on all pages, only if they mean the same in this vault. "
+          "set: give a page a missing field, for example a summary read from the page. move: a page names something in "
+          "the wrong field; `to` is the right field, or empty to remove it. Leave out what is doubtful.",
+          {"kind": {"type": "string", "enum": list(cleanup.KINDS)}, "field": _s("The field, for example tags"),
+           "words": {"type": "array", "items": {"type": "string"}, "description": "merge: the words to replace. move: the names to move."},
+           "to": _s("merge: the word that stays, usually the more frequent one. set: the value. move: the other field"),
+           "page": _s("The page, for set and move"),
+           "reason": _s("One short sentence in the language of the vault that helps the human decide")},
+          ["kind", "field", "reason"], writes=True),
     _tool(mark_integrated, "Report an inbox entry as worked in",
           "Take an item, decision or page out of the inbox after the wiki is up to date. It does not close or decide anything.",
           {"id": _s("Id of an item, decision or page from get_inbox")}, ["id"], writes=True),
