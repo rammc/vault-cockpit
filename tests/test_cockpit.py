@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from vault_cockpit import actions, config, fm, generate, migrate, store  # noqa: E402
+from vault_cockpit import actions, config, fm, generate, mcp, migrate, store  # noqa: E402
 from vault_cockpit.txn import CheckFailed  # noqa: E402
 
 DEMO = ROOT / "examples" / "demo-vault"
@@ -356,6 +356,7 @@ class ServerTest(VaultCase):
         code, page = self.req("/")
         self.assertEqual(code, 200)
         self.assertIn(b'let TOKEN = "tok"', page)
+        self.assertEqual(self.req("/icon.svg")[0], 200)
         code, st = self.req("/api/state")
         st = json.loads(st)
         self.assertEqual(len(st["items"]), 14)
@@ -406,6 +407,98 @@ class FlatVaultTest(unittest.TestCase):
             actions.create_item(self.cfg, "Compost?", "", "", ["no-such-page"])
         self.cfg.data["check_links"] = False
         actions.create_item(self.cfg, "Compost?", "", "", ["no-such-page"])
+
+
+
+class McpTest(VaultCase):
+    def setUp(self):
+        super().setUp()
+        self.server = mcp.Server(self.cfg)
+
+    def rpc(self, method, version=mcp.MODERN, **params):
+        params["_meta"] = {mcp.META + "protocolVersion": version, mcp.META + "clientCapabilities": {}}
+        return self.server.handle({"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
+
+    def call(self, name, **args):
+        r = self.rpc("tools/call", name=name, arguments=args)["result"]
+        text = r["content"][0]["text"]
+        return text if r["isError"] else json.loads(text)
+
+    def test_modern_protocol(self):
+        d = self.rpc("server/discover")["result"]
+        self.assertEqual((d["supportedVersions"], d["resultType"]), ([mcp.MODERN], "complete"))
+        listed = self.rpc("tools/list")["result"]
+        self.assertIn("ttlMs", listed)
+        self.assertEqual(len(listed["tools"]), 8)
+        err = self.rpc("tools/list", version="1900-01-01")["error"]
+        self.assertEqual((err["code"], err["data"]["supported"]), (-32022, [mcp.MODERN]))
+        self.assertEqual(self.rpc("resources/list")["error"]["code"], -32601)
+        self.assertEqual(self.rpc("tools/call", name="nope")["error"]["code"], -32602)
+        bare = self.server.handle({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+        self.assertEqual(bare["error"]["code"], -32602)
+
+    def test_handshake_protocol(self):
+        def send(method, **params):
+            return self.server.handle({"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
+        r = send("initialize", protocolVersion="2025-06-18", capabilities={}, clientInfo={"name": "t", "version": "1"})
+        self.assertEqual(r["result"]["protocolVersion"], "2025-06-18")
+        self.assertIsNone(self.server.handle({"jsonrpc": "2.0", "method": "notifications/initialized"}))
+        self.assertEqual(send("ping")["result"], {})
+        self.assertNotIn("resultType", send("tools/list")["result"])
+        self.assertFalse(send("tools/call", name="get_inbox")["result"]["isError"])
+
+    def test_agent_loop(self):
+        new = self.call("add_open_item", title="Which font?", pages=["product-filters"], origin="Ingest")
+        self.assertEqual(self.call("list_open_items", query="which font")["items"][0]["id"], new["id"])
+        self.assertIn("not in the inbox", self.call("mark_integrated", id=new["id"]))
+        actions.answer(self.cfg, new["id"], "The system font.", "integrate")
+        entry = self.call("get_inbox")["entries"][0]
+        self.assertEqual((entry["id"], entry["answer"]["text"]), (new["id"], "The system font."))
+        self.call("mark_integrated", id=new["id"])
+        self.assertEqual(self.call("get_inbox")["total"], 0)
+        self.assertEqual(self.item(new["id"])["status"], "answered")
+
+    def test_domain_follows_the_page(self):
+        new = self.call("add_open_item", title="Which grout?", pages=["kitchen-renovation"])
+        self.assertEqual(self.item(new["id"])["domain"], "personal")
+
+    def test_suggest_leaves_the_item_open(self):
+        self.call("suggest_triage", id="O-0014", verdict="done", reason="See the plan.")
+        self.assertEqual((self.item("O-0014")["suggestion"], self.item("O-0014")["status"]), ("done", "open"))
+        self.assertIn("other item", self.call("suggest_triage", id="O-0014", verdict="duplicate", reason="same"))
+        self.call("suggest_triage", id="O-0014", verdict="keep", reason="")
+        self.assertEqual(self.item("O-0014")["suggestion"], "")
+
+    def test_failures_write_nothing(self):
+        before = snapshot(self.vault)
+        self.assertIn("nothing was written", self.call("add_open_item", title="x", pages=["no-such-page"]))
+        self.assertIn("Not found", self.call("add_open_item", title="x", decision="no-such-decision"))
+        self.assertIn("title is required", self.call("add_open_item"))
+        self.assertIn("unknown argument", self.call("get_open_item", id="O-0001", status="answered"))
+        self.assertIn("must be of type", self.call("list_open_items", limit="5"))
+        self.assertIn("Not found", self.call("get_open_item", id="../../etc/passwd"))
+        self.assertEqual(snapshot(self.vault), before)
+
+    def test_no_tool_answers_closes_or_decides(self):
+        self.assertEqual([n for n, (_, s) in mcp.TOOLS.items() if not s["annotations"]["readOnlyHint"]],
+                         ["add_open_item", "suggest_triage", "mark_integrated"])
+
+    def test_process_keeps_stdout_clean(self):
+        import os
+        import subprocess
+        noisy = [sys.executable, "-c", "import os; os.write(1, b'noise')"]
+        self.reconfigure(commands={"index": noisy})
+        meta = {mcp.META + "protocolVersion": mcp.MODERN, mcp.META + "clientCapabilities": {}}
+        lines = [json.dumps({"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {
+            "name": "add_open_item", "arguments": {"title": "Größe?"}, "_meta": meta}}, ensure_ascii=False), "not json"]
+        p = subprocess.run([sys.executable, "-m", "vault_cockpit", "--vault", str(self.vault), "mcp"],
+                           input=("\n".join(lines) + "\n").encode("utf-8"), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           env=dict(os.environ, PYTHONPATH=str(ROOT / "src")), timeout=60)
+        out = [json.loads(l) for l in p.stdout.decode("utf-8").splitlines()]
+        self.assertEqual((p.returncode, len(out)), (0, 2), p.stderr)
+        self.assertFalse(out[0]["result"]["isError"], out[0])
+        self.assertEqual(out[1]["error"]["code"], -32700)
+
 
 if __name__ == "__main__":
     unittest.main()

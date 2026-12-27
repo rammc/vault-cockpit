@@ -42,6 +42,8 @@ def main(argv=None):
     s.add_argument("--port", type=int, default=8765)
     s.add_argument("--no-browser", action="store_true")
 
+    sub.add_parser("mcp", help="serve the agent's tools over MCP on stdin/stdout")
+
     m = sub.add_parser("migrate", help="split the overview page into one file per item (dry run by default)")
     m.add_argument("--write", action="store_true", help="actually write the files")
     m.add_argument("--json", action="store_true")
@@ -77,6 +79,9 @@ def main(argv=None):
         if args.cmd == "serve":
             from .server import serve
             serve(cfg, args.port, not args.no_browser)
+        elif args.cmd == "mcp":
+            from . import mcp
+            mcp.serve(cfg)
         elif args.cmd == "migrate":
             summary, drafts = migrate.run(cfg, write=args.write)
             if args.json:
@@ -101,14 +106,8 @@ def main(argv=None):
         elif args.cmd == "done":
             _print(actions.integrated(cfg, args.target)["files"], False)
         elif args.cmd == "suggest":
-            p = store.item_path(cfg, args.id)
-            from . import fm
-            with Transaction(cfg, f"cockpit: suggestion for {args.id}") as tx:
-                tx.write(p, fm.set_fields(p.read_text(encoding="utf-8"), **{
-                    cfg.ifield("suggestion"): None if args.verdict == "keep" else args.verdict,
-                    cfg.ifield("suggestion_reason"): None if args.verdict == "keep" else args.reason,
-                    cfg.ifield("duplicate_of"): _first_id(cfg, args.reason) if args.verdict == "duplicate" else None}))
-            print(args.id)
+            other = (_first_id(cfg, args.reason) or "") if args.verdict == "duplicate" else ""
+            print(actions.suggest(cfg, args.id, args.verdict, args.reason, other)["id"])
         elif args.cmd == "add":
             r = actions.create_item(cfg, args.title, args.text, args.domain, args.page, "", args.decision, args.origin)
             print(r["id"])

@@ -122,6 +122,11 @@ def _result(tx, **extra):
 def create_item(cfg, title, text="", domain="", pages=(), owner="", decision="", origin=""):
     t = T(cfg)
     title = _need(title, "title")
+    if decision:
+        store.decision_path(cfg, decision)  # a hint on a decision that does not exist would never be seen
+    if not domain and pages:
+        page = store.wiki_stems(cfg).get(pages[0])
+        domain = store.page_domain(cfg, page) if page else ""
     with Transaction(cfg, f"cockpit: new open item “{title[:50]}”") as tx:
         item_id = store.next_id(cfg)
         f = cfg.ifield
@@ -240,6 +245,28 @@ def integrated(cfg, target):
 
 
 VERDICTS = ("keep", "done", "stale", "duplicate")
+
+
+def suggest(cfg, item_id, verdict, reason, other=""):
+    """Claude proposes a verdict; the human confirms it in the cockpit. `keep` withdraws the proposal."""
+    if verdict not in VERDICTS:
+        raise Invalid(f"unknown verdict {verdict}")
+    p = store.item_path(cfg, item_id)
+    keep = verdict == "keep"
+    if not keep:
+        reason = _need(reason, "reason")
+        if store.parse_item(cfg, p)["status"] not in ("open", "waiting"):
+            raise Invalid(f"{item_id} is already closed")
+    if verdict == "duplicate":
+        store.item_path(cfg, _need(other, "the other item's id"))
+        if other == item_id:
+            raise Invalid("an item cannot duplicate itself")
+    with Transaction(cfg, f"cockpit: suggestion for {item_id}") as tx:
+        tx.write(p, fm.set_fields(p.read_text(encoding="utf-8"), **{
+            cfg.ifield("suggestion"): None if keep else verdict,
+            cfg.ifield("suggestion_reason"): None if keep else reason,
+            cfg.ifield("duplicate_of"): other if verdict == "duplicate" else None}))
+        return _result(tx, id=item_id)
 
 
 def triage(cfg, verdicts):
