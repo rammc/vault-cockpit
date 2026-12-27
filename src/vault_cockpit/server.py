@@ -4,8 +4,9 @@ import secrets
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
+from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import actions, store
+from . import actions, knowledge, questions, store
 from .txn import CheckFailed
 
 
@@ -17,7 +18,13 @@ def state(cfg):
     items = store.items(cfg)
     for i in items:
         i["due_now"] = bool(store.is_due(cfg, i))
-    return {"config": cfg.public(), "today": store.today(), "items": items, "decisions": store.decisions(cfg)}
+    pages = knowledge.scan(cfg)
+    stale, unread = knowledge.stale(cfg, pages), knowledge.unread(cfg, pages)
+    thought_today = any(p.stem.startswith(store.today()) for p in knowledge.thoughts(cfg))
+    return {"config": cfg.public(), "today": store.today(), "items": items, "decisions": store.decisions(cfg),
+            "care": knowledge.due_today(cfg, pages, stale), "stale_total": len(stale),
+            "reading": unread, "think": unread[0]["slug"] if unread and not thought_today else "",
+            "inbox": [{k: e[k] for k in ("kind", "id", "title", "path")} for e in knowledge.inbox(cfg, pages)]}
 
 
 ITEM_ACTIONS = {
@@ -31,6 +38,7 @@ ITEM_ACTIONS = {
 
 
 def make_handler(cfg, token, port):
+    runner = questions.Runner(cfg)
     allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
 
     class Handler(BaseHTTPRequestHandler):
@@ -66,6 +74,21 @@ def make_handler(cfg, token, port):
                 return self._send(200, _web("icon.svg"), "image/svg+xml")
             if path == "/api/state":
                 return self._send(200, state(cfg))
+            try:
+                if path == "/api/knowledge":
+                    return self._send(200, knowledge.overview(cfg))
+                if path in ("/api/changes", "/api/diff"):
+                    q = parse_qs(urlsplit(self.path).query)
+                    days = min(3650, max(1, int(q.get("days", ["30"])[0])))
+                    return self._send(200, knowledge.changes(cfg, days) if path == "/api/changes"
+                                      else knowledge.diff(cfg, q.get("page", [""])[0], days))
+                if path == "/api/check":
+                    return self._send(200, {"questions": questions.questions(cfg), "runs": questions.runs(cfg),
+                                            "run": runner.state()})
+            except (KeyError, ValueError) as e:
+                return self._send(404, {"error": f"not found: {e}"})
+            except Exception as e:
+                return self._send(500, {"error": f"{type(e).__name__}: {e}"})
             return self._send(404, {"error": "not found"})
 
         def do_POST(self):
@@ -79,7 +102,7 @@ def make_handler(cfg, token, port):
             try:
                 n = int(self.headers.get("Content-Length") or 0)
                 body = json.loads(self.rfile.read(n) or b"{}") if n else {}
-                parts = [p for p in self.path.split("?")[0].split("/") if p][1:]  # drop "api"
+                parts = [unquote(p) for p in self.path.split("?")[0].split("/") if p][1:]  # drop "api"
                 result = self._route(parts, body)
                 return self._send(200, result)
             except actions.Invalid as e:
@@ -108,6 +131,14 @@ def make_handler(cfg, token, port):
             if len(parts) == 3 and parts[0] == "decisions":
                 return actions.review_decision(cfg, parts[1], parts[2], b.get("text", ""), b.get("title", ""),
                                                bool(b.get("confirm_triggers")))
+            if len(parts) == 3 and parts[0] == "pages":
+                return actions.care(cfg, parts[1], parts[2])
+            if len(parts) == 2 and parts[0] == "read":
+                return actions.read_source(cfg, parts[1], b.get("text", ""))
+            if parts == ["check", "start"]:
+                return runner.start()
+            if parts == ["check", "cancel"]:
+                return runner.cancel()
             raise KeyError("/".join(parts))
 
     return Handler

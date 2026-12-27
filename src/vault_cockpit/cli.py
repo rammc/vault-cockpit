@@ -4,7 +4,7 @@ import json
 import os
 import sys
 
-from . import __version__, actions, config, generate, migrate, store
+from . import __version__, actions, config, generate, knowledge, migrate, store
 from .txn import CheckFailed, Transaction
 
 
@@ -53,8 +53,11 @@ def main(argv=None):
     i = sub.add_parser("inbox", help="answers and decision drafts queued for Claude")
     i.add_argument("--json", action="store_true")
 
+    st = sub.add_parser("stale", help="wiki pages that newer sources refer to")
+    st.add_argument("--json", action="store_true")
+
     d = sub.add_parser("done", help="Claude reports an inbox entry as integrated")
-    d.add_argument("target", help="item id or decision slug")
+    d.add_argument("target", help="item id, decision slug or page name")
 
     sg = sub.add_parser("suggest", help="Claude proposes a triage verdict for an item")
     sg.add_argument("id")
@@ -97,12 +100,13 @@ def main(argv=None):
                 tx.write(cfg.path("overview"), generate.overview(cfg))
             print(cfg["paths"]["overview"])
         elif args.cmd == "inbox":
-            rows = [{"kind": "item", "id": i["id"], "title": i["title"], "path": i["path"], "sources": i["sources"]}
-                    for i in store.items(cfg) if i["integrate"]]
-            rows += [{"kind": "decision", "id": d["slug"], "title": d["title"], "path": d["path"], "sources": d["sources"]}
-                     for d in store.decisions(cfg, with_hints=False) if d["integrate"]]
+            rows = knowledge.inbox(cfg)
             _print(rows if args.json else [f"{r['kind']:8} {r['id']}  {r['title']}\n         {r['path']}" for r in rows],
                    args.json)
+        elif args.cmd == "stale":
+            rows = knowledge.stale(cfg)
+            _print(rows if args.json else [f"{len(r['new_sources']):3} new since {max(r['updated'], r['verified'])}  {r['slug']}"
+                                           for r in rows], args.json)
         elif args.cmd == "done":
             _print(actions.integrated(cfg, args.target)["files"], False)
         elif args.cmd == "suggest":

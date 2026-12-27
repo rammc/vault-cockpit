@@ -139,6 +139,19 @@ def set_fields(text, **fields):
     return "---\n" + "\n".join(lines) + "\n---\n" + body
 
 
+def drop_fields(text, *keys):
+    """Remove keys from the header, leaving every other line as it is."""
+    lines, body = split(text)
+    if lines is None:
+        return text
+    for key in keys:
+        spans = _spans(lines)
+        if key in spans:
+            a, b = spans[key]
+            del lines[a:b]
+    return "---\n" + "\n".join(lines) + "\n---\n" + body
+
+
 def render(data, body, block_lists=BLOCK_LISTS):
     lines = []
     for k, v in data.items():

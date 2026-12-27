@@ -3,16 +3,36 @@
   "vault_language": "en",
   "owner_default": "me",
   "owner_name": "Alex Example",
-  "owners": ["Sam (team lead)", "Platform team"],
-  "domains": ["work", "apps", "personal"],
+  "owners": [
+    "Sam (team lead)",
+    "Platform team"
+  ],
+  "domains": [
+    "work",
+    "apps",
+    "personal"
+  ],
   "unconfirmed_trigger_marker": "not confirmed yet",
   "paths": {
     "wiki": "Wiki",
     "items": "Wiki/open",
     "overview": "Wiki/open.md",
     "log": "Wiki/log.md",
-    "decisions": ["Wiki/*/decisions"],
+    "decisions": [
+      "Wiki/*/decisions"
+    ],
     "raw_answers": "RAW/chat",
-    "raw_decisions": "RAW/decisions"
+    "raw_decisions": "RAW/decisions",
+    "questions": "checks/questions.md",
+    "question_runs": "checks/runs"
+  },
+  "types": {
+    "source": "quelle"
+  },
+  "unread_marker": "[unread]",
+  "knowledge": {
+    "boost_types": [
+      "projekt"
+    ]
   }
 }

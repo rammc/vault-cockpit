@@ -1,6 +1,6 @@
 ---
 name: vault-cockpit
-description: Work through the vault cockpit inbox (answers and decision drafts a human entered in the cockpit), record new open questions as items, and propose triage verdicts. Use when the user says "work through the cockpit inbox", "Cockpit-Inbox abarbeiten", or when an ingest produces open questions in a vault that has a cockpit.json.
+description: Work through the vault cockpit inbox (answers and decision drafts a human entered in the cockpit), record new open questions as items, propose triage verdicts, and update pages that fell behind their sources. Use when the user says "work through the cockpit inbox", "Cockpit-Inbox abarbeiten", or when an ingest produces open questions in a vault that has a cockpit.json.
 ---
 
 # Vault Cockpit
@@ -12,7 +12,7 @@ vault-cockpit repo. The vault's own schema (e.g. `CLAUDE.md`) takes precedence.
 
 If the tools of the `vault-cockpit` MCP server are available, use them instead
 of the commands below: `get_inbox`, `mark_integrated` (`done`), `add_open_item`
-(`add`), `suggest_triage` (`suggest`), `list_open_items` (`list`). The rules are the same.
+(`add`), `suggest_triage` (`suggest`), `list_open_items` (`list`), `list_stale_pages` (`stale`). The rules are the same.
 
 Run every command from the vault root, or pass `--vault <path>`. If `vault-cockpit` is not on the PATH, use the call the vault's schema names
 (for example a wrapper script) or `python3 -m vault_cockpit`.
@@ -35,6 +35,13 @@ For each entry:
   triggers you propose with the vault's unconfirmed marker so the human
   confirms them in the cockpit. Never change `status`. Then:
   `vault-cockpit done <slug>`.
+
+- **page**: newer sources refer to this page. Read the page and the listed
+  sources, bring the page up to date, cite the sources and set its date. If the
+  sources change nothing, leave the text alone. Then: `vault-cockpit done <page>`.
+- **thought**: the human's own note on a source, in RAW. Link it as
+  `[[<file name>]]` on the pages it concerns, as their position, in their words.
+  Never reword or extend it. It leaves the inbox once a page links it.
 
 Report what you changed per entry. If an answer contradicts a page, say so
 instead of choosing silently.
@@ -64,6 +71,13 @@ vault-cockpit suggest O-0044 duplicate "Same question as O-0012."
 ```
 
 Give a reason a human can check in one glance, with the source.
+
+## 4. Maintenance run
+
+`vault-cockpit stale --json` lists pages behind their sources, the most
+important first. When the user asks for maintenance, work through the top of the
+list: read the new sources and update the page. If a source contradicts the page
+and the answer is not clear, add an open item instead of choosing.
 
 ## Rules
 

@@ -39,6 +39,16 @@
         },
         "decision": {
           "type": "string"
+        },
+        "source": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "type of the source pages (default source)"
         }
       },
       "additionalProperties": false
@@ -85,6 +95,17 @@
         },
         "raw_decisions": {
           "type": "string"
+        },
+        "raw_thoughts": {
+          "type": "string"
+        },
+        "questions": {
+          "type": "string",
+          "description": "Markdown table with question and expected page"
+        },
+        "question_runs": {
+          "type": "string",
+          "description": "folder for the results of the vault check"
         }
       }
     },
@@ -223,6 +244,13 @@
           "items": {
             "type": "string"
           }
+        },
+        "ask": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "command of the vault check, for example claude -p; off by default"
         }
       }
     },
@@ -244,6 +272,72 @@
           "type": "boolean"
         }
       }
+    },
+    "page_fields": {
+      "type": "object",
+      "properties": {
+        "updated": {
+          "type": "string"
+        },
+        "source_date": {
+          "type": "string"
+        },
+        "verified": {
+          "type": "string"
+        },
+        "requested": {
+          "type": "string"
+        },
+        "rest_until": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "knowledge": {
+      "type": "object",
+      "properties": {
+        "per_day": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rest_days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "active_status": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "finished_status": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "boost_types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "parallel_questions": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "question_timeout": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "seconds per question"
+        }
+      },
+      "additionalProperties": false
+    },
+    "unread_marker": {
+      "type": "string",
+      "description": "text that marks signals the owner has not read"
     }
   }
 }

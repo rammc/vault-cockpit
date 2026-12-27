@@ -11,10 +11,12 @@ but it is weak at deciding. Open questions pile up, and settled ones get reopene
 keeps both as plain Markdown files in your vault:
 
 - **Today** shows what needs you: due follow-ups, decisions to review, suggestions by Claude, and the oldest questions. You answer right there.
+- **Knowledge that stays current.** It finds pages that fell behind their sources, areas that are getting old, and what was removed from the wiki.
+- **Your own thoughts.** For sources Claude read and you did not, two sentences are enough. Claude links them to the right pages.
 - **Your words are kept.** Each answer is stored verbatim as evidence before the wiki changes.
 - **Only you decide.** Claude can ask, suggest and report back. It has no tool to answer, close or decide.
 - **All or nothing.** Every change passes the checks of your vault, or nothing is written.
-- **Local.** It runs on your computer, without dependencies and without external calls.
+- **Local.** It runs on your computer, without dependencies. It makes no external calls itself; only the optional [vault check](docs/REFERENCE.md#vault-check) starts the command you configure.
 
 ## Try it
 

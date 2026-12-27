@@ -9,7 +9,7 @@
 :root{
   --bg:#F5F6F8;--panel:#FFFFFF;--ink:#171A21;--ink2:#3C424E;--muted:#626A78;--line:#DFE2E8;--line2:#ECEEF2;--field:#C6CBD5;
   --accent:#3451D1;--accent-ink:#2740AD;--on-accent:#FFFFFF;--accent-soft:#EBEFFD;--chip:#E6EBFC;
-  --amber-soft:#FFF3DC;--amber-line:#E9CB8F;--amber-ink:#7A4300;
+  --amber:#D98E1F;--amber-soft:#FFF3DC;--amber-line:#E9CB8F;--amber-ink:#7A4300;
   --green:#1F7046;--green-soft:#E0F3E8;--violet:#6A2FA3;--violet-soft:#F2E9FB;--red:#B0282F;--red-soft:#FCEBEC;--shadow:0 8px 30px #171a2126;color-scheme:light;
   --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
@@ -17,13 +17,13 @@
 :root[data-theme=dark]{
   --bg:#111318;--panel:#191C23;--ink:#ECEEF2;--ink2:#C3C8D2;--muted:#969EAD;--line:#2B303A;--line2:#232730;--field:#444B59;
   --accent:#8FA6FF;--accent-ink:#B1C1FF;--on-accent:#111318;--accent-soft:#20284A;--chip:#262F55;
-  --amber-soft:#30260F;--amber-line:#66511F;--amber-ink:#F3C878;
+  --amber:#D9A24A;--amber-soft:#30260F;--amber-line:#66511F;--amber-ink:#F3C878;
   --green:#74CE9C;--green-soft:#17301F;--violet:#CBA6F3;--violet-soft:#2D2140;--red:#F4939A;--red-soft:#3B2024;--shadow:0 8px 30px #0008;color-scheme:dark;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme=light]){
   --bg:#111318;--panel:#191C23;--ink:#ECEEF2;--ink2:#C3C8D2;--muted:#969EAD;--line:#2B303A;--line2:#232730;--field:#444B59;
   --accent:#8FA6FF;--accent-ink:#B1C1FF;--on-accent:#111318;--accent-soft:#20284A;--chip:#262F55;
-  --amber-soft:#30260F;--amber-line:#66511F;--amber-ink:#F3C878;
+  --amber:#D9A24A;--amber-soft:#30260F;--amber-line:#66511F;--amber-ink:#F3C878;
   --green:#74CE9C;--green-soft:#17301F;--violet:#CBA6F3;--violet-soft:#2D2140;--red:#F4939A;--red-soft:#3B2024;--shadow:0 8px 30px #0008;color-scheme:dark;
 }}
 *{box-sizing:border-box}
@@ -125,6 +125,18 @@ input[type=text].wide{width:100%}
 .muted{color:var(--muted)}
 .nowrap{white-space:nowrap}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.table td{vertical-align:middle}
+.bar{display:flex;height:12px;min-width:140px;border-radius:3px;overflow:hidden;gap:1px;background:var(--panel)}
+.bar i{display:block;min-width:2px}
+.b7{background:var(--accent)}.b30{background:color-mix(in srgb,var(--accent) 62%,var(--panel))}.b90{background:color-mix(in srgb,var(--accent) 30%,var(--panel))}.bold{background:var(--amber)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink2)}.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.table .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.linkish{border:0;background:none;padding:0;color:var(--accent);cursor:pointer;text-align:left}
+.srcs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.srcs .sub{margin-top:2px}
+.diff{line-height:1.65;overflow-wrap:anywhere}.diff ins{background:var(--green-soft);color:var(--green);text-decoration:none}.diff del{background:var(--red-soft);color:var(--red)}
+.diff hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+progress{width:100%;height:8px;accent-color:var(--accent)}
 @media (max-width:900px){
   body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
   header{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;border-right:0;border-bottom:1px solid var(--line);padding:12px;gap:10px}
@@ -158,6 +170,17 @@ const I18N = {
     to_confirm:"waiting for confirmation", hints_n:"{n} review hints", hints_1:"1 review hint", days_ago:"open for {n} days", since_today:"new today",
     accept_done:"Close as done", accept_stale:"Close as stale", accept_duplicate:"Close as duplicate", keep_open:"Keep open",
     in1w:"In 1 week", in1m:"In 1 month", in3m:"In 3 months", more_info:"History, evidence and owner",
+    knowledge:"Knowledge", reading:"Reading", check:"Vault check", loading:"Loading…",
+    q_care:"Pages behind their sources", q_think:"Worth a thought", new_src_n:"{n} new sources", new_src_1:"1 new source",
+    care_why:"Newer sources refer to this page, and it does not mention them yet.", checked_on:"last checked {d}", linked_n:"linked from {n} pages", linked_1:"linked from 1 page",
+    c_request:"Let Claude update it", c_verify:"Still correct", c_rest:"Leave it for 3 months", c_clear:"Take the request back", c_requested:"Queued for Claude since {d}", c_resting:"Resting until {d}", c_fresh:"No newer source refers to this page.",
+    show_changes:"What changed in 90 days", care_more:"All {n} pages behind their sources",
+    kn_title:"Knowledge", kn_sub:"Where the vault is alive, and where it is getting old.", tab_areas:"Areas and pages", tab_changes:"Changes",
+    area:"Area", all_areas:"All areas", freshness:"Last changed", pages_n:"Pages", l7:"7 days", l30:"30 days", l90:"90 days", lold:"older", col_old:"Older than 90 days", col_behind:"Behind sources", col_last:"Last change", col_links:"Links to it", page:"Page", oldest_first:"oldest first", only_behind:"Only pages behind their sources", show_all:"Show all {n}",
+    ch_sub:"What was removed counts most: that is where knowledge gets lost.", last_days:"Last {n} days", removed:"Removed", added:"Added", no_git:"The vault is not a git repository, so changes cannot be shown.", lines:"lines", diff_cut:"The rest is not shown.", back_changes:"← Back to the changes", back_know:"← Back to knowledge",
+    rd_title:"Reading", rd_sub:"Claude took these sources in. You have not read them yet.", rd_none:"Nothing unread.", rd_setup:"Set `unread_marker` in `cockpit.json` to the text that marks unread signals, for example `[unread]`.",
+    signals_n:"{n} signals", signals_1:"1 signal", signals:"What Claude took from it", thought:"Your thought", thought_ph:"Two sentences are enough. What does it mean for you?", thought_save:"Save thought", read_only:"Read, no note", back_read:"← Back to reading", thought_kind:"Thought", page_kind:"Page", source:"Source",
+    ck_title:"Vault check", ck_sub:"Does Claude find the right page for your fixed questions?", ck_run:"Run the check", ck_again:"Run again", ck_cancel:"Cancel", ck_warn:"Runs `{cmd}` once for each of the {n} questions, {p} at a time. This uses your Claude plan or API credit.", ck_go:"Start", ck_running:"{a} of {b} answered", ck_none:"Not run yet.", ck_hits:"{a} of {b} hits", ck_prev:"before: {a} of {b}", question:"Question", expected:"Expected page", found:"Pages named", result:"Result", r_hit:"hit", r_miss:"miss", r_fail:"failed", r_worse:"was a hit before", r_better:"new hit", ck_setup:"To use the check, set three keys in `cockpit.json`: `paths.questions` (a table with question and expected page), `paths.question_runs` (a folder for the results) and `commands.ask` (for example `claude -p`).",
     th_auto:"Theme: system", th_light:"Theme: light", th_dark:"Theme: dark", theme:"Theme", lang:"Language", sections:"Sections", files:"files",
     search:"Search", all:"All", status:"Status", domain:"Domain", owner:"Owner", age:"Age",
     any_age:"any age", older30:"older than 30 days", older90:"older than 90 days",
@@ -212,6 +235,17 @@ const I18N = {
     to_confirm:"wartet auf Bestätigung", hints_n:"{n} Prüfhinweise", hints_1:"1 Prüfhinweis", days_ago:"seit {n} Tagen offen", since_today:"heute neu",
     accept_done:"Als erledigt schließen", accept_stale:"Als veraltet schließen", accept_duplicate:"Als doppelt schließen", keep_open:"Offen lassen",
     in1w:"In 1 Woche", in1m:"In 1 Monat", in3m:"In 3 Monaten", more_info:"Verlauf, Belege und Owner",
+    knowledge:"Wissen", reading:"Lesen", check:"Vault-Test", loading:"Lädt…",
+    q_care:"Seiten hinter ihren Quellen", q_think:"Einen Gedanken wert", new_src_n:"{n} neue Quellen", new_src_1:"1 neue Quelle",
+    care_why:"Neuere Quellen verweisen auf diese Seite, und sie erwähnt sie noch nicht.", checked_on:"zuletzt geprüft am {d}", linked_n:"von {n} Seiten verlinkt", linked_1:"von 1 Seite verlinkt",
+    c_request:"Claude soll nachziehen", c_verify:"Stimmt noch", c_rest:"3 Monate ruhen lassen", c_clear:"Auftrag zurücknehmen", c_requested:"Seit {d} für Claude vorgemerkt", c_resting:"Ruht bis {d}", c_fresh:"Keine neuere Quelle verweist auf diese Seite.",
+    show_changes:"Was sich in 90 Tagen geändert hat", care_more:"Alle {n} Seiten hinter ihren Quellen",
+    kn_title:"Wissen", kn_sub:"Wo das Vault lebt, und wo es alt wird.", tab_areas:"Bereiche und Seiten", tab_changes:"Änderungen",
+    area:"Bereich", all_areas:"Alle Bereiche", freshness:"Zuletzt geändert", pages_n:"Seiten", l7:"7 Tage", l30:"30 Tage", l90:"90 Tage", lold:"älter", col_old:"Älter als 90 Tage", col_behind:"Hinter Quellen", col_last:"Letzte Änderung", col_links:"Verweise darauf", page:"Seite", oldest_first:"älteste zuerst", only_behind:"Nur Seiten hinter ihren Quellen", show_all:"Alle {n} zeigen",
+    ch_sub:"Gestrichenes steht oben, denn dort geht Wissen verloren.", last_days:"Letzte {n} Tage", removed:"Gestrichen", added:"Ergänzt", no_git:"Das Vault ist kein Git-Repository, deshalb lassen sich Änderungen nicht zeigen.", lines:"Zeilen", diff_cut:"Der Rest wird nicht angezeigt.", back_changes:"← Zurück zu den Änderungen", back_know:"← Zurück zum Wissen",
+    rd_title:"Lesen", rd_sub:"Claude hat diese Quellen eingearbeitet. Du hast sie noch nicht gelesen.", rd_none:"Nichts Ungelesenes.", rd_setup:"Trage in `cockpit.json` unter `unread_marker` den Text ein, der Ungelesenes kennzeichnet, zum Beispiel `[nicht gelesen]`.",
+    signals_n:"{n} Signale", signals_1:"1 Signal", signals:"Was Claude daraus entnommen hat", thought:"Dein Gedanke", thought_ph:"Zwei Sätze genügen. Was heißt das für dich?", thought_save:"Gedanken speichern", read_only:"Gelesen, keine Notiz", back_read:"← Zurück zum Lesen", thought_kind:"Gedanke", page_kind:"Seite", source:"Quelle",
+    ck_title:"Vault-Test", ck_sub:"Findet Claude zu deinen festen Fragen die richtige Seite?", ck_run:"Test starten", ck_again:"Erneut testen", ck_cancel:"Abbrechen", ck_warn:"Führt `{cmd}` für jede der {n} Fragen einmal aus, {p} gleichzeitig. Das verbraucht dein Claude-Kontingent oder API-Guthaben.", ck_go:"Starten", ck_running:"{a} von {b} beantwortet", ck_none:"Noch nie gelaufen.", ck_hits:"{a} von {b} Treffern", ck_prev:"vorher: {a} von {b}", question:"Frage", expected:"Erwartete Seite", found:"Genannte Seiten", result:"Ergebnis", r_hit:"Treffer", r_miss:"daneben", r_fail:"fehlgeschlagen", r_worse:"war vorher ein Treffer", r_better:"neuer Treffer", ck_setup:"Für den Test braucht `cockpit.json` drei Einträge: `paths.questions` (Tabelle mit Frage und erwarteter Seite), `paths.question_runs` (Ordner für die Ergebnisse) und `commands.ask` (zum Beispiel `claude -p`).",
     th_auto:"Darstellung: System", th_light:"Darstellung: hell", th_dark:"Darstellung: dunkel", theme:"Darstellung", lang:"Sprache", sections:"Bereiche", files:"Dateien",
     search:"Suchen", all:"Alle", status:"Status", domain:"Domäne", owner:"Owner", age:"Alter",
     any_age:"jedes Alter", older30:"älter als 30 Tage", older90:"älter als 90 Tage",
@@ -261,7 +295,7 @@ const I18N = {
   }
 };
 let S = null, LANG = "en";
-const UI = {cur:null, idx:0, draft:{}, filter:{q:"",status:"open",domain:"",owner:"",age:""}, decFilter:"", tri:{}};
+const UI = {data:{}, days:30, area:"", behind:false, all:false, cur:null, idx:0, draft:{}, filter:{q:"",status:"open",domain:"",owner:"",age:""}, decFilter:"", tri:{}};
 const $ = s => document.querySelector(s);
 const t = (k, v) => { let s = (I18N[LANG][k] ?? I18N.en[k] ?? k); if (v) for (const [a,b] of Object.entries(v)) s = s.replace("{"+a+"}", b); return s; };
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -311,7 +345,7 @@ async function act(btn, path, body, then){
   btn.disabled = true;
   try {
     const r = await post(path, body);
-    await load();
+    await load(); UI.data = {};
     toast(t("saved") + (r.files ? ` · ${r.files.length} ${t("files")}` : ""));
     keepDraft();
     if (then) then(r);
@@ -325,13 +359,13 @@ async function act(btn, path, body, then){
 const isLive = i => i.status==="open" || i.status==="waiting";
 const isOpen = i => i.status==="open" || i.due_now;
 const isToday = () => !location.hash.replace(/^#\/?/, "");
-const inboxCount = () => S.items.filter(i=>i.integrate).length + S.decisions.filter(d=>d.integrate).length;
+const inboxCount = () => S.inbox.length;
 const plural = (k, n) => t(n===1 ? k+"_1" : k+"_n", {n});
 
 function nav(route){
   const Q = queue(), hints = S.decisions.filter(d=>d.hints.length).length;
   const L = [["#/","today",Q.need], ["#/open","open",S.items.filter(isOpen).length], ["#/decisions","decisions",hints],
-             ["#/triage","triage",S.items.filter(i=>isLive(i)&&i.suggestion).length], ["#/inbox","inbox",inboxCount()]];
+             ["#/triage","triage",S.items.filter(i=>isLive(i)&&i.suggestion).length], ["#/knowledge","knowledge",S.stale_total], ["#/reading","reading",S.reading.length], ["#/check","check",0], ["#/inbox","inbox",inboxCount()]];
   $("#nav").innerHTML = L.map(([h,k,n]) => `<a href="${h}" ${route===k?'class="on" aria-current="page"':""}><span>${esc(t(k))}</span>${n?`<span class="n">${n}</span>`:""}</a>`).join("");
   $("#nav").setAttribute("aria-label", t("sections"));
   $("#vaultname").textContent = S.config.vault_name;
@@ -357,9 +391,11 @@ function queue(){
     ["q_due", due.map(i => ({...it(i), m:t("due")+" "+fmtDate(i.due)}))],
     ["q_dec", dec.map(d => ({key:"dec:"+d.slug, title:d.title, d, m:d.hints.length ? plural("hints",d.hints.length) : t("to_confirm")}))],
     ["q_sugg", sugg.map(i => ({...it(i), m:t("sg_"+i.suggestion)}))],
+    ["q_care", S.care.map(p => ({key:"page:"+p.slug, title:p.title, p, m:plural("new_src",p.new_sources.length)}))],
     ["q_open", open.slice(0,10).map(i => ({...it(i), m:age(i)}))],
+    ["q_think", S.reading.filter(r => r.slug===S.think).map(r => ({key:"read:"+r.slug, title:r.title, r, m:plural("signals",r.signals.length)}))],
   ].filter(g => g[1].length);
-  return {groups, flat: groups.flatMap(g => g[1]), need: due.length+dec.length+sugg.length+open.length, openTotal: open.length};
+  return {groups, flat: groups.flatMap(g => g[1]), need: due.length+dec.length+sugg.length+S.care.length+open.length, openTotal: open.length};
 }
 function current(){
   const f = queue().flat;
@@ -375,18 +411,18 @@ function viewToday(){
   return `
   <div class="queue" id="queue">
     <div><h1>${esc(t("today"))}</h1><div class="sub">${esc(t(Q.need===1?"today_1":"today_n",{n:Q.need}))}</div></div>
-    ${Q.groups.map(([k, rows]) => `<section><h2>${esc(t(k))}</h2><ul>${rows.map(r => `<li><button type="button" class="q ${r.key===e.key?"on":""}" ${r.key===e.key?'aria-current="true"':""} data-q="${esc(r.key)}">${esc(r.title)}<span class="m">${esc(r.m)}</span></button></li>`).join("")}</ul>${k==="q_open"&&Q.openTotal>rows.length?`<a class="more" href="#/open">${esc(t("more",{n:Q.openTotal}))}</a>`:""}</section>`).join("")}
+    ${Q.groups.map(([k, rows]) => `<section><h2>${esc(t(k))}</h2><ul>${rows.map(r => `<li><button type="button" class="q ${r.key===e.key?"on":""}" ${r.key===e.key?'aria-current="true"':""} data-q="${esc(r.key)}">${esc(r.title)}<span class="m">${esc(r.m)}</span></button></li>`).join("")}</ul>${k==="q_open"&&Q.openTotal>rows.length?`<a class="more" href="#/open">${esc(t("more",{n:Q.openTotal}))}</a>`:k==="q_care"&&S.stale_total>rows.length?`<a class="more" href="#/knowledge">${esc(t("care_more",{n:S.stale_total}))}</a>`:""}</section>`).join("")}
     <div class="keys"><kbd>J</kbd> <kbd>K</kbd> ${esc(t("keys"))}<kbd>${/Mac/.test(navigator.platform)?"⌘":"Ctrl"}</kbd> <kbd>↵</kbd> ${esc(t("keys2"))}</div>
   </div>
-  <div class="detail">${e.i ? entry(e.i) : decisionBody(e.d)}</div>`;
+  <div class="detail">${e.i ? entry(e.i) : e.d ? decisionBody(e.d) : e.p ? pageBody(e.p) : readBody(e.r)}</div>`;
 }
 function bindToday(){
   const e = current(); if (!e) return;
-  if (e.i) bindItem(e.i.id); else bindDecision(e.d.slug);
+  if (e.i) bindItem(e.i.id); else if (e.d) bindDecision(e.d.slug); else if (e.p) bindPage(e.p.slug); else bindRead(e.r.slug);
   document.querySelectorAll("[data-q]").forEach(b => b.addEventListener("click", () => pick(b.dataset.q)));
 }
 function resetForm(){ UI.itemTab = null; UI.decAct = null; UI.then = null; }
-function keepDraft(){ const a = $("#ans") || $("#dw"); if (a) UI.draft[a.dataset.key] = a.value; }
+function keepDraft(){ const a = $("#ans") || $("#dw") || $("#th"); if (a) UI.draft[a.dataset.key] = a.value; }
 function pick(key){
   keepDraft(); resetForm(); UI.cur = key; render(); window.scrollTo(0,0);
   $(".q.on")?.focus({preventScroll:true}); $(".q.on")?.scrollIntoView({block:"nearest"});
@@ -653,16 +689,160 @@ function bindTriage(){
 
 // ---------- inbox ----------
 function viewInbox(){
-  const rows = S.items.filter(i => i.integrate).map(i => ({kind:"item", id:i.id, title:i.title, href:"#/item/"+i.id, path:i.path}))
-    .concat(S.decisions.filter(d => d.integrate).map(d => ({kind:"decision", id:d.slug, title:d.title, href:"#/decision/"+d.slug, path:d.path})));
+  const rows = S.inbox.map(e => ({...e, href: e.kind==="item" ? "#/item/"+e.id : e.kind==="decision" ? "#/decision/"+e.id : e.kind==="page" ? "#/page/"+encodeURIComponent(e.id) : ""}));
+  const KIND = {decision:t("dec"), page:t("page_kind"), thought:t("thought_kind")};
   const prompt = LANG==="de" ? "Arbeite die Cockpit-Inbox ab (vault-cockpit inbox)." : "Work through the vault cockpit inbox (vault-cockpit inbox).";
   return `
   <div><h1>${esc(t("inbox_title"))}</h1><div class="sub">${esc(t("inbox_sub"))}</div></div>
   <div class="panel pad row"><div class="grow">${md(t("inbox_how"))}</div><button class="btn" type="button" id="copy" data-p="${esc(prompt)}">${esc(t("copy_prompt"))}</button></div>
-  <div class="panel scroll">${rows.length?`<table class="table"><tbody>${rows.map(r=>`<tr class="click" data-go="${esc(r.href)}">
-    <td class="mono nowrap">${esc(r.id)}</td><td>${r.kind==="decision"?`<span class="chip violet">${esc(t("dec"))}</span> `:""}${esc(r.title)}</td><td class="mono sub hide-s" style="font-size:12px">${esc(r.path)}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">${esc(t("nothing"))}</div>`}</div>`;
+  <div class="panel scroll">${rows.length?`<table class="table"><tbody>${rows.map(r=>`<tr ${r.href?`class="click" data-go="${esc(r.href)}"`:""}>
+    <td class="mono">${r.kind==="item"?esc(r.id):`<span class="chip violet">${esc(KIND[r.kind])}</span>`}</td><td>${r.href?`<a href="${esc(r.href)}">${esc(r.title)}</a>`:esc(r.title)}</td><td class="mono sub hide-s" style="font-size:12px">${esc(r.path)}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">${esc(t("nothing"))}</div>`}</div>`;
 }
 function bindInbox(){ $("#copy")?.addEventListener("click", e => navigator.clipboard.writeText(e.target.dataset.p).then(() => toast(t("copied")))); }
+
+// ---------- knowledge ----------
+// Larger answers are loaded when a view needs them and dropped after every change.
+function need(key, url){
+  if (!(key in UI.data)) {
+    const box = UI.data; box[key] = null;
+    fetch(url, {cache:"no-store"}).then(async r => { const j = await r.json(); if (!r.ok) throw j; return j; })
+      .catch(e => ({error: e.error || String(e)})).then(j => { if (UI.data === box) { box[key] = j; keepDraft(); render(); } });
+  }
+  return UI.data[key];
+}
+const waiting = d => d === null ? `<div class="empty">${esc(t("loading"))}</div>` : d.error ? `<div class="err">${esc(d.error)}</div>` : "";
+const pageHref = s => "#/page/" + encodeURIComponent(s);
+function pageBody(p){
+  const src = p.new_sources || [], btn = (a, main) => `<button type="button" class="btn ${main?"primary":""}" data-care="${a}">${esc(t("c_"+a))}</button>`;
+  const checked = p.verified > p.updated ? p.verified : p.updated;
+  return `
+  <div><div class="sub" style="margin-bottom:6px">${[p.area, t("checked_on",{d:fmtDate(checked)}), plural("linked",p.inbound)].map(esc).join(" · ")}</div><h1>${esc(p.title)}</h1></div>
+  ${p.summary?`<div class="text">${md(p.summary)}</div>`:""}
+  <section class="panel pad" style="display:flex;flex-direction:column;gap:16px">
+    ${p.requested?`<div>${esc(t("c_requested",{d:fmtDate(p.requested)}))}</div><div class="row">${btn("clear")}</div>`:p.rest_until>S.today?`<div>${esc(t("c_resting",{d:fmtDate(p.rest_until)}))}</div><div class="row">${btn("request",1)}${btn("clear")}</div>`:`
+    ${src.length?`<div>${esc(t("care_why"))}</div><ul class="srcs">${src.map(s=>`<li><span class="mono sub">${esc(fmtDate(s.date))}</span> ${wl(s.slug, s.title)}${s.summary?`<div class="sub">${md(firstLines(s.summary,260))}</div>`:""}</li>`).join("")}</ul>`:`<div class="muted">${esc(t("c_fresh"))}</div>`}
+    <div class="row">${btn("request",1)}${btn("verify")}${btn("rest")}</div>`}
+    <div class="errslot"></div>
+  </section>
+  <div class="row" style="font-size:14px;gap:18px">${wl(p.slug, p.path)}<a href="#/diff/${esc(encodeURIComponent(p.slug))}">${esc(t("show_changes"))}</a></div>`;
+}
+function bindPage(slug){
+  document.querySelectorAll("[data-care]").forEach(b => b.addEventListener("click", () => act(b, `pages/${encodeURIComponent(slug)}/${b.dataset.care}`, {}, () => { if (!isToday()) location.hash = "#/knowledge"; })));
+}
+function viewPage(slug){
+  const K = need("knowledge", "/api/knowledge"), w = waiting(K);
+  const p = w ? null : K.stale.find(x => x.slug === slug) || K.pages.find(x => x.slug === slug);
+  return `<a href="#/knowledge" style="font-size:14px;text-decoration:none">${esc(t("back_know"))}</a>${w || (p ? `<div class="entry">${pageBody(p)}</div>` : `<div class="empty">${esc(t("nothing"))}</div>`)}`;
+}
+const knowHead = tab => `<div><h1>${esc(t("kn_title"))}</h1><div class="sub">${esc(t(tab==="changes"?"ch_sub":"kn_sub"))}</div></div>
+  <div class="chips"><button type="button" class="${tab==="areas"?"on":""}" aria-pressed="${tab==="areas"}" data-hash="#/knowledge">${esc(t("tab_areas"))}</button><button type="button" class="${tab==="changes"?"on":""}" aria-pressed="${tab==="changes"}" data-hash="#/changes">${esc(t("tab_changes"))}</button></div>`;
+const bindHash = () => document.querySelectorAll("[data-hash]").forEach(b => b.addEventListener("click", () => location.hash = b.dataset.hash));
+function viewKnowledge(){
+  const K = need("knowledge", "/api/knowledge"), w = waiting(K);
+  if (w) return knowHead("areas") + w;
+  const A = [...K.areas].sort((a,b) => b.older/b.pages - a.older/a.pages || b.behind - a.behind);
+  const seg = (a, k, c, l) => a[k] ? `<i class="${c}" style="flex:${a[k]}" title="${esc(t(l))}: ${a[k]}"></i>` : "";
+  const rows = K.pages.filter(p => (!UI.area || p.area===UI.area) && (!UI.behind || p.behind)).sort((a,b) => a.updated.localeCompare(b.updated) || b.inbound - a.inbound);
+  const shown = UI.all ? rows : rows.slice(0, 50);
+  return knowHead("areas") + `
+  <div class="legend">${esc(t("freshness"))}: ${[["b7","l7"],["b30","l30"],["b90","l90"],["bold","lold"]].map(([c,l])=>`<span><i class="${c}"></i>${esc(t(l))}</span>`).join("")}</div>
+  <div class="panel scroll"><table class="table"><thead><tr><th>${esc(t("area"))}</th><th style="width:34%">${esc(t("freshness"))}</th><th class="num">${esc(t("pages_n"))}</th><th class="num">${esc(t("col_old"))}</th><th class="num">${esc(t("col_behind"))}</th><th class="num">${esc(t("col_last"))}</th></tr></thead>
+    <tbody>${A.map(a=>`<tr class="click" data-area="${esc(a.area)}"><td><button type="button" class="linkish" aria-pressed="${UI.area===a.area}">${esc(a.area==="."?"/":a.area)}</button></td><td><div class="bar">${seg(a,"d7","b7","l7")}${seg(a,"d30","b30","l30")}${seg(a,"d90","b90","l90")}${seg(a,"older","bold","lold")}</div></td><td class="num">${a.pages}</td><td class="num">${a.older} (${Math.round(100*a.older/a.pages)} %)</td><td class="num">${a.behind||""}</td><td class="num">${esc(fmtDate(a.last))}</td></tr>`).join("")}</tbody></table></div>
+  <div class="row" id="pages"><h2 class="grow">${esc(UI.area||t("all_areas"))}, ${esc(t("oldest_first"))} (${rows.length})</h2>
+    ${UI.area?`<button type="button" class="btn small" id="noarea">${esc(t("all_areas"))}</button>`:""}
+    <label class="row" style="font-size:14px;gap:6px"><input type="checkbox" id="behind" ${UI.behind?"checked":""}> ${esc(t("only_behind"))}</label></div>
+  <div class="panel scroll">${rows.length?`<table class="table"><thead><tr><th>${esc(t("page"))}</th><th class="hide-s">${esc(t("area"))}</th><th class="num">${esc(t("col_last"))}</th><th class="num">${esc(t("col_behind"))}</th><th class="num hide-s">${esc(t("col_links"))}</th></tr></thead>
+    <tbody>${shown.map(p=>`<tr class="click" data-go="${esc(pageHref(p.slug))}"><td><a href="${esc(pageHref(p.slug))}">${esc(p.title)}</a>${p.requested?` <span class="chip">${esc(t("k_inbox"))}</span>`:""}</td><td class="hide-s sub">${esc(p.area)}</td><td class="num">${esc(fmtDate(p.updated))}</td><td class="num">${p.behind||""}</td><td class="num hide-s">${p.inbound}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">${esc(t("nothing"))}</div>`}</div>
+  ${rows.length>shown.length?`<div><button type="button" class="btn" id="showall">${esc(t("show_all",{n:rows.length}))}</button></div>`:""}`;
+}
+function bindKnowledge(){
+  bindHash();
+  document.querySelectorAll("[data-area]").forEach(r => r.addEventListener("click", () => { UI.area = UI.area===r.dataset.area ? "" : r.dataset.area; UI.all = false; render(); $("#pages")?.scrollIntoView({block:"start"}); }));
+  $("#noarea")?.addEventListener("click", () => { UI.area = ""; render(); });
+  $("#behind")?.addEventListener("change", e => { UI.behind = e.target.checked; render(); $("#behind").focus(); });
+  $("#showall")?.addEventListener("click", () => { UI.all = true; render(); });
+}
+function viewChanges(){
+  const C = need("changes"+UI.days, "/api/changes?days="+UI.days), w = waiting(C);
+  const chips = `<div class="chips">${[7,30,90].map(n=>`<button type="button" class="${UI.days===n?"on":""}" aria-pressed="${UI.days===n}" data-days="${n}">${esc(t("last_days",{n}))}</button>`).join("")}</div>`;
+  if (w) return knowHead("changes") + chips + w;
+  if (!C.git) return knowHead("changes") + `<div class="panel empty">${esc(t("no_git"))}</div>`;
+  const by = {}; for (const r of C.rows) { const a = by[r.area] ||= {n:0, add:0, del:0}; a.n++; a.add += r.added; a.del += r.removed; }
+  const row = r => `<tr class="click" data-go="#/diff/${esc(encodeURIComponent(r.slug))}"><td><a href="#/diff/${esc(encodeURIComponent(r.slug))}">${esc(r.title)}</a></td><td class="sub hide-s">${esc(r.area)}</td><td class="num" style="color:var(--red)">${r.removed?"−"+r.removed:""}</td><td class="num" style="color:var(--green)">${r.added?"+"+r.added:""}</td></tr>`;
+  return knowHead("changes") + chips + (C.rows.length ? `
+  <div class="panel scroll"><table class="table"><thead><tr><th>${esc(t("area"))}</th><th class="num">${esc(t("pages_n"))}</th><th class="num">${esc(t("removed"))}</th><th class="num">${esc(t("added"))}</th></tr></thead><tbody>${Object.entries(by).sort((a,b)=>b[1].n-a[1].n).map(([a,v])=>`<tr><td>${esc(a)}</td><td class="num">${v.n}</td><td class="num">${v.del} ${esc(t("lines"))}</td><td class="num">${v.add} ${esc(t("lines"))}</td></tr>`).join("")}</tbody></table></div>
+  <div class="panel scroll"><table class="table"><thead><tr><th>${esc(t("page"))}</th><th class="hide-s">${esc(t("area"))}</th><th class="num">${esc(t("removed"))}</th><th class="num">${esc(t("added"))}</th></tr></thead><tbody>${C.rows.map(row).join("")}</tbody></table></div>` : `<div class="panel empty">${esc(t("nothing"))}</div>`);
+}
+function bindChanges(){ bindHash(); document.querySelectorAll("[data-days]").forEach(b => b.addEventListener("click", () => { UI.days = +b.dataset.days; render(); })); }
+function viewDiff(slug){
+  const n = UI.fromPage ? 90 : UI.days, D = need("diff"+n+slug, `/api/diff?days=${n}&page=${encodeURIComponent(slug)}`), w = waiting(D);
+  const run = ([k, x]) => k==="gap" ? "<hr>" : k==="line" ? "<br>" : k==="add" ? `<ins>${esc(x)}</ins>` : k==="del" ? `<del>${esc(x)}</del>` : esc(x);
+  return `<a href="#/changes" style="font-size:14px;text-decoration:none">${esc(t("back_changes"))}</a>${w || `
+  <div><h1>${esc(D.title)}</h1><div class="sub">${esc(t("last_days",{n}))} · <a href="${esc(pageHref(slug))}">${esc(D.path)}</a></div></div>
+  <div class="legend"><span class="diff"><del>${esc(t("removed"))}</del></span><span class="diff"><ins>${esc(t("added"))}</ins></span></div>
+  <div class="panel pad diff">${D.runs.length ? D.runs.slice(1).map(run).join("") : esc(t("nothing"))}${D.cut?`<hr>${esc(t("diff_cut"))}`:""}</div>`}`;
+}
+
+// ---------- reading ----------
+function readBody(r){
+  return `
+  <div><div class="sub" style="margin-bottom:6px">${esc(t("source"))} · ${esc(fmtDate(r.date))}</div><h1>${esc(r.title)}</h1></div>
+  ${r.summary?`<div class="text">${md(r.summary)}</div>`:""}
+  <div><h2 style="font-size:15px;margin-bottom:8px">${esc(t("signals"))}</h2><ul class="srcs">${r.signals.map(x=>`<li>${md(x.text)}<div class="sub">${wl(x.page)}</div></li>`).join("")}</ul></div>
+  <section class="panel pad"><form id="f" style="display:flex;flex-direction:column;gap:14px">
+    <div class="field"><label for="th">${esc(t("thought"))}</label><textarea id="th" data-key="read:${esc(r.slug)}" rows="4" required placeholder="${esc(t("thought_ph"))}">${esc(UI.draft["read:"+r.slug]||"")}</textarea></div>
+    <div class="errslot"></div>
+    <div class="row"><button class="btn primary" type="submit">${esc(t("thought_save"))}</button><button class="btn" type="button" id="readonly">${esc(t("read_only"))}</button></div>
+  </form></section>
+  <div style="font-size:14px">${wl(r.slug, r.path)}</div>`;
+}
+function bindRead(slug){
+  const go = (b, text) => act(b, "read/"+encodeURIComponent(slug), {text}, () => { delete UI.draft["read:"+slug]; if (!isToday()) location.hash = "#/reading"; });
+  $("#f")?.addEventListener("submit", e => { e.preventDefault(); go(e.target.querySelector("[type=submit]"), $("#th").value); });
+  $("#readonly")?.addEventListener("click", e => go(e.target, ""));
+}
+function viewReading(){
+  return `<div><h1>${esc(t("rd_title"))}</h1><div class="sub">${esc(t("rd_sub"))}</div></div>
+  <div class="panel scroll">${S.reading.length?`<table class="table"><tbody>${S.reading.map(r=>`<tr class="click" data-go="#/read/${esc(encodeURIComponent(r.slug))}"><td class="mono nowrap">${esc(fmtDate(r.date))}</td><td><a href="#/read/${esc(encodeURIComponent(r.slug))}">${esc(r.title)}</a><div class="sub">${esc(firstLines(r.signals[0].text.replace(/[*_\[\]]/g,""),150))}</div></td><td class="num sub">${esc(plural("signals",r.signals.length))}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">${md(t(S.config.unread?"rd_none":"rd_setup"))}</div>`}</div>`;
+}
+function viewRead(slug){
+  const r = S.reading.find(x => x.slug === slug);
+  return `<a href="#/reading" style="font-size:14px;text-decoration:none">${esc(t("back_read"))}</a>${r?`<div class="entry">${readBody(r)}</div>`:`<div class="empty">${esc(t("nothing"))}</div>`}`;
+}
+
+// ---------- vault check ----------
+function viewCheck(){
+  const head = `<div><h1>${esc(t("ck_title"))}</h1><div class="sub">${esc(t("ck_sub"))}</div></div>`;
+  const C = need("check", "/api/check"), w = waiting(C); if (w) return head + w;
+  if (!C.questions.length) return head + `<div class="panel empty">${md(t("ck_setup"))}</div>`;
+  const live = C.run.active, last = C.runs[0], prev = C.runs[1], now = Object.fromEntries(C.run.results.map(r => [r.question, r]));
+  const res = q => { const r = live ? now[q.question] : last?.rows[q.question]; if (!r) return ["",""];
+    const was = (live ? last : prev)?.rows[q.question];
+    const c = r.error||r.failed ? ["amber","r_fail"] : r.hit ? ["green","r_hit"] : ["red","r_miss"];
+    return [`<span class="chip ${c[0]}">${esc(t(c[1]))}</span>${was&&was.hit!==r.hit?`<div class="sub">${esc(t(r.hit?"r_better":"r_worse"))}</div>`:""}`, r.found.map(x=>wl(x)).join(", ")]; };
+  return head + `
+  <section class="panel pad" style="display:flex;flex-direction:column;gap:12px">
+    ${live?`<div>${esc(t("ck_running",{a:C.run.done,b:C.run.total}))}</div><progress max="${C.run.total}" value="${C.run.done}"></progress><div><button type="button" class="btn" id="ckstop">${esc(t("ck_cancel"))}</button></div>`:`
+    <div>${last?`<strong>${esc(t("ck_hits",{a:last.hits,b:last.total}))}</strong> <span class="sub">${esc(fmtDate(last.name.slice(0,10)))}${prev?" · "+esc(t("ck_prev",{a:prev.hits,b:prev.total})):""}</span>`:esc(t("ck_none"))}</div>
+    ${C.run.error?`<div class="err">${esc(C.run.error)}</div>`:""}
+    ${!S.config.ask?`<div class="sub">${md(t("ck_setup"))}</div>`:UI.confirm?`<div>${md(t("ck_warn",{cmd:S.config.ask_command,n:C.questions.length,p:S.config.parallel_questions}))}</div><div class="row"><button type="button" class="btn primary" id="ckgo">${esc(t("ck_go"))}</button><button type="button" class="btn" id="ckno">${esc(t("ck_cancel"))}</button></div>`:`<div><button type="button" class="btn primary" id="ckask">${esc(t(last?"ck_again":"ck_run"))}</button></div>`}`}
+    <div class="errslot"></div>
+  </section>
+  <div class="panel scroll"><table class="table"><thead><tr><th>#</th><th>${esc(t("question"))}</th><th>${esc(t("expected"))}</th><th>${esc(t("result"))}</th><th class="hide-s">${esc(t("found"))}</th></tr></thead>
+  <tbody>${C.questions.map(q=>{ const [a,b]=res(q); return `<tr><td class="num">${esc(q.n)}</td><td>${esc(q.question)}</td><td>${q.expected.map(x=>wl(x)).join(", ")}</td><td>${a}</td><td class="hide-s">${b}</td></tr>`; }).join("")}</tbody></table></div>`;
+}
+function bindCheck(){
+  $("#ckask")?.addEventListener("click", () => { UI.confirm = true; render(); $("#ckgo")?.focus(); });
+  $("#ckno")?.addEventListener("click", () => { UI.confirm = false; render(); });
+  const go = (b, what) => { b.disabled = true; UI.confirm = false; post("check/"+what).then(() => { delete UI.data.check; render(); }, e => { $(".errslot").innerHTML = errBox(e); }); };
+  $("#ckgo")?.addEventListener("click", e => go(e.target, "start"));
+  $("#ckstop")?.addEventListener("click", e => go(e.target, "cancel"));
+  clearTimeout(UI.poll);
+  if (UI.data.check?.run?.active) UI.poll = setTimeout(async () => {
+    const box = UI.data, j = await fetch("/api/check", {cache:"no-store"}).then(r => r.json()).catch(() => null);
+    if (j && UI.data === box) { box.check = j; if (location.hash === "#/check") render(); }
+  }, 2500);
+}
 
 // ---------- new ----------
 function viewNew(){
@@ -711,7 +891,10 @@ function render(){
   const routes = {
     "": ["today", viewToday, bindToday], open: ["open", viewList, bindList], item: ["open", () => viewItem(arg), () => bindItem(arg)],
     decisions: ["decisions", viewDecisions, bindDecisions], decision: ["decisions", () => viewDecision(arg), () => bindDecision(arg)],
-    triage: ["triage", viewTriage, bindTriage], inbox: ["inbox", viewInbox, bindInbox], new: ["", viewNew, bindNew],
+    triage: ["triage", viewTriage, bindTriage], inbox: ["inbox", viewInbox, bindInbox],
+    knowledge: ["knowledge", viewKnowledge, bindKnowledge], page: ["knowledge", () => viewPage(arg), () => bindPage(arg)],
+    changes: ["knowledge", viewChanges, bindChanges], diff: ["knowledge", () => viewDiff(arg), () => {}],
+    reading: ["reading", viewReading, () => {}], read: ["reading", () => viewRead(arg), () => bindRead(arg)], check: ["check", viewCheck, bindCheck], new: ["", viewNew, bindNew],
   };
   const [key, view, bind] = routes[r] || routes[""];
   const top = $("#queue")?.scrollTop || 0, y = window.scrollY;
@@ -723,7 +906,7 @@ function render(){
   window.scrollTo(0, y);
   document.querySelectorAll("[data-go]").forEach(tr => tr.addEventListener("click", e => { if (!e.target.closest("a,button,input,select")) location.hash = tr.dataset.go; }));
 }
-window.addEventListener("hashchange", () => { keepDraft(); resetForm(); render(); window.scrollTo(0,0); });
+window.addEventListener("hashchange", e => { UI.fromPage = !/#\/(changes|diff)/.test(e.oldURL); UI.confirm = false; keepDraft(); resetForm(); render(); window.scrollTo(0,0); });
 $("#reload").addEventListener("click", () => refresh(true));
 const store = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch(e){} };
 const theme = v => { if (v) document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme; };
@@ -738,7 +921,7 @@ async function refresh(force){
   const before = JSON.stringify(S);
   await load();
   if (force) keepDraft();
-  if (force || JSON.stringify(S) !== before) render();
+  if (force || JSON.stringify(S) !== before) { UI.data = {}; render(); }
   if (force) toast(t("refreshed"));
 }
 window.addEventListener("focus", () => refresh(false));

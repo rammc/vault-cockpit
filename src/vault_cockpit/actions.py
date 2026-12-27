@@ -238,9 +238,11 @@ def integrated(cfg, target):
     with Transaction(cfg, f"cockpit: integrated {target}") as tx:
         if store.ID_RE.match(target):
             _update_item(tx, cfg, target, T(cfg)["integrated"], integrate=False)
-        else:
+        elif any((d / f"{target}.md").exists() for d in cfg.decision_dirs()):
             p = store.decision_path(cfg, target)
             tx.write(p, fm.set_fields(p.read_text(encoding="utf-8"), **{cfg.ifield("integrate"): False}))
+        else:
+            _mark_page(tx, cfg, target, "page_done", verified=today())
         return _result(tx)
 
 
@@ -300,6 +302,61 @@ def triage(cfg, verdicts):
             _update_item(tx, cfg, it["id"], t["triage"].format(verdict=v["verdict"], raw=raw), raw=raw, **fields)
         log(tx, cfg, raw, f"Triage: {len(rows)} items.")
         return _result(tx, raw=raw)
+
+
+# -- pages ------------------------------------------------------------------
+
+def _mark_page(tx, cfg, slug, message=None, **fields):
+    """Set care fields on a knowledge page. A new mark always replaces an open request or a rest."""
+    p = store.wiki_stems(cfg).get(slug)
+    if p is None or cfg.path("items") in p.parents:
+        raise KeyError(slug)
+    text = fm.drop_fields(p.read_text(encoding="utf-8"), cfg.pfield("requested"), cfg.pfield("rest_until"))
+    if fields:
+        text = fm.set_fields(text, **{cfg.pfield(k): v for k, v in fields.items()})
+    tx.write(p, text)
+    if message:
+        log(tx, cfg, tx.rel(p), T(cfg)[message])
+
+
+def care(cfg, slug, action):
+    """request (the agent brings the page up to date) | verify (still correct) | rest (ask again later) | clear"""
+    from .knowledge import rest_date
+    marks = {"request": ("page_requested", {"requested": today()}), "verify": ("page_verified", {"verified": today()}),
+             "rest": (None, {"rest_until": rest_date(cfg)}), "clear": (None, {})}
+    if action not in marks:
+        raise Invalid(f"unknown action {action}")
+    message, fields = marks[action]
+    with Transaction(cfg, f"cockpit: page {slug} {action}") as tx:
+        _mark_page(tx, cfg, slug, message, **fields)
+        return _result(tx)
+
+
+def read_source(cfg, slug, thought=""):
+    """The human has read a source, with or without a thought of their own. The thought is stored
+    verbatim; the unread marker goes from the lines that belong to the source."""
+    from . import knowledge
+    t, marker, pages = T(cfg), cfg["unread_marker"], knowledge.scan(cfg)
+    src = pages.get(slug)
+    if not marker or src is None or not src["is_source"]:
+        raise KeyError(slug)
+    with Transaction(cfg, f"cockpit: read {slug}") as tx:
+        for page in pages.values():
+            if page["is_source"] or not page["unread"]:
+                continue
+            p = cfg.vault / page["path"]
+            lines = p.read_text(encoding="utf-8").split("\n")
+            new = [re.sub(r"[ \t]*" + re.escape(marker), "", l)
+                   if marker in l and knowledge.signal_source(pages, l) == slug else l for l in lines]
+            if new != lines:
+                tx.write(p, "\n".join(new))
+        if thought.strip():
+            data = {"title": t["thought_title"].format(title=src["title"]), "date": today(), t["raw_from"]: _speaker(cfg),
+                    "channel": cfg["channel"], t["thought_on"]: src["path"]}
+            name = re.sub(r"^\d{4}-\d{2}-\d{2}-", "", slug)
+            tx.create(cfg.path("raw_thoughts") / f"{today()}-{name}.md", fm.render(data, "\n" + thought.strip() + "\n", set()))
+        log(tx, cfg, src["path"], t["thought_log"].format(source=slug) if thought.strip() else t["read_log"])
+        return _result(tx)
 
 
 # -- decisions ------------------------------------------------------------------

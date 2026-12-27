@@ -14,7 +14,7 @@ DEFAULTS = {
     "owner_name": "",
     "owners": [],
     "id_prefix": "O-",
-    "types": {"item": "open", "decision": "decision"},
+    "types": {"item": "open", "decision": "decision", "source": "source"},
     "channel": "Vault Cockpit",
     "domains": [],
     "default_domain": "",
@@ -27,6 +27,9 @@ DEFAULTS = {
         "decisions": ["Wiki/decisions"],
         "raw_answers": "RAW/chat",
         "raw_decisions": "RAW/decisions",
+        "raw_thoughts": "RAW/thoughts",
+        "questions": "",
+        "question_runs": "",
     },
     "item_status": {
         "open": "open",
@@ -62,12 +65,30 @@ DEFAULTS = {
     },
     "required_fields": ["title", "type", "domain", "status", "updated", "sources"],
     "check_links": True,
+    "page_fields": {
+        "updated": "updated",
+        "source_date": "source_date",
+        "verified": "last_verified",
+        "requested": "update_requested",
+        "rest_until": "rest_until",
+    },
+    "knowledge": {
+        "per_day": 5,
+        "rest_days": 90,
+        "active_status": ["active"],
+        "finished_status": ["finished", "done", "archived"],
+        "boost_types": ["project"],
+        "parallel_questions": 3,
+        "question_timeout": 300,
+    },
+    "unread_marker": "",
     "unconfirmed_trigger_marker": "",
     "commands": {
         "lint": [],
         "lint_mode": "exit",
         "lint_ignore": [],
         "index": [],
+        "ask": [],
     },
     "overview": {"generate": True, "closed_days": 14},
     "git": {"commit": False},
@@ -112,6 +133,9 @@ class Config:
     def ifield(self, canon):
         return self.data["item_fields"][canon]
 
+    def pfield(self, canon):
+        return self.data["page_fields"][canon]
+
     def dst(self, canon):
         return self.data["decision_status"][canon]
 
@@ -135,6 +159,11 @@ class Config:
             "obsidian_vault": d["obsidian_vault"],
             "vault_name": self.vault.name,
             "lint": bool(d["commands"]["lint"]),
+            "ask": bool(d["commands"]["ask"] and d["paths"]["question_runs"]),
+            "ask_command": " ".join(d["commands"]["ask"]),
+            "questions": d["paths"]["questions"],
+            "parallel_questions": d["knowledge"]["parallel_questions"],
+            "unread": bool(d["unread_marker"]),
         }
 
 
