@@ -106,6 +106,13 @@
         "question_runs": {
           "type": "string",
           "description": "folder for the results of the vault check"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "folders whose pages are sources, whatever their type"
         }
       }
     },
@@ -338,6 +345,23 @@
     "unread_marker": {
       "type": "string",
       "description": "text that marks signals the owner has not read"
+    },
+    "ignore": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "folders that hold no pages"
+    },
+    "date_fallback": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "git",
+          "file"
+        ]
+      },
+      "description": "where a page without a date gets one"
     }
   }
 }

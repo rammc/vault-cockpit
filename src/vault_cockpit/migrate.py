@@ -140,7 +140,7 @@ def plan(cfg, today=None):
     src = cfg.path("overview").read_text(encoding="utf-8")
     m = re.search(r"(?:Stand|As of):?\s*(\d{4}-\d{2}-\d{2})", src)
     entries = parse_overview(src, m.group(1) if m else today)
-    stems = store.wiki_stems(cfg)
+    stems = store.wiki_pages(cfg)
     decision_stems = {p.stem for d in cfg.decision_dirs() for p in d.glob("*.md")}
     review_heads = {t["overview_review"].lower(), "entscheidungen prüfen", "decisions to review"}
     seen, drafts = {}, []
@@ -153,7 +153,7 @@ def plan(cfg, today=None):
         if not domain:
             for p in e["pages"]:
                 if p in stems:
-                    domain = store.page_domain(cfg, stems[p])
+                    domain = store.page_domain(cfg, stems.get(p))
                     if domain:
                         break
         decision = ""

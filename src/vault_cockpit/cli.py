@@ -15,6 +15,15 @@ from .txn import CheckFailed, Transaction
 def _vault(args):
     v = args.vault or os.environ.get("VAULT_COCKPIT_VAULT") or "."
     cfg = config.load(v)
+    if not (cfg.vault / "cockpit.json").exists():
+        cfg.readonly = True
+        if args.cmd == "serve" and cfg.vault.is_dir():
+            try:
+                cfg = init.preview(v)
+                if any(cfg.path("wiki").glob("**/*.md")):
+                    print("No cockpit.json yet: the vault is only read. The cockpit shows what it found and asks before it writes.")
+            except RuntimeError as e:
+                sys.exit(f"error: {e}")
     if not cfg.path("wiki").is_dir():
         sys.exit(_no_wiki(cfg))
     return cfg

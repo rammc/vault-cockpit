@@ -11,7 +11,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from . import fm
+from . import fm, pages
 from .actions import Invalid, log
 from .store import today
 from .texts import T
@@ -137,9 +137,11 @@ class Runner:
             return
         head, _, tail = out.rpartition("PAGES:")
         found = list(dict.fromkeys(x.strip() for x in fm.LINK.findall(tail if head else out)))
+        ix = pages.index(self.cfg)
+        same = lambda names: {ix.resolve(n) or n for n in names}
         with self.lock:
             self.results.append({"n": q["n"], "question": q["question"], "expected": q["expected"], "found": found,
-                                 "hit": not error and bool(set(found) & set(q["expected"])), "error": error,
+                                 "hit": not error and bool(same(found) & same(q["expected"])), "error": error,
                                  "answer": (head or out).strip(), "seconds": round(time.time() - t0)})
 
     def _save(self):

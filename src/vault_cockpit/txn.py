@@ -17,7 +17,7 @@ try:
 except ImportError:  # Windows: in-process lock only
     fcntl = None
 
-from . import fm
+from . import fm, pages
 
 LOCK = threading.Lock()
 
@@ -72,21 +72,24 @@ class Transaction:
         path = path.resolve()
         if self.cfg.vault not in path.parents:
             raise ValueError(f"outside the vault: {path}")
-        raw = self.cfg.vault / "RAW"
-        if raw in path.parents and path.exists() and path not in self.before:
+        evidence = [self.cfg.path(k).resolve() for k in ("raw_answers", "raw_decisions", "raw_thoughts")]
+        raw = path.relative_to(self.cfg.vault).parts[0].lower() == "raw" or any(d in path.parents for d in evidence)
+        if raw and path.exists() and path not in self.before:
             raise ValueError(f"RAW is immutable: {path.relative_to(self.cfg.vault).as_posix()}")
         return path
 
     def _remember(self, path):
         if path not in self.before:
-            self.before[path] = path.read_text(encoding="utf-8") if path.exists() else None
+            self.before[path] = path.read_bytes() if path.exists() else None
             self.order.append(path)
 
     def write(self, path, text):
         path = self._guard(path)
         self._remember(path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
+        if b"\r\n" in (self.before[path] or b""):  # keep the line endings the file came with
+            text = text.replace("\r\n", "\n").replace("\n", "\r\n")
+        path.write_bytes(text.encode("utf-8"))
         return path
 
     def create(self, path, text):
@@ -109,6 +112,9 @@ class Transaction:
 
     # -- lifecycle ---------------------------------------------------------
     def __enter__(self):
+        if self.cfg.readonly:
+            raise CheckFailed(["This vault is only read until its settings are confirmed. Confirm them in the cockpit "
+                               "or run `vault-cockpit init`"])
         self.lock.acquire()
         try:
             self.baseline = lint_counts(self.cfg) if self._lint_mode() == "no-regression" else None
@@ -174,7 +180,7 @@ class Transaction:
         if code != 0:
             raise CheckFailed([f"index command exited with {code}"], out)
         for p, old in snap.items():
-            if p.exists() and p.read_text(encoding="utf-8", errors="replace") != old and p not in self.before:
+            if p.exists() and p.read_bytes() != old and p not in self.before:
                 self.before[p] = old
                 self.order.append(p)
                 self.generated.add(p)
@@ -186,7 +192,7 @@ class Transaction:
                 if p.exists():
                     p.unlink()
             else:
-                p.write_text(old, encoding="utf-8")
+                p.write_bytes(old)
 
     def files(self):
         return [self.rel(p) for p in self.order]
@@ -195,7 +201,7 @@ class Transaction:
 def _snapshot(cfg):
     """Top-level wiki files a generator is likely to rewrite (index, overview)."""
     w = cfg.path("wiki")
-    return {p.resolve(): p.read_text(encoding="utf-8", errors="replace") for p in w.glob("*.md")}
+    return {p.resolve(): p.read_bytes() for p in w.glob("*.md")}
 
 
 def run(cfg, cmd):
@@ -237,7 +243,7 @@ def builtin_check(cfg, paths):
     problems = []
     wiki = cfg.path("wiki").resolve()
     raw_dirs = {cfg.path("raw_answers").resolve(), cfg.path("raw_decisions").resolve()}
-    stems = None
+    known = None
     for p in paths:
         if not p.exists() or wiki not in p.parents:
             continue
@@ -257,13 +263,11 @@ def builtin_check(cfg, paths):
         for s in data.get("sources") or []:
             if s and "://" not in str(s) and not (cfg.vault / str(s)).exists():
                 problems.append(f"{r}: source does not exist: {s}")
-        if stems is None:
-            stems = {q.stem for q in cfg.path("wiki").rglob("*.md")}
-            stems |= {q.stem for q in cfg.path("raw_thoughts").glob("*.md")}  # own thoughts are linked directly
-        for link in (fm.links(body) if cfg["check_links"] else []):
-            if link.startswith("attachments/"):
-                continue
-            if link not in stems:
+        if known is None:
+            known = pages.index(cfg)
+            thoughts = {pages.key(q.stem) for q in cfg.path("raw_thoughts").glob("*.md")}  # linked directly
+        for link in (pages.wiki_links(body) if cfg["check_links"] else []):
+            if known.resolve(link, p) is None and pages.key(link.rsplit("/", 1)[-1]) not in thoughts:
                 problems.append(f"{r}: broken link [[{link}]]")
     # one valid decision per subject
     from . import store

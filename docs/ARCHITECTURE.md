@@ -277,6 +277,7 @@ stateDiagram-v2
 | CLI | `cli.py` | `init`, `demo`, `serve`, `mcp`, `migrate`, `generate`, `list`, `add`, `inbox`, `done`, `suggest`, `stale` |
 | Actions | `actions.py` | Business logic of every change, one transaction each |
 | Transaction | `txn.py` | Lock, RAW guard, rollback, generators, checks, lint, git |
+| Pages | `pages.py` | Finds page files, follows links of every kind, reads dates and Notion properties |
 | Reader | `store.py` | Parses items and decisions, attaches review hints |
 | Knowledge | `knowledge.py` | Read only: links between pages, stale pages, areas, changes from git, unread signals, the inbox |
 | Vault check | `questions.py` | Runs `commands.ask` per fixed question in the background, compares the named pages, saves the run |

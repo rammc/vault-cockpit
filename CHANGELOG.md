@@ -2,6 +2,26 @@
 
 Notable changes to this project, newest first.
 
+## 0.5.0 (2026-12-27)
+
+### New
+- **Reads more kinds of vaults.** Obsidian vaults without properties, Logseq folders (`key:: value`, `a___b.md`, journals) and Notion exports in Markdown.
+- **All links count.** `[text](page.md)`, links with a folder or a different capitalisation, and aliases now connect pages, as well as `[[page]]`.
+- **Sources by folder.** `paths.sources` names folders whose pages are sources, for vaults that do not use a type for them. `init` recognises common names such as `sources` or `Clippings`.
+- **Dates without a field.** `date_fallback` takes the age of a page from git or from the file. The page says where its date comes from.
+- **Look first, then decide.** `serve` opens a vault that has no `cockpit.json` for reading only. It shows what it found and what it would write, and starts writing after you confirm.
+- `ignore` leaves out folders such as templates.
+
+### Changed
+- Without a `cockpit.json` nothing is written, on the command line and over MCP as well. Run `init` or confirm the settings in the cockpit first.
+- Hidden folders such as `.trash` are no longer read as pages.
+- Files keep their line endings when the cockpit changes them.
+
+### Fixed
+- Two pages with the same name in different folders replaced each other, so one was missing. Both now appear, told apart by folder.
+- Lists in the frontmatter that are not indented are read and changed correctly.
+- `raw/` in lower case is protected like `RAW/`.
+
 ## 0.4.0 (2026-12-27)
 
 ### New

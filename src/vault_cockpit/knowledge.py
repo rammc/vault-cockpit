@@ -8,11 +8,12 @@ import math
 import re
 import subprocess
 
-from . import fm, store
+from . import fm, pages as reader, store
 from .store import today
 
-DATED = re.compile(r"^(\d{4}-\d{2}-\d{2})(?:-|$)")
+DATED = re.compile(r"^\d{4}[-_]\d{2}[-_]\d{2}(?:[-_ ]|$)")
 _cache = {}  # path -> (stamp, parsed page)
+_git_cache = {}  # vault -> (HEAD, dates)
 
 
 def _list(v):
@@ -23,55 +24,113 @@ def source_types(cfg):
     return ", ".join(_list(cfg["types"]["source"]))
 
 
-def _date(v):
-    m = DATED.match(str(v or "")[:10])
-    return m.group(1) if m else ""
-
-
 def _read(cfg, p):
-    st = p.stat()
-    stamp = (st.st_mtime_ns, st.st_size)
+    st, marker = p.stat(), cfg["unread_marker"]
+    stamp = (st.st_mtime_ns, st.st_size, marker)
     hit = _cache.get(p)
     if hit and hit[0] == stamp:
         return hit[1]
     text = p.read_text(encoding="utf-8", errors="replace")
-    data, body = fm.parse(text)
-    links = {x.strip() for x in fm.LINK.findall(text)}
+    data, body, title = reader.parse(p, text)
+    names = set(reader.wiki_links(text))
     for k, v in data.items():  # relations kept as plain names, e.g. `projects: [shop-relaunch]`
-        if isinstance(v, list) and k not in ("tags", "aliases", "sources"):
-            links |= {str(x) for x in v if x}
-    marker = cfg["unread_marker"]
-    page = {"data": data, "links": links - {p.stem}, "title": data.get("title") or p.stem,
+        if isinstance(v, list) and k not in ("tags", "aliases", "alias", "sources"):
+            names |= {str(x).strip("[]") for x in v if x}
+    page = {"data": data, "names": names, "paths": set(reader.md_links(text)), "title": title,
             "unread": [l.strip() for l in body.split("\n") if marker in l] if marker else []}
     _cache[p] = (stamp, page)
     return page
 
 
+class Pages(dict):
+    """All pages by id, with the index that follows links between them."""
+    index = None
+
+    def targets(self, page):
+        """The ids a page links to, in whichever way."""
+        base, ix = page["file"], self.index
+        out = {ix.resolve(x, base) for x in page["names"]} | {ix.resolve_path(x, base) for x in page["paths"]}
+        for x in map(str, _list(page["data"].get("sources"))):  # `sources` may name pages, too
+            out.add(ix.resolve_path(x, base) if "/" in x or x.lower().endswith(".md") else ix.resolve(x.strip("[]"), base))
+        return out - {None, page["slug"]}
+
+
+def _git_dates(cfg):
+    """First and last commit date of every file, and the files changed since."""
+    head = _git(cfg, "rev-parse", "HEAD").strip()
+    hit = _git_cache.get(cfg.vault)
+    if not hit or hit[0] != head:
+        dates, day = {}, ""
+        for line in _git(cfg, "log", "--format=%x01%ad", "--date=short", "--name-only", "--no-renames", "--",
+                         cfg["paths"]["wiki"]).split("\n"):
+            if line.startswith("\x01"):
+                day = line[1:]
+            elif line:
+                k = reader.nfc(line)
+                dates[k] = (day, dates.get(k, (day, day))[1])  # newest first, so the last one seen is the oldest
+        hit = _git_cache[cfg.vault] = (head, dates)
+    changed = _git(cfg, "diff", "--name-only", "--no-renames", "-z", "HEAD", "--", cfg["paths"]["wiki"]).split("\0")
+    return hit[1], set(map(reader.nfc, changed))
+
+
+def _file_dates(cfg):
+    """A function that dates a file by git or by the file itself, for pages that carry no date."""
+    use, dates, changed = cfg["date_fallback"], {}, set()
+    if "git" in use and (cfg.vault / ".git").exists():
+        try:
+            dates, changed = _git_dates(cfg)
+        except (OSError, RuntimeError, subprocess.SubprocessError):
+            pass  # no git, or no commit yet: the file has to do
+
+    def of(p):
+        k = reader.nfc(store.rel(cfg, p))
+        if k in dates and k not in changed:
+            return (*dates[k], "git")
+        if "file" not in use and k not in dates:
+            return "", "", ""
+        st = p.stat()
+        day = lambda ts: dt.date.fromtimestamp(ts).isoformat()
+        last = day(st.st_mtime)
+        first = dates[k][0] if k in dates else day(min(st.st_mtime, getattr(st, "st_birthtime", st.st_mtime)))
+        return first, last, "file"
+    return of
+
+
 def scan(cfg):
-    """All wiki pages by name, with resolved links in both directions."""
-    wiki, own = cfg.path("wiki"), {cfg.path("overview"), cfg.path("log")}
-    items = cfg.path("items")
-    raw = [cfg.path(k) for k in ("raw_answers", "raw_decisions", "raw_thoughts")]
-    pages = {}
-    for p in wiki.rglob("*.md"):
-        if p in own or items in p.parents or any(r in p.parents for r in raw):
-            continue
+    """All wiki pages by id, with resolved links in both directions."""
+    own = {cfg.path("overview"), cfg.path("log")}
+    skip = [cfg.path(k) for k in ("items", "raw_answers", "raw_decisions", "raw_thoughts")]
+    wiki, source_dirs, dated = cfg.path("wiki"), set(cfg.source_dirs()), _file_dates(cfg)
+    pages = Pages()
+    pages.index = ix = reader.Index(cfg.vault, wiki, [p for p in reader.files(cfg)
+                                                      if p not in own and not any(d in p.parents for d in skip)])
+    for slug, p in ix.path.items():
         page = _read(cfg, p)
         d = page["data"]
         kind = str(d.get("type") or "")
-        pages[p.stem] = dict(page, slug=p.stem, path=store.rel(cfg, p), type=kind,
-                             area=p.parent.relative_to(wiki).as_posix(),
-                             domain=d.get("domain") or "", status=str(d.get("status") or ""),
-                             is_source=kind in _list(cfg["types"]["source"]),
-                             is_decision=kind == cfg["types"]["decision"],
-                             updated=_date(d.get(cfg.pfield("updated"))),
-                             verified=_date(d.get(cfg.pfield("verified"))),
-                             requested=_date(d.get(cfg.pfield("requested"))),
-                             rest_until=_date(d.get(cfg.pfield("rest_until"))),
-                             source_date=_date(d.get(cfg.pfield("source_date"))) or _date(p.stem),
-                             inbound=set())
+        for name in reader.names(d):
+            ix.add_alias(name, slug)
+        is_decision = kind == cfg["types"]["decision"]
+        updated, src = (reader.date(d.get(cfg.pfield(k))) for k in ("updated", "source_date"))
+        src = src or reader.date(p.stem)
+        how = "field" if updated else ""
+        if not updated or not src:
+            first, last, by = dated(p)
+            src = src or first
+            if not updated:
+                updated, how = last, by
+        pages[slug] = dict(page, slug=slug, file=p, path=store.rel(cfg, p), type=kind,
+                           area=p.parent.relative_to(wiki).as_posix(),
+                           domain=d.get("domain") or "", status=str(d.get("status") or ""),
+                           is_source=kind in _list(cfg["types"]["source"])
+                           or (not is_decision and bool(source_dirs & set(p.parents))),
+                           is_decision=is_decision, updated=updated, dated=how,
+                           verified=reader.date(d.get(cfg.pfield("verified"))),
+                           requested=reader.date(d.get(cfg.pfield("requested"))),
+                           rest_until=reader.date(d.get(cfg.pfield("rest_until"))),
+                           source_date=src, inbound=set())
     for s, page in pages.items():
-        page["out"] = {x for x in page["links"] if x in pages}
+        page["out"] = pages.targets(page)
         for x in page["out"]:
             pages[x]["inbound"].add(s)
     return pages
@@ -119,7 +178,7 @@ def stale(cfg, pages=None):
 def brief(p):
     return {"slug": p["slug"], "title": p["title"], "path": p["path"], "type": p["type"], "area": p["area"],
             "domain": p["domain"], "status": p["status"], "updated": p["updated"], "verified": p["verified"],
-            "requested": p["requested"], "rest_until": p["rest_until"], "inbound": len(p["inbound"]),
+            "dated": p["dated"], "requested": p["requested"], "rest_until": p["rest_until"], "inbound": len(p["inbound"]),
             "summary": p["data"].get("summary") or ""}
 
 
@@ -137,7 +196,8 @@ def due_today(cfg, pages, rows):
 
 def signal_source(pages, line):
     """The source an unread line belongs to: the first source page it links."""
-    return next((x.strip() for x in fm.LINK.findall(line) if pages.get(x.strip(), {}).get("is_source")), None)
+    ids = [pages.index.resolve(x) for x in reader.wiki_links(line)] + [pages.index.resolve_path(x) for x in reader.md_links(line)]
+    return next((x for x in ids if x and pages[x]["is_source"]), None)
 
 
 def unread(cfg, pages=None):
@@ -174,10 +234,10 @@ def inbox(cfg, pages=None):
     rows += [{"kind": "page", "id": p["slug"], "title": p["title"], "path": p["path"],
               "sources": [s["path"] for s in newer_sources(pages, p)]}
              for p in sorted(pages.values(), key=lambda p: p["slug"]) if p["requested"]]
-    linked = {x for p in pages.values() for x in p["links"]}
+    linked = {reader.nfc(x).rsplit("/", 1)[-1].removesuffix(".md") for p in pages.values() for x in p["names"] | p["paths"]}
     cited = {x for p in pages.values() for x in _list(p["data"].get("sources"))}
     for t in thoughts(cfg):  # done as soon as a page links or cites it
-        if t.stem not in linked and store.rel(cfg, t) not in cited:
+        if reader.nfc(t.stem) not in linked and store.rel(cfg, t) not in cited:
             data, body = fm.parse(t.read_text(encoding="utf-8", errors="replace"))
             rows.append({"kind": "thought", "id": t.stem, "title": data.get("title") or t.stem,
                          "path": store.rel(cfg, t), "text": body.strip(), "sources": []})
@@ -241,15 +301,15 @@ def changes(cfg, days):
     base = _base(cfg, days)
     if base is None:
         return {"git": False, "rows": []}
-    by_path = {p["path"]: p for p in scan(cfg).values() if _is_knowledge(p) or p["is_decision"]}
+    by_path = {reader.nfc(p["path"]): p for p in scan(cfg).values() if _is_knowledge(p) or p["is_decision"]}
     rows = []
     for rec in _git(cfg, "diff", "--numstat", "--no-renames", "-z", base, "--", cfg["paths"]["wiki"]).split("\0"):
         parts = rec.split("\t", 2)
-        if len(parts) == 3 and parts[2] in by_path and parts[0] != "-":
-            rows.append(dict(brief(by_path[parts[2]]), added=int(parts[0]), removed=int(parts[1])))
+        if len(parts) == 3 and reader.nfc(parts[2]) in by_path and parts[0] != "-":
+            rows.append(dict(brief(by_path[reader.nfc(parts[2])]), added=int(parts[0]), removed=int(parts[1])))
     for path in _new_files(cfg):  # not in git yet, so the diff does not know them
-        if path in by_path:
-            rows.append(dict(brief(by_path[path]), added=len(_lines(cfg, path)), removed=0))
+        if reader.nfc(path) in by_path:
+            rows.append(dict(brief(by_path[reader.nfc(path)]), added=len(_lines(cfg, path)), removed=0))
     rows.sort(key=lambda r: (r["removed"], r["added"]), reverse=True)
     return {"git": True, "rows": rows}
 

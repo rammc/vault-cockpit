@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import actions, knowledge, questions, store
+from . import actions, config, init, knowledge, questions, store
 from .txn import CheckFailed
 
 
@@ -28,6 +28,31 @@ def state(cfg):
                       "source_type": knowledge.source_types(cfg)},
             "reading": unread, "think": unread[0]["slug"] if unread and not thought_today else "",
             "inbox": [{k: e[k] for k in ("kind", "id", "title", "path")} for e in knowledge.inbox(cfg, pages)]}
+
+
+def setup(cfg):
+    """What the cockpit found in a vault without settings, for the owner to confirm."""
+    proposal, found, hints = init.propose(cfg.vault)
+    keys = {v: k for k, v in init.LABELS.items()}
+    paths = proposal["paths"]
+    return {"path": str(cfg.vault), "readonly": cfg.readonly, "config": init.dump(proposal),
+            "found": [{"label": keys[label], "key": n.key, "args": n.args} for label, n in found],
+            "hints": [{"key": n.key, "args": n.args} for n in hints],
+            "writes": ["cockpit.json"] + [paths[k] for k in ("items", "overview", "log")] + paths["decisions"]
+            + [paths[k] for k in ("raw_answers", "raw_decisions", "raw_thoughts")]}
+
+
+def confirm(cfg):
+    """Write the proposed cockpit.json and go on with it."""
+    if not cfg.readonly:
+        raise actions.Invalid("this vault already has its settings")
+    try:
+        init.write(cfg.vault, init.propose(cfg.vault)[0])
+    except FileExistsError:
+        pass  # somebody wrote one meanwhile: that one counts
+    cfg.data = config.load(cfg.vault).data
+    cfg.readonly = False
+    return {"files": ["cockpit.json"]}
 
 
 ITEM_ACTIONS = {
@@ -78,6 +103,8 @@ def make_handler(cfg, token, port):
             if path == "/api/state":
                 return self._send(200, state(cfg))
             try:
+                if path == "/api/setup":
+                    return self._send(200, setup(cfg))
                 if path == "/api/knowledge":
                     return self._send(200, knowledge.overview(cfg))
                 if path in ("/api/changes", "/api/diff"):
@@ -119,6 +146,8 @@ def make_handler(cfg, token, port):
                 return self._send(500, {"error": f"{type(e).__name__}: {e}"})
 
         def _route(self, parts, b):
+            if parts == ["setup"]:
+                return confirm(cfg)
             if parts == ["items"]:
                 return actions.create_item(cfg, b.get("title", ""), b.get("text", ""), b.get("domain", ""),
                                            b.get("pages", []), b.get("owner", ""), b.get("decision", ""))
