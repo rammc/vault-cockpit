@@ -2,6 +2,17 @@
 
 Notable changes to this project, newest first.
 
+## 0.6.0 (unreleased)
+
+### New
+- **Connect Claude with one click.** The page “How it works” shows whether Claude Code is connected to this vault, sets the connection up and repairs it. Before, this needed a command in the terminal and the cockpit could not tell whether it had worked.
+- **Start in Claude Code.** A button in the inbox opens Claude Code in the vault and lets it begin (Mac only; elsewhere, copy the prompt).
+- **Vault check without preparation.** One click adds the settings and a few questions about your most linked pages.
+- **Shorter start.** Three steps, each with one button. Everything else is optional.
+- **Clearer look.** The navigation is grouped and has icons, and the Mac window follows the theme.
+- **Mac app.** Opens your vaults in windows of their own, without a terminal: choose a folder, check the settings, start. Several vaults can be open at once, and the Dock icon shows how much needs you. See [`mac/`](mac/README.md).
+- `git` settings no longer cause errors on a Mac without the developer tools. Changes are then not shown, and the cockpit says why a commit is not possible.
+
 ## 0.5.0 (2026-12-27)
 
 ### New

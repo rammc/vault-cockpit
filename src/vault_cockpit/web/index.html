@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#FFFFFF">
 <title>Vault Cockpit</title>
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <style>
@@ -10,7 +11,7 @@
   --bg:#F5F6F8;--panel:#FFFFFF;--ink:#171A21;--ink2:#3C424E;--muted:#626A78;--line:#DFE2E8;--line2:#ECEEF2;--field:#C6CBD5;
   --accent:#3451D1;--accent-ink:#2740AD;--on-accent:#FFFFFF;--accent-soft:#EBEFFD;--chip:#E6EBFC;
   --amber:#D98E1F;--amber-soft:#FFF3DC;--amber-line:#E9CB8F;--amber-ink:#7A4300;
-  --green:#1F7046;--green-soft:#E0F3E8;--violet:#6A2FA3;--violet-soft:#F2E9FB;--red:#B0282F;--red-soft:#FCEBEC;--shadow:0 8px 30px #171a2126;color-scheme:light;
+  --green:#1F7046;--green-soft:#E0F3E8;--violet:#6A2FA3;--violet-soft:#F2E9FB;--red:#B0282F;--red-soft:#FCEBEC;--bar:#FFFFFF;--shadow:0 8px 30px #171a2126;--lift:0 1px 2px #171a210d,0 4px 16px #171a210a;color-scheme:light;
   --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
@@ -18,13 +19,13 @@
   --bg:#111318;--panel:#191C23;--ink:#ECEEF2;--ink2:#C3C8D2;--muted:#969EAD;--line:#2B303A;--line2:#232730;--field:#444B59;
   --accent:#8FA6FF;--accent-ink:#B1C1FF;--on-accent:#111318;--accent-soft:#20284A;--chip:#262F55;
   --amber:#D9A24A;--amber-soft:#30260F;--amber-line:#66511F;--amber-ink:#F3C878;
-  --green:#74CE9C;--green-soft:#17301F;--violet:#CBA6F3;--violet-soft:#2D2140;--red:#F4939A;--red-soft:#3B2024;--shadow:0 8px 30px #0008;color-scheme:dark;
+  --green:#74CE9C;--green-soft:#17301F;--violet:#CBA6F3;--violet-soft:#2D2140;--red:#F4939A;--red-soft:#3B2024;--bar:#191C23;--shadow:0 8px 30px #0008;--lift:0 1px 2px #0003;color-scheme:dark;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme=light]){
   --bg:#111318;--panel:#191C23;--ink:#ECEEF2;--ink2:#C3C8D2;--muted:#969EAD;--line:#2B303A;--line2:#232730;--field:#444B59;
   --accent:#8FA6FF;--accent-ink:#B1C1FF;--on-accent:#111318;--accent-soft:#20284A;--chip:#262F55;
   --amber:#D9A24A;--amber-soft:#30260F;--amber-line:#66511F;--amber-ink:#F3C878;
-  --green:#74CE9C;--green-soft:#17301F;--violet:#CBA6F3;--violet-soft:#2D2140;--red:#F4939A;--red-soft:#3B2024;--shadow:0 8px 30px #0008;color-scheme:dark;
+  --green:#74CE9C;--green-soft:#17301F;--violet:#CBA6F3;--violet-soft:#2D2140;--red:#F4939A;--red-soft:#3B2024;--bar:#191C23;--shadow:0 8px 30px #0008;--lift:0 1px 2px #0003;color-scheme:dark;
 }}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh}
@@ -36,12 +37,17 @@ header .id{padding:0 10px}
 header .brand{font-weight:650;font-size:16px}
 header .vault{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 nav{display:flex;flex-direction:column;gap:2px}
-nav a{color:var(--ink2);text-decoration:none;padding:7px 10px;border-radius:7px;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+nav .group{font-size:12px;font-weight:600;color:var(--muted);padding:12px 10px 4px}nav .group:first-child{padding-top:0}
+nav svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+nav a{color:var(--ink2);text-decoration:none;padding:7px 10px;border-radius:7px;font-size:14px;display:flex;align-items:center;gap:10px}
 nav a:hover{background:var(--line2);color:var(--ink)}
 nav a.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
 nav .n{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:400}
 nav a.on .n{color:inherit}
-header .foot{margin-top:auto;display:flex;gap:4px;padding:12px 2px 0;border-top:1px solid var(--line)}
+.conn{margin-top:auto;display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;font-size:13px;text-decoration:none;color:var(--ink2)}.conn:hover{background:var(--line2);color:var(--ink)}.conn[hidden]{display:none}
+.conn i{width:8px;height:8px;border-radius:50%;background:var(--amber)}.conn.ok i{background:var(--green)}
+.conn[hidden]+.foot{margin-top:auto}
+header .foot{display:flex;gap:4px;padding:12px 2px 0;border-top:1px solid var(--line)}
 .ib{flex:1 1 0;min-width:0;padding:0;height:36px;display:grid;place-items:center;border:0;border-radius:9px;background:none;color:var(--ink2);font:600 12px/1 inherit;font-family:inherit;letter-spacing:.04em;cursor:pointer;text-decoration:none;transition:background .15s,color .15s}
 .ib:hover{background:var(--accent-soft);color:var(--accent)}.ib[aria-current]{background:var(--accent-soft);color:var(--accent)}
 .ib svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -51,12 +57,18 @@ header .foot{margin-top:auto;display:flex;gap:4px;padding:12px 2px 0;border-top:
 .flow li{padding:18px 20px}.flow b{display:block;margin-bottom:4px}
 .ro{background:var(--amber-soft);border:1px solid var(--amber-line);color:var(--amber-ink);border-radius:8px;padding:9px 11px;font-size:13px;line-height:1.4;text-decoration:none}.ro:hover{color:var(--amber-ink);border-color:var(--amber)}.ro[hidden]{display:none}
 .found td:first-child{width:190px;color:var(--muted)}
-.setup{list-style:none;margin:0;padding:0}.setup li{display:flex;gap:14px;align-items:flex-start;padding:14px 20px;border-bottom:1px solid var(--line2)}.setup li:last-child{border-bottom:0}
-.setup .mark{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--field);display:grid;place-items:center;font-size:12px;line-height:1}
-.setup .done{background:var(--green-soft);color:var(--green);border-color:transparent}
-.cmd{display:flex;gap:10px;align-items:center;margin-top:8px}.cmd code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:12.5px}
+.mark{flex:none;width:26px;height:26px;border-radius:50%;background:var(--line2);color:var(--muted);display:grid;place-items:center;font-size:13px;font-weight:600;line-height:1}
+.flow .mark{background:var(--accent-soft);color:var(--accent-ink);margin-bottom:12px}
+.start{padding:20px 22px 8px}.starthead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px}
+.steps{list-style:none;margin:0;padding:0}.steps li{display:flex;gap:14px;align-items:flex-start;padding:16px 0;border-bottom:1px solid var(--line2)}.steps li:last-child{border-bottom:0}
+.panel>.steps:only-child li{padding:14px 20px}
+.steps .body{flex:1;gap:8px;padding-top:2px}.steps .body>b+.sub{margin-top:-6px}
+.steps .ok .mark{background:var(--green-soft);color:var(--green)}.steps .now .mark{background:var(--accent);color:var(--on-accent)}
+.steps .later>.body>b{color:var(--muted);font-weight:500}
+.cmd{display:flex;gap:10px;align-items:center;margin-top:8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 8px 8px 12px}.cmd code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:12.5px}
 main{min-width:0;padding:28px 32px 56px;display:flex;flex-direction:column;gap:18px}
 main>*{width:100%;max-width:1180px}
+main>h2{margin-top:14px}.errslot:empty{display:none}
 main.today{padding:0;display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);align-items:start;gap:0}
 .queue{position:sticky;top:0;height:100vh;overflow-y:auto;border-right:1px solid var(--line);padding:24px 14px;display:flex;flex-direction:column;gap:18px}
 .queue h1,.queue .sub,.queue h2{padding:0 10px}
@@ -78,11 +90,13 @@ details[open]>summary{margin-bottom:10px}
 h1{margin:0;font-size:24px;font-weight:600;line-height:1.3}
 h2{margin:0;font-size:18px;font-weight:600}
 .sub{color:var(--muted);font-size:14px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--lift)}
+.body{display:flex;flex-direction:column;gap:10px;min-width:0}
+.plain{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 .pad{padding:18px 20px}
 .label{font-size:13px;font-weight:600;color:var(--muted)}
 .mono{font-family:var(--mono)}
-.btn{background:var(--panel);border:1px solid var(--field);padding:8px 14px;border-radius:7px;font-size:14px;cursor:pointer;text-decoration:none;color:var(--ink);display:inline-block}
+.btn{background:var(--panel);border:1px solid var(--field);padding:8px 14px;border-radius:8px;font-size:14px;cursor:pointer;text-decoration:none;color:var(--ink);display:inline-block}
 .btn[hidden]{display:none}
 .btn:hover{border-color:var(--muted)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
@@ -100,7 +114,7 @@ input[type=text].wide{width:100%}
 .field>label{font-size:14px;font-weight:500}
 .table{width:100%;border-collapse:collapse}
 .table th{text-align:left;font-size:12px;font-weight:600;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line)}
-.table td{padding:11px 12px;border-bottom:1px solid var(--line2);vertical-align:top;font-size:14px}
+.table td{padding:11px 12px;border-bottom:1px solid var(--line2);vertical-align:middle;font-size:14px}
 .table tr:last-child td{border-bottom:0}
 .table tr.click{cursor:pointer}
 .table tr.click:hover td{background:var(--accent-soft)}
@@ -138,7 +152,6 @@ input[type=text].wide{width:100%}
 .muted{color:var(--muted)}
 .nowrap{white-space:nowrap}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.table td{vertical-align:middle}
 .bar{display:flex;height:12px;min-width:140px;border-radius:3px;overflow:hidden;gap:1px;background:var(--panel)}
 .bar i{display:block;min-width:2px}
 .b7{background:var(--accent)}.b30{background:color-mix(in srgb,var(--accent) 62%,var(--panel))}.b90{background:color-mix(in srgb,var(--accent) 30%,var(--panel))}.bold{background:var(--amber)}
@@ -149,11 +162,11 @@ input[type=text].wide{width:100%}
 .srcs .sub{margin-top:2px}
 .diff{line-height:1.65;overflow-wrap:anywhere}.diff ins{background:var(--green-soft);color:var(--green);text-decoration:none}.diff del{background:var(--red-soft);color:var(--red)}
 .diff hr{border:0;border-top:1px solid var(--line);margin:14px 0}
-progress{width:100%;height:8px;accent-color:var(--accent)}
+progress{appearance:none;-webkit-appearance:none;display:block;width:100%;height:6px;border:0;border-radius:3px;background:var(--line2);overflow:hidden}progress::-webkit-progress-bar{background:var(--line2)}progress::-webkit-progress-value{background:var(--accent);border-radius:3px;transition:width .3s}progress::-moz-progress-bar{background:var(--accent)}
 @media (max-width:900px){
   body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
   header{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;border-right:0;border-bottom:1px solid var(--line);padding:12px;gap:10px}
-  nav{flex-direction:row;flex-wrap:wrap}header .foot{margin:0;padding:0;border:0}.ib{flex:none;width:36px}.flow{grid-template-columns:1fr}
+  nav{flex-direction:row;flex-wrap:wrap}nav .group{display:none}.conn{margin:0}header .foot{margin:0;padding:0;border:0}.ib{flex:none;width:36px}.flow{grid-template-columns:1fr}
   main{padding:20px 16px}main.today{grid-template-columns:minmax(0,1fr)}
   .queue{position:static;height:auto;max-height:45vh;border-right:0;border-bottom:1px solid var(--line)}
   .detail{padding:20px 16px}.keys,.hide-s{display:none}
@@ -166,6 +179,7 @@ progress{width:100%;height:8px;accent-color:var(--accent)}
   <a class="btn primary" href="#/new" data-t="new" style="text-align:center"></a>
   <a class="ro" id="ro" href="#/setup" hidden></a>
   <nav id="nav"></nav>
+  <a class="conn" id="claude" href="#/help" hidden></a>
   <div class="foot">
     <a class="ib" id="help" href="#/help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.3a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.3-2.8 4"/><path d="M12 17.4v.1"/></svg></a>
     <button class="ib" id="reload" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.3 4L20 15"/><path d="M20 20v-5h-5"/></svg></button>
@@ -195,7 +209,7 @@ const I18N = {
     ch_sub:"What was removed counts most: that is where knowledge gets lost.", last_days:"Last {n} days", removed:"Removed", added:"Added", no_git:"The vault is not a git repository, so changes cannot be shown.", lines:"lines", diff_cut:"The rest is not shown.", back_changes:"← Back to the changes", back_know:"← Back to knowledge",
     rd_title:"Reading", rd_sub:"Claude took these sources in. You have not read them yet.", rd_none:"Nothing unread.", rd_setup:"Set `unread_marker` in `cockpit.json` to the text that marks unread signals, for example `[unread]`.",
     signals_n:"{n} signals", signals_1:"1 signal", signals:"What Claude took from it", thought:"Your thought", thought_ph:"Two sentences are enough. What does it mean for you?", thought_save:"Save thought", read_only:"Read, no note", back_read:"← Back to reading", thought_kind:"Thought", page_kind:"Page", source:"Source",
-    ck_title:"Vault check", ck_sub:"Does Claude find the right page for your fixed questions?", ck_run:"Run the check", ck_again:"Run again", ck_cancel:"Cancel", ck_warn:"Runs `{cmd}` once for each of the {n} questions, {p} at a time. This uses your Claude plan or API credit.", ck_go:"Start", ck_running:"{a} of {b} answered", ck_none:"Not run yet.", ck_hits:"{a} of {b} hits", ck_prev:"before: {a} of {b}", question:"Question", expected:"Expected page", found:"Pages named", result:"Result", r_hit:"hit", r_miss:"miss", r_fail:"failed", r_worse:"was a hit before", r_better:"new hit", ck_setup:"To use the check, set three keys in `cockpit.json`: `paths.questions` (a table with question and expected page), `paths.question_runs` (a folder for the results) and `commands.ask` (for example `claude -p`).",
+    ck_title:"Vault check", ck_sub:"Does Claude find the right page for your fixed questions?", ck_run:"Run the check", ck_again:"Run again", ck_cancel:"Cancel", ck_warn:"Runs `{cmd}` once for each of the {n} questions, {p} at a time. This uses your Claude plan or API credit.", ck_go:"Start", ck_running:"{a} of {b} answered", ck_none:"Not run yet.", ck_hits:"{a} of {b} hits", ck_prev:"before: {a} of {b}", question:"Question", expected:"Expected page", found:"Pages named", result:"Result", r_hit:"hit", r_miss:"miss", r_fail:"failed", r_worse:"was a hit before", r_better:"new hit", 
     ro_note:"View only. Check the settings", ro_first:"Confirm the settings first. Nothing was written.",
     by_git:"last changed {d} (from git)", by_file:"last changed {d} (from the file)",
     su_title:"Settings for this vault", su_sub:"The cockpit has only read your notes so far. This is what it found.", su_hints:"Good to know", su_open:"Check the settings",
@@ -211,18 +225,30 @@ const I18N = {
     fn_h_required:"Pages do not always have: {fields}. These fields are not required.", fn_h_links:"{n} of {total} pages link to pages that do not exist, so links are not checked.", fn_h_same:"{n} pages share their name with another page. The cockpit tells them apart by folder.",
     fn_h_mdlinks:"Most links are written as `[text](page.md)`. The cockpit reads them, but uses double square brackets on its own pages.", fn_h_logseq:"Logseq only shows files in `pages` and `journals`. What the cockpit writes goes into folders of its own.",
     fn_h_git:"Your vault uses git. To make every action a commit, set `git.commit` to `true` in `cockpit.json`.", fn_h_lint:"Found `{file}`. To run it with every change, set `commands.lint` in `cockpit.json`.",
-    help:"How it works", lang_to:"Switch to English", copy:"Copy", optional:"optional",
+    g_you:"For you", g_wiki:"Wiki", g_claude:"Claude",
+    h_steps:"Set up in three steps", h_done:"{a} of {b} done", h_ready:"Everything is set up", h_ready_t:"Claude is connected and your first answer is worked in.", h_more:"Optional, whenever you like", h_flow:"How you and Claude work together",
+    s_config:"Settings match your vault", s_config_n:"The cockpit runs with default settings. It can propose settings that fit your vault.", s1_y:"{n} pages, settings confirmed.",
+    s_claude:"Connect Claude", s_claude_t:"So that Claude Code can read your answers and report back.",
+    cl_wait:"Checking the connection…", cl_connected:"Connected.", cl_other:"Connected through another copy of the cockpit: `{c}`", cl_switch:"Use this copy instead",
+    cl_none:"Not connected yet. One click is enough, no terminal needed.", cl_missing:"Claude Code was not found on this computer. Install it, then check again.", cl_failed:"There is a connection, but it does not work: {d}", cl_elsewhere:"The connection leads to another vault.", cl_unchecked:"Claude Code has not confirmed the connection yet. Open it once in this folder and allow it to work there. {d}", cl_error:"The connection could not be checked: {d}",
+    cl_connect:"Connect Claude", cl_repair:"Renew the connection", cl_install:"Get Claude Code", cl_again:"Check again", cl_working:"Connecting…", cl_what:"What will be registered", cl_what_t:"The cockpit runs this command for you, for this vault only. It does not use your Claude plan.",
+    cl_on:"Claude connected", cl_off:"Connect Claude",
+    s_first:"Do a first round together", s_first_y:"Claude has worked in your first answer.", s_first_new:"Record a question about your notes that only you can answer.", s_first_answer:"Answer an entry under Today. Two sentences are enough.", s_first_go:"{n} waiting for Claude. Let Claude work them in.", to_today:"Go to Today",
+    go_claude:"Start in Claude Code", go_hint:"Opens a terminal window in this vault and begins right away. This uses your Claude plan.", go_ok:"Claude Code is opening", copy_prompt:"Copy the prompt",
+    s_check_n:"Fixed questions show whether Claude finds the right pages.",
+    ck_what:"The cockpit asks Claude Code each question and compares the pages it names. This works without the connection.", ck_new:"Not set up yet", ck_new_t:"The cockpit creates `{q}` with a few questions about your most linked pages. Replace them later with questions you really ask.", ck_new_ask:"Your questions are there. What is missing is the command that asks Claude.", ck_make:"Set up the vault check", ck_edit:"The questions are in `{q}`.", ck_noclaude:"Claude Code was not found on this computer. The check needs it.",
+    help:"How it works", lang_to:"Switch to English", copy:"Copy", 
     h_title:"How it works", h_sub:"Claude maintains the wiki. You answer and decide.",
     f1:"Claude asks", f1_t:"While it takes in new sources, Claude records what it cannot know as an open question.", f2:"You answer", f2_t:"In Today, in your own words. Two minutes are often enough.", f3:"Claude works it in", f3_t:"It updates the pages, names your answer as the source and takes the entry out of its inbox.",
-    h_setup:"Setup", s_vault:"Vault connected", s_vault_y:"Pages found: {n}.", s_vault_n:"",
-    s_config:"Settings match your vault", s_config_y:"Read from `cockpit.json`.", s_config_n:"The cockpit runs with default settings. It can propose settings that fit your vault.",
-    s_first:"Record a first question", s_first_y:"Done.", s_first_n:"Something about your notes that only you can answer.",
-    s_claude:"Connect Claude", s_claude_y:"", s_claude_n:"Run this once in the terminal, in the folder of your vault. The cockpit cannot see whether it is already done.",
+    
+    s_config_y:"Read from `cockpit.json`.", 
+    
+    
     s_sources:"Recognise sources", s_sources_y:"{n} source pages found. The cockpit can tell which pages fall behind.", s_sources_n:"No page has the type `{type}`. Set `types.source` in `cockpit.json` to the word you use, or `paths.sources` to the folder of your sources, and the cockpit finds pages that fall behind.",
     s_unread:"Mark unread sources", s_unread_y:"Signals you have not read appear under Reading.", s_unread_n:"Set `unread_marker` in `cockpit.json`, for example `[unread]`, and let Claude add it to what you have not read.",
-    s_check:"Set up the vault check", s_check_y:"Your fixed questions are ready.", s_check_n:"A table of fixed questions shows whether Claude finds the right pages. The Vault check page says which settings it needs.",
-    h_daily:"Every day", h_say:"Work through the vault cockpit inbox.",
-    d_today:"Start here. The list holds what needs you, the most urgent first.", d_inbox:"What you handed over. Tell Claude:", d_decisions:"What you decided, why, and when to look at it again.", d_triage:"Claude thinks these questions are settled. You confirm or keep them.", d_knowledge:"Which areas are getting old, and what changed in the wiki.", d_reading:"Sources Claude took in and you have not read. Add your own thought.", d_check:"Does Claude find the right page for your fixed questions?",
+    s_check:"Set up the vault check", s_check_y:"Your fixed questions are ready.", 
+    h_daily:"Every day",
+    d_today:"Start here. The list holds what needs you, the most urgent first.", d_inbox:"What you handed over, for Claude to work in.", d_decisions:"What you decided, why, and when to look at it again.", d_triage:"Claude thinks these questions are settled. You confirm or keep them.", d_knowledge:"Which areas are getting old, and what changed in the wiki.", d_reading:"Sources Claude took in and you have not read. Add your own thought.", d_check:"Does Claude find the right page for your fixed questions?",
     h_rules:"What you can rely on", r1:"Your words are stored exactly as you wrote them.", r2:"Only you close questions and decide. Claude can only suggest.", r3:"The cockpit keeps everything as plain Markdown files on your computer. If a check fails, nothing is written.",
     th_auto:"Theme: system", th_light:"Theme: light", th_dark:"Theme: dark", sections:"Sections", files:"files",
     search:"Search", all:"All", status:"Status", domain:"Domain", owner:"Owner", age:"Age",
@@ -263,8 +289,8 @@ const I18N = {
     v_keep:"keep open", v_done:"close as done", v_stale:"close as stale", v_duplicate:"duplicate",
     apply:"Apply {n}", select_all:"Select all",
     inbox_title:"Inbox for Claude", inbox_sub:"Answers and decision drafts waiting to be worked into the wiki.",
-    inbox_how:"In Claude Code, ask: “Work through the vault cockpit inbox.” Claude reads the evidence, updates the pages and reports each entry with `vault-cockpit done <id>`.",
-    copy_prompt:"Copy prompt", copied:"Copied",
+    inbox_how:"Claude reads your answers, updates the pages and takes each finished entry off this list.",
+    copied:"Copied",
     new_item:"New open item", new_decision:"New decision", title:"Title", text:"Text", pages_h:"Wiki page slugs, comma separated",
     statement:"Statement (verbatim)", decided_by:"Decided by", create:"Create",
     nothing:"Nothing here.", no_items:"No open items yet. Run `vault-cockpit migrate` or add one.",
@@ -288,7 +314,7 @@ const I18N = {
     ch_sub:"Gestrichenes steht oben, denn dort geht Wissen verloren.", last_days:"Letzte {n} Tage", removed:"Gestrichen", added:"Ergänzt", no_git:"Das Vault ist kein Git-Repository, deshalb lassen sich Änderungen nicht zeigen.", lines:"Zeilen", diff_cut:"Der Rest wird nicht angezeigt.", back_changes:"← Zurück zu den Änderungen", back_know:"← Zurück zum Wissen",
     rd_title:"Lesen", rd_sub:"Claude hat diese Quellen eingearbeitet. Du hast sie noch nicht gelesen.", rd_none:"Nichts Ungelesenes.", rd_setup:"Trage in `cockpit.json` unter `unread_marker` den Text ein, der Ungelesenes kennzeichnet, zum Beispiel `[nicht gelesen]`.",
     signals_n:"{n} Signale", signals_1:"1 Signal", signals:"Was Claude daraus entnommen hat", thought:"Dein Gedanke", thought_ph:"Zwei Sätze genügen. Was heißt das für dich?", thought_save:"Gedanken speichern", read_only:"Gelesen, keine Notiz", back_read:"← Zurück zum Lesen", thought_kind:"Gedanke", page_kind:"Seite", source:"Quelle",
-    ck_title:"Vault-Test", ck_sub:"Findet Claude zu deinen festen Fragen die richtige Seite?", ck_run:"Test starten", ck_again:"Erneut testen", ck_cancel:"Abbrechen", ck_warn:"Führt `{cmd}` für jede der {n} Fragen einmal aus, {p} gleichzeitig. Das verbraucht dein Claude-Kontingent oder API-Guthaben.", ck_go:"Starten", ck_running:"{a} von {b} beantwortet", ck_none:"Noch nie gelaufen.", ck_hits:"{a} von {b} Treffern", ck_prev:"vorher: {a} von {b}", question:"Frage", expected:"Erwartete Seite", found:"Genannte Seiten", result:"Ergebnis", r_hit:"Treffer", r_miss:"daneben", r_fail:"fehlgeschlagen", r_worse:"war vorher ein Treffer", r_better:"neuer Treffer", ck_setup:"Für den Test braucht `cockpit.json` drei Einträge: `paths.questions` (Tabelle mit Frage und erwarteter Seite), `paths.question_runs` (Ordner für die Ergebnisse) und `commands.ask` (zum Beispiel `claude -p`).",
+    ck_title:"Vault-Test", ck_sub:"Findet Claude zu deinen festen Fragen die richtige Seite?", ck_run:"Test starten", ck_again:"Erneut testen", ck_cancel:"Abbrechen", ck_warn:"Führt `{cmd}` für jede der {n} Fragen einmal aus, {p} gleichzeitig. Das verbraucht dein Claude-Kontingent oder API-Guthaben.", ck_go:"Starten", ck_running:"{a} von {b} beantwortet", ck_none:"Noch nie gelaufen.", ck_hits:"{a} von {b} Treffern", ck_prev:"vorher: {a} von {b}", question:"Frage", expected:"Erwartete Seite", found:"Genannte Seiten", result:"Ergebnis", r_hit:"Treffer", r_miss:"daneben", r_fail:"fehlgeschlagen", r_worse:"war vorher ein Treffer", r_better:"neuer Treffer", 
     ro_note:"Nur Ansicht. Einstellungen prüfen", ro_first:"Bestätige zuerst die Einstellungen. Es wurde nichts geschrieben.",
     by_git:"zuletzt geändert am {d} (laut Git)", by_file:"zuletzt geändert am {d} (laut Datei)",
     su_title:"Einstellungen für dieses Vault", su_sub:"Das Cockpit hat deine Notizen bisher nur gelesen. Das hat es gefunden.", su_hints:"Gut zu wissen", su_open:"Einstellungen prüfen",
@@ -304,18 +330,30 @@ const I18N = {
     fn_h_required:"Nicht alle Seiten haben: {fields}. Diese Felder sind deshalb nicht vorgeschrieben.", fn_h_links:"{n} von {total} Seiten verlinken auf Seiten, die es nicht gibt. Links werden deshalb nicht geprüft.", fn_h_same:"{n} Seiten teilen ihren Namen mit einer anderen. Das Cockpit unterscheidet sie am Ordner.",
     fn_h_mdlinks:"Die meisten Links sind als `[Text](seite.md)` geschrieben. Das Cockpit liest sie, verwendet auf eigenen Seiten aber doppelte eckige Klammern.", fn_h_logseq:"Logseq zeigt nur Dateien in `pages` und `journals`. Was das Cockpit schreibt, liegt in eigenen Ordnern.",
     fn_h_git:"Dein Vault nutzt Git. Soll jede Aktion ein Commit werden, setze `git.commit` in `cockpit.json` auf `true`.", fn_h_lint:"`{file}` gefunden. Soll es bei jeder Änderung laufen, trage es in `cockpit.json` unter `commands.lint` ein.",
-    help:"So funktioniert’s", lang_to:"Auf Deutsch umstellen", copy:"Kopieren", optional:"optional",
+    g_you:"Für dich", g_wiki:"Wiki", g_claude:"Claude",
+    h_steps:"In drei Schritten eingerichtet", h_done:"{a} von {b} erledigt", h_ready:"Alles eingerichtet", h_ready_t:"Claude ist verbunden und deine erste Antwort ist eingearbeitet.", h_more:"Bei Gelegenheit", h_flow:"So arbeitest du mit Claude zusammen",
+    s_config:"Einstellungen passen zum Vault", s_config_n:"Das Cockpit läuft mit Standardwerten. Es kann passende Einstellungen für dein Vault vorschlagen.", s1_y:"{n} Seiten, Einstellungen bestätigt.",
+    s_claude:"Claude verbinden", s_claude_t:"Damit Claude Code deine Antworten lesen und Erledigtes zurückmelden kann.",
+    cl_wait:"Verbindung wird geprüft…", cl_connected:"Verbunden.", cl_other:"Verbunden über eine andere Kopie des Cockpits: `{c}`", cl_switch:"Stattdessen diese Kopie verwenden",
+    cl_none:"Noch nicht verbunden. Ein Klick genügt, ein Terminal brauchst du nicht.", cl_missing:"Claude Code wurde auf diesem Rechner nicht gefunden. Installiere es und prüfe dann erneut.", cl_failed:"Es gibt eine Verbindung, sie funktioniert aber nicht: {d}", cl_elsewhere:"Die Verbindung führt zu einem anderen Vault.", cl_unchecked:"Claude Code hat die Verbindung noch nicht bestätigt. Öffne es einmal in diesem Ordner und erlaube ihm, dort zu arbeiten. {d}", cl_error:"Die Verbindung ließ sich nicht prüfen: {d}",
+    cl_connect:"Mit Claude verbinden", cl_repair:"Verbindung erneuern", cl_install:"Claude Code holen", cl_again:"Erneut prüfen", cl_working:"Wird verbunden…", cl_what:"Was wird eingetragen", cl_what_t:"Diesen Befehl führt das Cockpit für dich aus, nur für dieses Vault. Dein Claude-Kontingent wird dabei nicht belastet.",
+    cl_on:"Claude verbunden", cl_off:"Claude verbinden",
+    s_first:"Eine erste Runde gemeinsam", s_first_y:"Claude hat deine erste Antwort eingearbeitet.", s_first_new:"Halte eine Frage zu deinen Notizen fest, die nur du beantworten kannst.", s_first_answer:"Beantworte unter „Heute“ einen Eintrag. Zwei Sätze genügen.", s_first_go:"Für Claude bereit: {n}. Lass sie einarbeiten.", to_today:"Zu „Heute“",
+    go_claude:"In Claude Code starten", go_hint:"Öffnet ein Terminal-Fenster in diesem Vault und legt direkt los. Das nutzt dein Claude-Kontingent.", go_ok:"Claude Code wird geöffnet", copy_prompt:"Prompt kopieren",
+    s_check_n:"Feste Fragen zeigen, ob Claude die richtigen Seiten findet.",
+    ck_what:"Das Cockpit stellt Claude Code jede Frage und vergleicht die genannten Seiten. Die Verbindung zu Claude ist dafür nicht nötig.", ck_new:"Noch nicht eingerichtet", ck_new_t:"Das Cockpit legt `{q}` mit ein paar Fragen zu deinen meistverlinkten Seiten an. Ersetze sie später durch Fragen, die du wirklich stellst.", ck_new_ask:"Deine Fragen sind da. Es fehlt nur der Befehl, mit dem Claude gefragt wird.", ck_make:"Vault-Test einrichten", ck_edit:"Die Fragen stehen in `{q}`.", ck_noclaude:"Claude Code wurde auf diesem Rechner nicht gefunden. Der Test braucht es.",
+    help:"So funktioniert’s", lang_to:"Auf Deutsch umstellen", copy:"Kopieren", 
     h_title:"So funktioniert’s", h_sub:"Claude pflegt das Wiki. Du antwortest und entscheidest.",
     f1:"Claude fragt", f1_t:"Beim Einarbeiten neuer Quellen hält Claude als offene Frage fest, was es nicht wissen kann.", f2:"Du antwortest", f2_t:"In „Heute“, in deinen eigenen Worten. Oft reichen zwei Minuten.", f3:"Claude arbeitet ein", f3_t:"Es aktualisiert die Seiten, nennt deine Antwort als Quelle und nimmt den Eintrag aus seiner Inbox.",
-    h_setup:"Einrichtung", s_vault:"Vault verbunden", s_vault_y:"Gefundene Seiten: {n}.", s_vault_n:"",
-    s_config:"Einstellungen passen zum Vault", s_config_y:"Stehen in `cockpit.json`.", s_config_n:"Das Cockpit läuft mit Standardwerten. Es kann passende Einstellungen vorschlagen.",
-    s_first:"Eine erste Frage anlegen", s_first_y:"Erledigt.", s_first_n:"Etwas zu deinen Notizen, das nur du beantworten kannst.",
-    s_claude:"Claude verbinden", s_claude_y:"", s_claude_n:"Einmal im Terminal ausführen, im Ordner deines Vaults. Ob das schon geschehen ist, kann das Cockpit nicht sehen.",
+    
+    s_config_y:"Stehen in `cockpit.json`.", 
+    
+    
     s_sources:"Quellen erkennen", s_sources_y:"{n} Quellen-Seiten gefunden. Das Cockpit sieht, welche Seiten zurückliegen.", s_sources_n:"Keine Seite hat den Typ `{type}`. Trage in `cockpit.json` unter `types.source` dein Wort dafür ein oder unter `paths.sources` den Ordner deiner Quellen, dann findet das Cockpit Seiten, die zurückliegen.",
     s_unread:"Ungelesenes kennzeichnen", s_unread_y:"Was du noch nicht gelesen hast, erscheint unter „Lesen“.", s_unread_n:"Trage in `cockpit.json` einen `unread_marker` ein, zum Beispiel `[nicht gelesen]`, und lass Claude damit kennzeichnen, was du nicht gelesen hast.",
-    s_check:"Vault-Test einrichten", s_check_y:"Deine festen Fragen sind bereit.", s_check_n:"Eine Tabelle mit festen Fragen zeigt, ob Claude die richtigen Seiten findet. Welche Einträge nötig sind, steht unter „Vault-Test“.",
-    h_daily:"Jeden Tag", h_say:"Arbeite die Cockpit-Inbox ab.",
-    d_today:"Hier fängst du an. Die Liste enthält, was dich braucht, das Dringendste zuerst.", d_inbox:"Was du übergeben hast. Sag Claude:", d_decisions:"Was du entschieden hast, warum, und wann du es wieder ansehen willst.", d_triage:"Diese Fragen hält Claude für erledigt. Du bestätigst oder behältst sie.", d_knowledge:"Welche Bereiche alt werden, und was sich im Wiki geändert hat.", d_reading:"Quellen, die Claude eingearbeitet hat und du noch nicht gelesen hast. Ergänze deinen eigenen Gedanken.", d_check:"Findet Claude zu deinen festen Fragen die richtige Seite?",
+    s_check:"Vault-Test einrichten", s_check_y:"Deine festen Fragen sind bereit.", 
+    h_daily:"Jeden Tag",
+    d_today:"Hier fängst du an. Die Liste enthält, was dich braucht, das Dringendste zuerst.", d_inbox:"Was du übergeben hast und Claude einarbeitet.", d_decisions:"Was du entschieden hast, warum, und wann du es wieder ansehen willst.", d_triage:"Diese Fragen hält Claude für erledigt. Du bestätigst oder behältst sie.", d_knowledge:"Welche Bereiche alt werden, und was sich im Wiki geändert hat.", d_reading:"Quellen, die Claude eingearbeitet hat und du noch nicht gelesen hast. Ergänze deinen eigenen Gedanken.", d_check:"Findet Claude zu deinen festen Fragen die richtige Seite?",
     h_rules:"Worauf du dich verlassen kannst", r1:"Deine Worte werden genau so gespeichert, wie du sie schreibst.", r2:"Nur du schließt Fragen und entscheidest. Claude kann nur vorschlagen.", r3:"Das Cockpit speichert alles als einfache Markdown-Dateien auf deinem Rechner. Schlägt eine Prüfung fehl, wird nichts geschrieben.",
     th_auto:"Darstellung: System", th_light:"Darstellung: hell", th_dark:"Darstellung: dunkel", sections:"Bereiche", files:"Dateien",
     search:"Suchen", all:"Alle", status:"Status", domain:"Domäne", owner:"Owner", age:"Alter",
@@ -356,8 +394,8 @@ const I18N = {
     v_keep:"offen lassen", v_done:"als erledigt schließen", v_stale:"als veraltet schließen", v_duplicate:"doppelt",
     apply:"{n} übernehmen", select_all:"Alle auswählen",
     inbox_title:"Inbox für Claude", inbox_sub:"Antworten und Entscheidungsentwürfe, die noch ins Wiki eingearbeitet werden.",
-    inbox_how:"In Claude Code sagen: „Arbeite die Cockpit-Inbox ab.“ Claude liest die Belege, aktualisiert die Seiten und meldet jeden Eintrag mit `vault-cockpit done <id>` zurück.",
-    copy_prompt:"Prompt kopieren", copied:"Kopiert",
+    inbox_how:"Claude liest deine Antworten, aktualisiert die Seiten und nimmt Erledigtes von dieser Liste.",
+    copied:"Kopiert",
     new_item:"Neuer offener Punkt", new_decision:"Neue Entscheidung", title:"Titel", text:"Text", pages_h:"Wiki-Seiten (Slugs), durch Komma getrennt",
     statement:"Aussage (wörtlich)", decided_by:"Entschieden von", create:"Anlegen",
     nothing:"Nichts da.", no_items:"Noch keine offenen Punkte. `vault-cockpit migrate` ausführen oder einen anlegen.",
@@ -435,15 +473,27 @@ const inboxCount = () => S.inbox.length;
 const plural = (k, n) => t(n===1 ? k+"_1" : k+"_n", {n});
 
 const ICON = {
+  today: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>',
+  open: '<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12Z"/><path d="M9.9 10a2.2 2.2 0 0 1 4.2.8c0 1.4-2.1 1.7-2.1 3"/>',
+  triage: '<path d="M12 3.5l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9ZM18.5 16.5v4M16.5 18.5h4"/>',
+  decisions: '<path d="M12 20.5V4M12 6h6l2.5 2.5L18 11h-6M12 11.5H6L3.5 14 6 16.5h6"/>',
+  knowledge: '<circle cx="6" cy="7" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.5 6.8l7-.6M7.2 9.2l3.6 6.6M16.8 8.2l-3.6 7.6"/>',
+  reading: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500ZM12 6.500v13"/>',
+  inbox: '<path d="M4 13.500 6.500 5h11L20 13.500V19H4ZM4 13.500h5a3 3 0 0 0 6 0h5"/>',
+  check: '<circle cx="12" cy="12" r="8.500"/><path d="M8.500 12.200l2.400 2.400 4.700-5"/>',
   auto: '<rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 16.5v4"/>',
   light: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
   dark: '<path d="M20 14.2A8.3 8.3 0 0 1 9.8 4a8.3 8.3 0 1 0 10.2 10.2Z"/>',
 };
 function nav(route){
   const Q = queue(), hints = S.decisions.filter(d=>d.hints.length).length;
-  const L = [["#/","today",Q.need], ["#/open","open",S.items.filter(isOpen).length], ["#/decisions","decisions",hints],
-             ["#/triage","triage",S.items.filter(i=>isLive(i)&&i.suggestion).length], ["#/knowledge","knowledge",S.stale_total], ["#/reading","reading",S.reading.length], ["#/check","check",0], ["#/inbox","inbox",inboxCount()]];
-  $("#nav").innerHTML = L.map(([h,k,n]) => `<a href="${h}" ${route===k?'class="on" aria-current="page"':""}><span>${esc(t(k))}</span>${n?`<span class="n">${n}</span>`:""}</a>`).join("");
+  const G = [["g_you", [["#/","today",Q.need], ["#/open","open",S.items.filter(isOpen).length], ["#/triage","triage",S.items.filter(i=>isLive(i)&&i.suggestion).length], ["#/decisions","decisions",hints]]],
+             ["g_wiki", [["#/knowledge","knowledge",S.stale_total], ["#/reading","reading",S.reading.length]]],
+             ["g_claude", [["#/inbox","inbox",inboxCount()], ["#/check","check",0]]]];
+  const c = S.config.readonly ? null : claude();
+  $("#nav").innerHTML = G.map(([g,L]) => `<div class="group">${esc(t(g))}</div>` + L.map(([h,k,n]) => `<a href="${h}" ${route===k?'class="on" aria-current="page"':""}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg><span class="grow">${esc(t(k))}</span>${n?`<span class="n">${n}</span>`:""}</a>`).join("")).join("");
+  const link = $("#claude"); link.hidden = !c || c.state === "error"; link.classList.toggle("ok", c?.state === "connected");
+  link.innerHTML = `<i></i>${esc(t(c?.state === "connected" ? "cl_on" : "cl_off"))}`;
   $("#nav").setAttribute("aria-label", t("sections"));
   $("#ro").hidden = !S.config.readonly; $("#ro").textContent = t("ro_note");
   $("header > .btn").hidden = S.config.readonly;
@@ -456,6 +506,7 @@ function nav(route){
   label("#lang", I18N[other].lang_to); label("#theme", t("th_"+th)); label("#reload", t("reload")); label("#help", t("help"));
   if (route==="help") $("#help").setAttribute("aria-current","page"); else $("#help").removeAttribute("aria-current");
   document.documentElement.lang = LANG;
+  const tint = $("meta[name=theme-color]"); tint.content = getComputedStyle(document.body).getPropertyValue("--bar").trim();
   document.title = (Q.need ? `(${Q.need}) ` : "") + "Vault Cockpit";
 }
 
@@ -502,7 +553,7 @@ function viewToday(){
   <div class="detail">${e.i ? entry(e.i) : e.d ? decisionBody(e.d) : e.p ? pageBody(e.p) : readBody(e.r)}</div>`;
 }
 function bindToday(){
-  if (!current()) return bindHelp();
+  if (!current()) return bindClaude();
   const e = current(); if (!e) return;
   if (e.i) bindItem(e.i.id); else if (e.d) bindDecision(e.d.slug); else if (e.p) bindPage(e.p.slug); else bindRead(e.r.slug);
   document.querySelectorAll("[data-q]").forEach(b => b.addEventListener("click", () => pick(b.dataset.q)));
@@ -777,42 +828,90 @@ function bindTriage(){
 function viewInbox(){
   const rows = S.inbox.map(e => ({...e, href: e.kind==="item" ? "#/item/"+e.id : e.kind==="decision" ? "#/decision/"+e.id : e.kind==="page" ? "#/page/"+encodeURIComponent(e.id) : ""}));
   const KIND = {decision:t("dec"), page:t("page_kind"), thought:t("thought_kind")};
-  const prompt = LANG==="de" ? "Arbeite die Cockpit-Inbox ab (vault-cockpit inbox)." : "Work through the vault cockpit inbox (vault-cockpit inbox).";
+  const c = claude(), off = c && c.state !== "connected";
   return `
   <div><h1>${esc(t("inbox_title"))}</h1><div class="sub">${esc(t("inbox_sub"))}</div></div>
-  <div class="panel pad row"><div class="grow">${md(t("inbox_how"))}</div><button class="btn" type="button" id="copy" data-p="${esc(prompt)}">${esc(t("copy_prompt"))}</button></div>
+${rows.length?`<section class="panel pad body"><div>${md(t("inbox_how"))}</div>${off?claudeStatus():startClaude()}</section>`:""}
   <div class="panel scroll">${rows.length?`<table class="table"><tbody>${rows.map(r=>`<tr ${r.href?`class="click" data-go="${esc(r.href)}"`:""}>
     <td class="mono">${r.kind==="item"?esc(r.id):`<span class="chip violet">${esc(KIND[r.kind])}</span>`}</td><td>${r.href?`<a href="${esc(r.href)}">${esc(r.title)}</a>`:esc(r.title)}</td><td class="mono sub hide-s" style="font-size:12px">${esc(r.path)}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">${esc(t("nothing"))}</div>`}</div>`;
 }
-function bindInbox(){ $("#copy")?.addEventListener("click", e => navigator.clipboard.writeText(e.target.dataset.p).then(() => toast(t("copied")))); }
+
+// ---------- Claude Code ----------
+// Asking takes a second or two, so the answer is kept until something about it can have changed.
+function claude(){
+  if (UI.claude === undefined) {
+    UI.claude = null;
+    fetch("/api/claude", {cache:"no-store"}).then(async r => { const j = await r.json(); if (!r.ok) throw j; return j; })
+      .catch(e => ({state:"error", detail: e.error || String(e)})).then(j => { UI.claude = j; keepDraft(); render(); });
+  }
+  return UI.claude;
+}
+function claudeStatus(){
+  const c = claude();
+  if (!c) return `<div class="sub">${esc(t("cl_wait"))}</div>`;
+  const again = `<button type="button" class="btn" data-cl="again">${esc(t("cl_again"))}</button>`;
+  const what = `<details class="writes"><summary>${esc(t("cl_what"))}</summary><div class="sub">${esc(t("cl_what_t"))}</div><div class="cmd"><code>${esc(c.add||"")}</code><button type="button" class="btn small" data-p="${esc(c.add||"")}">${esc(t("copy"))}</button></div></details>`;
+  const go = k => `<button type="button" class="btn primary" data-cl="connect">${esc(t(k))}</button>`;
+  if (c.state === "connected") return c.own ? `<div class="sub">${esc(t("cl_connected"))}</div>`
+    : `<div class="sub">${md(t("cl_other",{c:c.command}))} <button type="button" class="linkish" data-cl="connect">${esc(t("cl_switch"))}</button></div><div class="errslot"></div>`;
+  const text = `<div class="sub">${esc(t("cl_"+c.state, {d:c.detail||""}))}</div>`;
+  const act = {none:`${go("cl_connect")}`, failed:go("cl_repair")+again, elsewhere:go("cl_repair"), unchecked:again, error:again,
+    missing:`<a class="btn primary" href="https://claude.com/claude-code" target="_blank" rel="noopener">${esc(t("cl_install"))}</a>${again}`}[c.state];
+  return `${text}<div class="row">${act}</div>${["none","failed","elsewhere"].includes(c.state)?what:""}<div class="errslot"></div>`;
+}
+const prompt = () => LANG==="de" ? "Arbeite die Cockpit-Inbox ab." : "Work through the vault cockpit inbox.";
+function startClaude(){
+  const can = UI.claude?.can_open && UI.claude.state !== "missing";
+  return `<div class="row">${can?`<button type="button" class="btn primary" data-cl="open">${esc(t("go_claude"))}</button>`:""}<button type="button" class="btn" data-p="${esc(prompt())}">${esc(t("copy_prompt"))}</button></div>${can?`<div class="sub">${esc(t("go_hint"))}</div>`:""}<div class="errslot"></div>`;
+}
+function bindClaude(){
+  document.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => navigator.clipboard.writeText(b.dataset.p).then(() => toast(t("copied")))));
+  document.querySelectorAll("[data-cl]").forEach(b => b.addEventListener("click", async () => {
+    const what = b.dataset.cl, label = b.textContent;
+    if (what === "again") { delete UI.claude; return render(); }
+    b.disabled = true; if (what === "connect") b.textContent = t("cl_working");
+    try {
+      const j = await post("claude/"+what, {lang:LANG});
+      if (what === "connect") { UI.claude = j; render(); } else { toast(t("go_ok")); b.disabled = false; }
+    } catch(e) {
+      b.disabled = false; b.textContent = label;
+      const slot = b.closest(".body, .panel").querySelector(".errslot"); if (slot) slot.innerHTML = `<div class="err">${esc(e.error||String(e))}</div>`;
+    }
+  }));
+}
 
 // ---------- how-to ----------
 // Also the first screen of an empty vault.
 function viewHelp(){
-  const s = S.setup, q = x => /[^\w@%+=:,./~-]/.test(x) ? `'${x.replace(/'/g, `'\\''`)}'` : x;
-  const cmd = c => `<div class="cmd"><code>${esc(c)}</code><button type="button" class="btn small" data-p="${esc(c)}">${esc(t("copy"))}</button></div>`;
-  // null: the cockpit cannot see this one from here
+  const s = S.setup, queued = new Set(S.inbox.map(e => e.id)), c = claude();
+  const worked = S.items.some(i => i.status==="answered" && !queued.has(i.id)) || S.decisions.some(d => d.status==="valid" && !queued.has(d.slug));
+  const first = S.inbox.length ? `<div class="sub">${esc(t("s_first_go",{n:S.inbox.length}))}</div>${startClaude()}`
+    : S.items.some(isLive) ? `<div class="sub">${esc(t("s_first_answer"))}</div><div class="row"><a class="btn primary" href="#/">${esc(t("to_today"))}</a></div>`
+    : `<div class="sub">${esc(t("s_first_new"))}</div><div class="row"><a class="btn primary" href="#/new">${esc(t("new"))}</a></div>`;
   const steps = [
-    [true, "s_vault", {n:s.pages}, ""],
-    [s.configured, "s_config", {}, `<a class="btn small" href="#/setup" style="margin-top:8px;display:inline-block">${esc(t("su_open"))}</a>`],
-    [S.items.length+S.decisions.length>0, "s_first", {}, `<a class="btn small" href="#/new" style="margin-top:8px;display:inline-block">${esc(t("new"))}</a>`],
-    [null, "s_claude", {}, cmd(`claude mcp add vault-cockpit -- vault-cockpit --vault ${q(s.path)} mcp`)],
-    [s.sources>0, "s_sources", {n:s.sources, type:s.source_type}, ""],
-    [S.config.unread, "s_unread", {}, ""],
-    [S.config.ask && !!S.config.questions, "s_check", {}, ""],
+    [s.configured, "s_config", t("s1_y",{n:s.pages}), `<div class="sub">${esc(t("s_config_n"))}</div><div class="row"><a class="btn primary" href="#/setup">${esc(t("su_open"))}</a></div>`],
+    [c?.state==="connected", "s_claude", null, claudeStatus()],
+    [worked, "s_first", t("s_first_y"), first],
   ];
-  const ask = t("h_say");
+  const done = steps.filter(x => x[0]).length, ready = done === 3, next = steps.findIndex(x => !x[0]);
+  const step = ([ok,k,y,x], n) => `<li class="${ok?"ok":n===next?"now":"later"}"><span class="mark">${ok?"✓":n+1}</span><div class="body"><b>${esc(t(k))}</b>${
+    ok ? (y===null ? claudeStatus() : `<div class="sub">${esc(y)}</div>`) : n===next || k==="s_claude" ? (k==="s_claude"?`<div class="sub">${esc(t("s_claude_t"))}</div>`:"")+x : ""}</div></li>`;
+  const more = [[s.sources>0,"s_sources",{n:s.sources,type:s.source_type},""], [S.config.unread,"s_unread",{},""],
+    [S.config.ask && !!S.config.questions,"s_check",{},`<div class="row"><a class="btn small" href="#/check">${esc(t("ck_make"))}</a></div>`]];
+  const setup = `<section class="panel start"><div class="starthead"><h2>${esc(t(ready?"h_ready":"h_steps"))}</h2><span class="sub">${esc(t("h_done",{a:done,b:3}))}</span></div>
+    <progress max="3" value="${done}" aria-label="${esc(t("h_done",{a:done,b:3}))}"></progress><ol class="steps">${steps.map(step).join("")}</ol></section>`;
+  const flow = `<h2>${esc(t("h_flow"))}</h2>
+  <ol class="flow">${[1,2,3].map(n=>`<li class="panel"><span class="mark">${n}</span><b>${esc(t("f"+n))}</b><span class="sub">${esc(t("f"+n+"_t"))}</span></li>`).join("")}</ol>`;
   return `
   <div><h1>${esc(t("h_title"))}</h1><div class="sub">${esc(t("h_sub"))}</div></div>
-  <ol class="flow">${[1,2,3].map(n=>`<li class="panel"><b>${n}. ${esc(t("f"+n))}</b><span class="sub">${esc(t("f"+n+"_t"))}</span></li>`).join("")}</ol>
-  <h2>${esc(t("h_setup"))}</h2>
-  <div class="panel"><ul class="setup">${steps.map(([ok,k,v,x])=>`<li><span class="mark ${ok?"done":""}">${ok?"✓":""}</span><div class="grow"><b>${esc(t(k))}</b>${k==="s_unread"||k==="s_check"||k==="s_sources"?` <span class="sub">${esc(t("optional"))}</span>`:""}<div class="sub">${md(t(ok?k+"_y":k+"_n",v))}</div>${ok?"":x}</div></li>`).join("")}</ul></div>
+  ${ready ? flow + setup : setup + flow}
+  <h2>${esc(t("h_more"))}</h2>
+  <div class="panel"><ol class="steps">${more.map(([ok,k,v,x])=>`<li class="${ok?"ok":""}"><span class="mark">${ok?"✓":""}</span><div class="body"><b>${esc(t(k))}</b><div class="sub">${md(t(ok?k+"_y":k+"_n",v))}</div>${ok?"":x}</div></li>`).join("")}</ol></div>
   <h2>${esc(t("h_daily"))}</h2>
-  <div class="panel scroll"><table class="table"><tbody>${[["#/","today"],["#/inbox","inbox"],["#/decisions","decisions"],["#/triage","triage"],["#/knowledge","knowledge"],["#/reading","reading"],["#/check","check"]].map(([h,k])=>`<tr class="click" data-go="${h}"><td class="nowrap"><a href="${h}">${esc(t(k))}</a></td><td>${esc(t("d_"+k))}${k==="inbox"?`<div class="cmd"><code>${esc(ask)}</code><button type="button" class="btn small" data-p="${esc(ask)}">${esc(t("copy"))}</button></div>`:""}</td></tr>`).join("")}</tbody></table></div>
+  <div class="panel scroll"><table class="table"><tbody>${[["#/","today"],["#/inbox","inbox"],["#/decisions","decisions"],["#/triage","triage"],["#/knowledge","knowledge"],["#/reading","reading"],["#/check","check"]].map(([h,k])=>`<tr class="click" data-go="${h}"><td class="nowrap"><a href="${h}">${esc(t(k))}</a></td><td>${esc(t("d_"+k))}</td></tr>`).join("")}</tbody></table></div>
   <h2>${esc(t("h_rules"))}</h2>
-  <div class="panel pad"><ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">${[1,2,3].map(n=>`<li>${esc(t("r"+n))}</li>`).join("")}</ul></div>`;
+  <div class="panel pad"><ul class="plain">${[1,2,3].map(n=>`<li>${esc(t("r"+n))}</li>`).join("")}</ul></div>`;
 }
-function bindHelp(){ document.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => navigator.clipboard.writeText(b.dataset.p).then(() => toast(t("copied"))))); }
 
 // ---------- settings of a vault that has none yet ----------
 function viewSetup(){
@@ -946,7 +1045,10 @@ function viewRead(slug){
 function viewCheck(){
   const head = `<div><h1>${esc(t("ck_title"))}</h1><div class="sub">${esc(t("ck_sub"))}</div></div>`;
   const C = need("check", "/api/check"), w = waiting(C); if (w) return head + w;
-  if (!C.questions.length) return head + `<div class="panel empty">${md(t("ck_setup"))}</div>`;
+  if (!C.questions.length || !S.config.ask) return head + `<section class="panel pad body"><h2>${esc(t("ck_new"))}</h2>
+    <div>${md(C.questions.length?t("ck_new_ask"):t("ck_new_t",{q:S.config.questions||"checks/questions.md"}))}</div><div class="sub">${esc(t("ck_what"))}</div>
+    <div class="row"><button type="button" class="btn primary" id="ckmake">${esc(t("ck_make"))}</button></div><div class="errslot"></div></section>`;
+  const none = claude()?.state === "missing";
   const live = C.run.active, last = C.runs[0], prev = C.runs[1], now = Object.fromEntries(C.run.results.map(r => [r.question, r]));
   const res = q => { const r = live ? now[q.question] : last?.rows[q.question]; if (!r) return ["",""];
     const was = (live ? last : prev)?.rows[q.question];
@@ -957,13 +1059,15 @@ function viewCheck(){
     ${live?`<div>${esc(t("ck_running",{a:C.run.done,b:C.run.total}))}</div><progress max="${C.run.total}" value="${C.run.done}"></progress><div><button type="button" class="btn" id="ckstop">${esc(t("ck_cancel"))}</button></div>`:`
     <div>${last?`<strong>${esc(t("ck_hits",{a:last.hits,b:last.total}))}</strong> <span class="sub">${esc(fmtDate(last.name.slice(0,10)))}${prev?" · "+esc(t("ck_prev",{a:prev.hits,b:prev.total})):""}</span>`:esc(t("ck_none"))}</div>
     ${C.run.error?`<div class="err">${esc(C.run.error)}</div>`:""}
-    ${!S.config.ask?`<div class="sub">${md(t("ck_setup"))}</div>`:UI.confirm?`<div>${md(t("ck_warn",{cmd:S.config.ask_command,n:C.questions.length,p:S.config.parallel_questions}))}</div><div class="row"><button type="button" class="btn primary" id="ckgo">${esc(t("ck_go"))}</button><button type="button" class="btn" id="ckno">${esc(t("ck_cancel"))}</button></div>`:`<div><button type="button" class="btn primary" id="ckask">${esc(t(last?"ck_again":"ck_run"))}</button></div>`}`}
+    ${none?`<div class="sub">${esc(t("ck_noclaude"))}</div>`:UI.confirm?`<div>${md(t("ck_warn",{cmd:S.config.ask_command,n:C.questions.length,p:S.config.parallel_questions}))}</div><div class="row"><button type="button" class="btn primary" id="ckgo">${esc(t("ck_go"))}</button><button type="button" class="btn" id="ckno">${esc(t("ck_cancel"))}</button></div>`:`<div><button type="button" class="btn primary" id="ckask">${esc(t(last?"ck_again":"ck_run"))}</button></div>`}`}
+    <div class="sub">${esc(t("ck_what"))} ${md(t("ck_edit",{q:S.config.questions}))}</div>
     <div class="errslot"></div>
   </section>
   <div class="panel scroll"><table class="table"><thead><tr><th>#</th><th>${esc(t("question"))}</th><th>${esc(t("expected"))}</th><th>${esc(t("result"))}</th><th class="hide-s">${esc(t("found"))}</th></tr></thead>
   <tbody>${C.questions.map(q=>{ const [a,b]=res(q); return `<tr><td class="num">${esc(q.n)}</td><td>${esc(q.question)}</td><td>${q.expected.map(x=>wl(x)).join(", ")}</td><td>${a}</td><td class="hide-s">${b}</td></tr>`; }).join("")}</tbody></table></div>`;
 }
 function bindCheck(){
+  $("#ckmake")?.addEventListener("click", e => act(e.target, "check/setup", {}));
   $("#ckask")?.addEventListener("click", () => { UI.confirm = true; render(); $("#ckgo")?.focus(); });
   $("#ckno")?.addEventListener("click", () => { UI.confirm = false; render(); });
   const go = (b, what) => { b.disabled = true; UI.confirm = false; post("check/"+what).then(() => { delete UI.data.check; render(); }, e => { $(".errslot").innerHTML = errBox(e); }); };
@@ -1023,10 +1127,10 @@ function render(){
   const routes = {
     "": ["today", viewToday, bindToday], open: ["open", viewList, bindList], item: ["open", () => viewItem(arg), () => bindItem(arg)],
     decisions: ["decisions", viewDecisions, bindDecisions], decision: ["decisions", () => viewDecision(arg), () => bindDecision(arg)],
-    triage: ["triage", viewTriage, bindTriage], inbox: ["inbox", viewInbox, bindInbox],
+    triage: ["triage", viewTriage, bindTriage], inbox: ["inbox", viewInbox, bindClaude],
     knowledge: ["knowledge", viewKnowledge, bindKnowledge], page: ["knowledge", () => viewPage(arg), () => bindPage(arg)],
     changes: ["knowledge", viewChanges, bindChanges], diff: ["knowledge", () => viewDiff(arg), () => {}],
-    reading: ["reading", viewReading, () => {}], read: ["reading", () => viewRead(arg), () => bindRead(arg)], check: ["check", viewCheck, bindCheck], help: ["help", viewHelp, bindHelp], setup: ["setup", viewSetup, bindSetup], new: ["", viewNew, bindNew],
+    reading: ["reading", viewReading, () => {}], read: ["reading", () => viewRead(arg), () => bindRead(arg)], check: ["check", viewCheck, bindCheck], help: ["help", viewHelp, bindClaude], setup: ["setup", viewSetup, bindSetup], new: ["", viewNew, bindNew],
   };
   const [key, view, bind] = routes[r] || routes[""];
   const top = $("#queue")?.scrollTop || 0, y = window.scrollY;
@@ -1055,11 +1159,11 @@ async function refresh(force){
   if (typing && !force) return;
   const before = JSON.stringify(S);
   await load();
-  if (force) keepDraft();
+  if (force) { keepDraft(); delete UI.claude; }
   if (force || JSON.stringify(S) !== before) { UI.data = {}; render(); }
   if (force) toast(t("refreshed"));
 }
-window.addEventListener("focus", () => refresh(false));
+window.addEventListener("focus", () => { if (UI.claude && UI.claude.state !== "connected") delete UI.claude; refresh(false); });
 setInterval(() => { if (document.visibilityState === "visible") refresh(false); }, 30000);
 load().then(() => { if (S.config.readonly && isToday()) history.replaceState(null, "", "#/setup"); render(); }).catch(e => { $("#app").innerHTML = `<div class="err">${esc(e)}</div>`; });
 </script>

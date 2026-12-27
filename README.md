@@ -39,11 +39,14 @@ Or let Claude Code do the setup with the [setup prompt](docs/SETUP_PROMPT.md). I
 
 ## Connect Claude
 
+Open “How it works” (the question mark at the bottom left) and click **Connect Claude**. The page checks the connection
+and says what to do if something is missing. To do it by hand, run this in the folder of your vault:
+
 ```bash
 claude mcp add vault-cockpit -- vault-cockpit --vault ~/my-vault mcp
 ```
 
-Run it in the folder of your vault. Then copy `skill/vault-cockpit/` into `~/.claude/skills/` and say “Work through the cockpit inbox.”
+Optionally copy `skill/vault-cockpit/` into `~/.claude/skills/`. Then say “Work through the cockpit inbox.”
 Claude reads your answers, updates the wiki pages and reports each one back. Other MCP clients
 can use the same command, and everything also works on the [command line](docs/REFERENCE.md#cli).
 

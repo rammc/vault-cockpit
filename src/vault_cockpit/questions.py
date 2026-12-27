@@ -5,13 +5,15 @@ The cockpit itself calls no model: it runs the command from `commands.ask`
 once per question, with the prompt on standard input, and looks at which
 pages the answer names.
 """
+import copy
+import json
 import re
 import subprocess
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from . import fm, pages
+from . import config, fm, init, knowledge, pages
 from .actions import Invalid, log
 from .store import today
 from .texts import T
@@ -47,6 +49,61 @@ def questions(cfg):
         c = _cells(line)
         if c and len(c[1]) >= 2 and c[1][0] and _slugs(c[1][1]):
             out.append({"n": c[0], "question": c[1][0], "expected": _slugs(c[1][1])})
+    return out
+
+
+ASK = ["claude", "-p", "--allowedTools", "Read,Grep,Glob"]
+STARTERS = 5
+_NO_TOPIC = {"index", "home", "readme", "start", "log", "todo", "inbox", "moc"}
+
+
+def starters(cfg):
+    """A few questions to begin with: about the pages the others link to most, one per page."""
+    done = cfg["knowledge"]["finished_status"]
+    rows = [p for p in knowledge.scan(cfg).values()
+            if not p["is_source"] and not p["is_decision"] and p["status"] not in done and p["slug"].lower() not in _NO_TOPIC
+            and not knowledge.DATED.match(p["slug"]) and _slugs(p["slug"]) == [p["slug"]]]
+    rows.sort(key=lambda p: (-len(p["inbound"]), p["slug"]))
+    return rows[:STARTERS]
+
+
+def setup(cfg):
+    """Fill in what the vault check still needs. Existing settings and questions stay as they are."""
+    t, before = T(cfg), cfg.data
+    file = cfg.vault / "cockpit.json"
+    try:
+        return _setup(cfg, t, before, file)
+    except BaseException:
+        cfg.data = before
+        raise
+
+
+def _setup(cfg, t, before, file):
+    with Transaction(cfg, "cockpit: set up the vault check") as tx:
+        own = json.loads(file.read_text(encoding="utf-8-sig")) if file.exists() else {}
+        paths = own.setdefault("paths", {})
+        if not cfg["paths"]["questions"]:
+            paths["questions"] = "checks/questions.md"
+        if not cfg["paths"]["question_runs"]:
+            paths["question_runs"] = "checks/runs"
+        if not cfg["commands"]["ask"]:
+            own.setdefault("commands", {})["ask"] = ASK
+        if cfg["paths"]["wiki"] == "." and "checks" not in cfg["ignore"] and any(
+                str(paths.get(k, "")).startswith("checks/") for k in ("questions", "question_runs")):
+            own["ignore"] = [*cfg["ignore"], "checks"]
+        cfg.data = config._merge(copy.deepcopy(before), own)
+        if not questions(cfg):
+            rows = starters(cfg)
+            if not rows:
+                raise Invalid("there are no pages to ask about yet")
+            cell = lambda s: " ".join(str(s).split()).replace("|", "\\|")
+            table = "".join(f"| {n} | {cell(t['check_starter'].format(title=p['title']))} | {p['slug']} |\n" for n, p in enumerate(rows, 1))
+            q = cfg.path("questions")
+            if q.exists():
+                raise Invalid(f"{tx.rel(q)} has no table of questions; add rows like | 1 | question | page |")
+            tx.write(q, f"# {t['check_file']}\n\n{t['check_intro']}\n\n| # | {t['check_question']} | {t['check_expected']} |\n|---|---|---|\n{table}")
+        tx.write(file, init.dump(own) + "\n")
+        tx.result = out = {}
     return out
 
 

@@ -243,10 +243,13 @@ def builtin_check(cfg, paths):
     problems = []
     wiki = cfg.path("wiki").resolve()
     raw_dirs = {cfg.path("raw_answers").resolve(), cfg.path("raw_decisions").resolve()}
+    ignored = {(cfg.vault / d).resolve() for d in cfg["ignore"]}
     known = None
     for p in paths:
         if not p.exists() or wiki not in p.parents:
             continue
+        if ignored & set(p.resolve().parents):
+            continue  # not a page
         if raw_dirs & set(p.resolve().parents):
             continue  # RAW evidence, even when it sits inside the wiki folder
         if p.resolve() == cfg.path("overview").resolve() or p.resolve() == cfg.path("log").resolve():
@@ -287,6 +290,9 @@ def git_commit(cfg, paths, message, attempts=5):
     on failure the paths are unstaged again so the rollback leaves the index clean."""
     if not (cfg.vault / ".git").exists():
         return
+    from . import store
+    if not store.has_git(cfg):
+        raise CheckFailed(["git.commit is on, but git is not installed on this computer"])
     rels = [p.resolve().relative_to(cfg.vault).as_posix() for p in paths]
     for i in range(attempts):
         add = subprocess.run(["git", "add", "-A", "--"] + rels, cwd=cfg.vault, capture_output=True, text=True, encoding="utf-8", errors="replace")

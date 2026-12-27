@@ -2,12 +2,14 @@
 import json
 import secrets
 import socket
+import sys
+import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import actions, config, init, knowledge, questions, store
+from . import actions, config, connect, init, knowledge, questions, store
 from .txn import CheckFailed
 
 
@@ -105,6 +107,8 @@ def make_handler(cfg, token, port):
             try:
                 if path == "/api/setup":
                     return self._send(200, setup(cfg))
+                if path == "/api/claude":
+                    return self._send(200, connect.status(cfg))
                 if path == "/api/knowledge":
                     return self._send(200, knowledge.overview(cfg))
                 if path in ("/api/changes", "/api/diff"):
@@ -167,6 +171,12 @@ def make_handler(cfg, token, port):
                 return actions.care(cfg, parts[1], parts[2])
             if len(parts) == 2 and parts[0] == "read":
                 return actions.read_source(cfg, parts[1], b.get("text", ""))
+            if parts == ["claude", "connect"]:
+                return connect.connect(cfg)
+            if parts == ["claude", "open"]:
+                return connect.open_claude(cfg, b.get("lang", "en"))
+            if parts == ["check", "setup"]:
+                return questions.setup(cfg)
             if parts == ["check", "start"]:
                 return runner.start()
             if parts == ["check", "cancel"]:
@@ -180,6 +190,25 @@ def _listening(port):
     with socket.socket() as s:
         s.settimeout(0.3)
         return s.connect_ex(("127.0.0.1", port)) == 0
+
+
+def serve_app(cfg, port=0):
+    """For a program that shows the cockpit in a window of its own: reports the address as one line of
+    JSON and ends as soon as that program closes its end of standard input, also when it crashes."""
+    port = 0 if port and _listening(port) else port
+    httpd = ThreadingHTTPServer(("127.0.0.1", port), BaseHTTPRequestHandler)
+    port = httpd.server_address[1]
+    httpd.RequestHandlerClass = make_handler(cfg, secrets.token_urlsafe(24), port)
+    httpd.daemon_threads = True
+
+    def wait():
+        while sys.stdin.buffer.read(1024):
+            pass
+        httpd.shutdown()
+    threading.Thread(target=wait, daemon=True).start()
+    print(json.dumps({"url": f"http://127.0.0.1:{port}/", "port": port}), flush=True)
+    httpd.serve_forever()
+    httpd.server_close()
 
 
 def serve(cfg, port=8765, open_browser=True, find_port=False):

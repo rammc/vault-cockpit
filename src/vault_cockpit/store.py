@@ -1,6 +1,10 @@
 """Read open items and decisions from the vault."""
 import datetime as dt
+import functools
 import re
+import shutil
+import subprocess
+import sys
 
 from . import fm, pages
 from .texts import T
@@ -168,6 +172,18 @@ def decision_path(cfg, slug):
         if p.exists():
             return p
     raise KeyError(slug)
+
+
+@functools.lru_cache(maxsize=None)
+def _git_installed():
+    found = shutil.which("git")
+    if sys.platform == "darwin" and found == "/usr/bin/git":  # only a stand-in that asks to install the developer tools
+        return subprocess.run(["/usr/bin/xcode-select", "-p"], capture_output=True).returncode == 0
+    return bool(found)
+
+
+def has_git(cfg):
+    return (cfg.vault / ".git").exists() and _git_installed()
 
 
 def wiki_pages(cfg):

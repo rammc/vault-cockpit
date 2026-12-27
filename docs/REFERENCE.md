@@ -97,6 +97,9 @@ them. Finished pages and pages with a date in their name are left out.
 
 ## Vault check
 
+The button “Set up the vault check” writes the settings below and a few questions about your most linked
+pages. Questions and settings that exist stay as they are. The check does not need the MCP server.
+
 Write your questions into a Markdown table and name the page that should carry each answer.
 Several pages can be separated by commas.
 
@@ -117,6 +120,10 @@ your Claude plan or API credit, so the cockpit asks before each run. The result,
 answers that missed, is saved as a Markdown file in `question_runs`.
 
 ## MCP server
+
+The page “How it works” shows whether Claude Code is connected to the vault and connects it with one click.
+The cockpit asks `claude mcp get vault-cockpit` and, on your click, runs `claude mcp add` for this vault only,
+after checking that the command starts. An entry for all projects is left alone.
 
 `vault-cockpit mcp` speaks MCP on stdin/stdout. It supports the stateless protocol
 (2026-07-28) and older clients that open with an `initialize` handshake.

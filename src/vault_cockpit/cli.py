@@ -20,10 +20,12 @@ def _vault(args):
         if args.cmd == "serve" and cfg.vault.is_dir():
             try:
                 cfg = init.preview(v)
-                if any(cfg.path("wiki").glob("**/*.md")):
+                if not args.app and any(cfg.path("wiki").glob("**/*.md")):
                     print("No cockpit.json yet: the vault is only read. The cockpit shows what it found and asks before it writes.")
             except RuntimeError as e:
                 sys.exit(f"error: {e}")
+    if getattr(args, "app", False) and cfg.readonly and cfg.vault.is_dir():
+        return cfg  # an empty folder may become a vault
     if not cfg.path("wiki").is_dir():
         sys.exit(_no_wiki(cfg))
     return cfg
@@ -109,6 +111,7 @@ def main(argv=None):
     s = sub.add_parser("serve", help="start the local web cockpit")
     s.add_argument("--port", type=int, default=8765)
     s.add_argument("--no-browser", action="store_true")
+    s.add_argument("--app", action="store_true", help=argparse.SUPPRESS)  # started by the Mac app
 
     n = sub.add_parser("init", help="read the vault and propose a cockpit.json")
     n.add_argument("--yes", action="store_true", help="write the file without asking")
@@ -162,8 +165,8 @@ def main(argv=None):
     cfg = _vault(args)
     try:
         if args.cmd == "serve":
-            from .server import serve
-            serve(cfg, args.port, not args.no_browser)
+            from .server import serve, serve_app
+            serve_app(cfg, args.port) if args.app else serve(cfg, args.port, not args.no_browser)
         elif args.cmd == "mcp":
             from . import mcp
             mcp.serve(cfg)
