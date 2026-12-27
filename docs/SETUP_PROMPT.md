@@ -34,7 +34,8 @@ the current directory. Work in this order and stop where I need to confirm.
    - Should writes be rejected when a [[link]] points to a missing page?
    - Which lint or index commands should run inside each transaction?
 
-4. Draft cockpit.json from my answers (schema: spec/cockpit.schema.json;
+4. Run `vault-cockpit init </dev/null` for a first proposal. Complete it with
+   my answers and draft cockpit.json (schema: spec/cockpit.schema.json;
    examples/german.cockpit.json shows a fully mapped German vault). Show me
    the file and wait for my OK.
 

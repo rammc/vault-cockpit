@@ -222,7 +222,7 @@ def run(cfg, write=False):
     items_dir = cfg.path("items")
     if items_dir.is_dir() and any(items_dir.glob("*.md")):
         raise RuntimeError(f"{cfg['paths']['items']} already has items; migration runs once")
-    with Transaction(cfg, f"cockpit: migrate {cfg['paths']['overview']} into {len(drafts)} items") as tx:
+    with Transaction(cfg, f"cockpit: migrate {cfg['paths']['overview']} into {len(drafts)} items", replace_overview=True) as tx:
         for d in drafts:
             tx.write(items_dir / f"{d['id']}.md", render_item(cfg, d))
         tx.append(cfg.path("log"),
