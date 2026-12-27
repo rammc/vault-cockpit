@@ -4,6 +4,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import unittest.mock
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -11,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from vault_cockpit import actions, cli, config, fm, generate, init, knowledge, mcp, migrate, pages, questions, server, store  # noqa: E402
+from vault_cockpit import actions, cli, config, connect, fm, generate, init, knowledge, mcp, migrate, pages, questions, server, store  # noqa: E402
 from vault_cockpit.txn import CheckFailed  # noqa: E402
 
 DEMO = ROOT / "src" / "vault_cockpit" / "demo_vault"
@@ -731,7 +732,8 @@ class OtherVaultsTest(unittest.TestCase):
         with urllib.request.urlopen(url + "api/state") as r:
             s = json.load(r)
         self.assertTrue(s["config"]["readonly"])
-        self.assertEqual(s["setup"]["command"], "'/My App/vault-cockpit'")
+        with urllib.request.urlopen(url + "api/claude") as r:
+            self.assertIn("vault-cockpit", json.load(r)["add"])
         p.stdin.close()
         self.assertEqual(p.wait(10), 0)
         p.stdout.close()
@@ -853,6 +855,112 @@ class KnowledgeTest(VaultCase):
         last = questions.runs(self.cfg)[0]
         self.assertEqual((last["hits"], last["total"]), (1, 4))
         self.assertTrue(last["rows"]["Who runs the planning round?"]["failed"])
+
+    def test_check_setup(self):
+        self.reconfigure(paths={"questions": "", "question_runs": ""})
+        shutil.rmtree(self.vault / "checks")
+        out = questions.setup(self.cfg)
+        self.assertIn("checks/questions.md", out["files"])
+        self.assertTrue(self.cfg.public()["ask"])
+        qs = questions.questions(self.cfg)
+        self.assertEqual(len(qs), questions.STARTERS)
+        known = pages.index(self.cfg)
+        self.assertTrue(all(known.resolve(q["expected"][0]) for q in qs))
+        again = config.load(self.vault)
+        self.assertEqual((again["commands"]["ask"], again["paths"]["wiki"]), (questions.ASK, self.cfg["paths"]["wiki"]))
+        mine = (self.vault / "checks/questions.md").read_bytes()
+        questions.setup(self.cfg)  # questions that exist stay
+        self.assertEqual((self.vault / "checks/questions.md").read_bytes(), mine)
+
+    def test_check_setup_keeps_everything_when_it_fails(self):
+        self.reconfigure(paths={"questions": "", "question_runs": ""}, commands={"lint": [sys.executable, "-c", "exit(1)"], "lint_mode": "exit"})
+        before = snapshot(self.vault)
+        with self.assertRaises(CheckFailed):
+            questions.setup(self.cfg)
+        self.assertEqual(snapshot(self.vault), before)
+        self.assertFalse(self.cfg.public()["ask"])
+
+    def test_check_setup_in_a_vault_without_wiki_folder(self):
+        flat = self.tmp / "flat"
+        flat.mkdir()
+        for n in ("Garden", "Tomatoes"):
+            (flat / f"{n}.md").write_text(f"---\ntype: note\n---\n# {n}\n\n[[Garden]] [[Tomatoes]]\n", encoding="utf-8")
+        init.write(flat, init.propose(flat)[0])
+        cfg = config.load(flat)
+        self.assertEqual(cfg["paths"]["wiki"], ".")
+        questions.setup(cfg)
+        self.assertEqual({q["expected"][0] for q in questions.questions(cfg)}, {"Garden", "Tomatoes"})
+        self.assertEqual(set(knowledge.scan(cfg)), {"Garden", "Tomatoes"})
+
+
+FAKE_CLAUDE = """#!{python}
+import json, os, subprocess, sys
+f = {state!r}
+have = json.load(open(f)) if os.path.exists(f) else None
+a = sys.argv[2:]
+if a[0] == "get":
+    if not have:
+        sys.exit('No MCP server named "vault-cockpit".')
+    ok = have[0] != "/broken"
+    print("vault-cockpit:\\n  Scope: Local config (private to you in this project)\\n  Status: " + ("✔ Connected" if ok else "✘ Failed to connect"))
+    print("  Command: " + have[0] + "\\n  Args: " + " ".join(have[1:]))
+elif a[0] == "remove":
+    os.remove(f)
+elif a[0] == "add":
+    if have:
+        sys.exit("already exists")
+    json.dump(a[a.index("--") + 1:], open(f, "w"))
+"""
+
+
+@unittest.skipIf(sys.platform == "win32", "the stand-in for Claude Code is a script")
+class ConnectTest(VaultCase):
+    def setUp(self):
+        import os
+        super().setUp()
+        (self.tmp / "bin").mkdir()
+        self.registered = self.tmp / "registered.json"
+        exe, own = self.tmp / "bin" / "claude", self.tmp / "bin" / "vault cockpit"
+        exe.write_text(FAKE_CLAUDE.format(python=sys.executable, state=str(self.registered)), encoding="utf-8")
+        own.write_text(f"#!/bin/sh\nPYTHONPATH='{ROOT / 'src'}' exec '{sys.executable}' -m vault_cockpit \"$@\"\n", encoding="utf-8")
+        for p in (exe, own):
+            p.chmod(0o755)
+        patch = unittest.mock.patch.dict(os.environ, PATH=str(self.tmp / "bin"), VAULT_COCKPIT_COMMAND=str(own), PYTHONUTF8="1")
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_connect(self):
+        self.assertEqual(connect.status(self.cfg)["state"], "none")
+        self.assertFalse(self.registered.exists())
+        now = connect.connect(self.cfg)
+        self.assertEqual((now["state"], now["own"]), ("connected", True))
+        self.assertEqual(json.loads(self.registered.read_text())[1:], ["--vault", str(self.cfg.vault), "mcp"])
+
+    def test_other_connections(self):
+        for entry, state in ((["/broken", "mcp"], "failed"), (["/other/cockpit", "mcp"], "connected"),
+                             (["/x", "--vault", "/another", "mcp"], "elsewhere")):
+            self.registered.write_text(json.dumps(entry))
+            now = connect.status(self.cfg)
+            self.assertEqual((now["state"], now["own"]), (state, False))
+            self.assertTrue(connect.connect(self.cfg)["own"])
+
+    def test_a_cockpit_that_does_not_start_replaces_nothing(self):
+        import os
+        self.registered.write_text('["/other/cockpit", "mcp"]')
+        os.environ["VAULT_COCKPIT_COMMAND"] = "/does/not/exist"
+        with self.assertRaises(actions.Invalid):
+            connect.connect(self.cfg)
+        self.assertEqual(self.registered.read_text(), '["/other/cockpit", "mcp"]')
+
+    def test_without_claude_or_confirmed_settings(self):
+        self.cfg.readonly = True
+        with self.assertRaises(actions.Invalid):
+            connect.connect(self.cfg)
+        self.cfg.readonly = False
+        (self.tmp / "bin" / "claude").unlink()
+        self.assertEqual(connect.status(self.cfg)["state"], "missing")
+        with self.assertRaises(actions.Invalid):
+            connect.connect(self.cfg)
 
 
 if __name__ == "__main__":

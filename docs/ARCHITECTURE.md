@@ -280,6 +280,7 @@ stateDiagram-v2
 | Pages | `pages.py` | Finds page files, follows links of every kind, reads dates and Notion properties |
 | Reader | `store.py` | Parses items and decisions, attaches review hints |
 | Knowledge | `knowledge.py` | Read only: links between pages, stale pages, areas, changes from git, unread signals, the inbox |
+| Connection | `connect.py` | Asks Claude Code about its entry for this vault, adds or renews it after the owner's click; calls no model |
 | Vault check | `questions.py` | Runs `commands.ask` per fixed question in the background, compares the named pages, saves the run |
 | Frontmatter | `fm.py` | Reads a YAML subset, edits single keys in place without reflowing the header |
 | Overview | `generate.py` | Builds `open.md`: review hints, by domain, waiting, inbox, recently closed, archive |
@@ -296,7 +297,8 @@ stateDiagram-v2
 | `GET /api/{knowledge,changes,diff,check}` | Web UI | loaded when a view needs them |
 | `POST /api/pages/{name}/{request,verify,rest,clear}` | Web UI | care for a page |
 | `POST /api/read/{source}` | Web UI | `{text}`, empty for read without a note |
-| `POST /api/check/{start,cancel}` | Web UI | vault check |
+| `POST /api/check/{setup,start,cancel}` | Web UI | vault check |
+| `GET /api/claude`, `POST /api/claude/{connect,open}` | Web UI | state of the connection to Claude Code, set it up, start Claude Code in a terminal window |
 | `POST /api/items` | Web UI | create item |
 | `POST /api/items/{id}/{answer,snooze,reopen,discard,duplicate,owner}` | Web UI | item actions |
 | `POST /api/triage` | Web UI | `{verdicts: [{id, verdict, other?}]}` |

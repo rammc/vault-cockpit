@@ -28,12 +28,22 @@ struct WebView: NSViewRepresentable {
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
         private let page: PageModel
         private var title: NSKeyValueObservation?
+        private var tint: NSKeyValueObservation?
 
         init(page: PageModel) { self.page = page }
 
         func watch(_ view: WKWebView) {
             title = view.observe(\.title) { [page] view, _ in
                 MainActor.assumeIsolated { page.title = view.title ?? "" }
+            }
+            // The title bar takes the colour of the page, whose theme can differ from the system's.
+            tint = view.observe(\.themeColor) { view, _ in
+                MainActor.assumeIsolated {
+                    guard let window = view.window, let color = view.themeColor?.usingColorSpace(.sRGB) else { return }
+                    window.titlebarAppearsTransparent = true
+                    window.backgroundColor = color
+                    window.appearance = NSAppearance(named: color.brightnessComponent < 0.5 ? .darkAqua : .aqua)
+                }
             }
         }
 

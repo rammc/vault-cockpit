@@ -1,2 +1,2 @@
 """Vault Cockpit: keep open questions and decisions in an LLM wiki."""
-__version__ = "0.5.0"
+__version__ = "0.6.0"

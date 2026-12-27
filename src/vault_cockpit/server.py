@@ -1,8 +1,6 @@
 """Local web server. Binds to 127.0.0.1 only; every write needs the session token."""
 import json
-import os
 import secrets
-import shlex
 import socket
 import sys
 import threading
@@ -11,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import actions, config, init, knowledge, questions, store
+from . import actions, config, connect, init, knowledge, questions, store
 from .txn import CheckFailed
 
 
@@ -28,7 +26,7 @@ def state(cfg):
     thought_today = any(p.stem.startswith(store.today()) for p in knowledge.thoughts(cfg))
     return {"config": cfg.public(), "today": store.today(), "items": items, "decisions": store.decisions(cfg),
             "care": knowledge.due_today(cfg, pages, stale), "stale_total": len(stale),
-            "setup": {"path": str(cfg.vault), "command": shlex.quote(os.environ.get("VAULT_COCKPIT_COMMAND") or "vault-cockpit"), "configured": (cfg.vault / "cockpit.json").exists(), "pages": len(pages), "sources": sum(p["is_source"] for p in pages.values()),
+            "setup": {"path": str(cfg.vault), "configured": (cfg.vault / "cockpit.json").exists(), "pages": len(pages), "sources": sum(p["is_source"] for p in pages.values()),
                       "source_type": knowledge.source_types(cfg)},
             "reading": unread, "think": unread[0]["slug"] if unread and not thought_today else "",
             "inbox": [{k: e[k] for k in ("kind", "id", "title", "path")} for e in knowledge.inbox(cfg, pages)]}
@@ -109,6 +107,8 @@ def make_handler(cfg, token, port):
             try:
                 if path == "/api/setup":
                     return self._send(200, setup(cfg))
+                if path == "/api/claude":
+                    return self._send(200, connect.status(cfg))
                 if path == "/api/knowledge":
                     return self._send(200, knowledge.overview(cfg))
                 if path in ("/api/changes", "/api/diff"):
@@ -171,6 +171,12 @@ def make_handler(cfg, token, port):
                 return actions.care(cfg, parts[1], parts[2])
             if len(parts) == 2 and parts[0] == "read":
                 return actions.read_source(cfg, parts[1], b.get("text", ""))
+            if parts == ["claude", "connect"]:
+                return connect.connect(cfg)
+            if parts == ["claude", "open"]:
+                return connect.open_claude(cfg, b.get("lang", "en"))
+            if parts == ["check", "setup"]:
+                return questions.setup(cfg)
             if parts == ["check", "start"]:
                 return runner.start()
             if parts == ["check", "cancel"]:
