@@ -2,7 +2,7 @@
 import datetime as dt
 import re
 
-from . import fm
+from . import fm, pages
 from .texts import T
 
 ID_RE = re.compile(r"^([A-Za-z]+-)(\d+)$")
@@ -170,8 +170,9 @@ def decision_path(cfg, slug):
     raise KeyError(slug)
 
 
-def wiki_stems(cfg):
-    return {p.stem: p for p in cfg.path("wiki").rglob("*.md")}
+def wiki_pages(cfg):
+    """All pages by name; `get` and `in` follow links the way the vault's own tool does."""
+    return pages.index(cfg)
 
 
 def page_domain(cfg, path):

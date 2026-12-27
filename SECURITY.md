@@ -8,6 +8,8 @@ The MCP server (`vault-cockpit mcp`) opens no port. It talks to the program that
 started it and offers no tool to answer, close or decide. An agent that can also
 edit files directly can still bypass it, so keep the vault in git.
 
+A vault without a `cockpit.json` is only read until you confirm its settings.
+
 The cockpit reads and writes files in the vault you point it at, and can run
 the lint, index and ask commands configured in that vault's `cockpit.json`. The ask
 command usually starts Claude, which sends vault content to its provider. It is

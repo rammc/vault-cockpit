@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from vault_cockpit import actions, cli, config, fm, generate, init, knowledge, mcp, migrate, questions, server, store  # noqa: E402
+from vault_cockpit import actions, cli, config, fm, generate, init, knowledge, mcp, migrate, pages, questions, server, store  # noqa: E402
 from vault_cockpit.txn import CheckFailed  # noqa: E402
 
 DEMO = ROOT / "src" / "vault_cockpit" / "demo_vault"
@@ -576,12 +576,173 @@ class FirstStepsTest(unittest.TestCase):
         self.assertEqual((new["unread_marker"], new["types"]["source"]), ("[unread]", "quelle"))
 
 
+class OtherVaultsTest(unittest.TestCase):
+    """Vaults made with other tools and other habits: detect, read, then write without breaking them."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp()).resolve()
+
+    def tearDown(self):
+        _rmtree(self.tmp)
+
+    def page(self, name, text, day=None):
+        import os
+        import time
+        p = self.tmp / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(text.encode("utf-8"))
+        if day:
+            ts = time.mktime(time.strptime(day + " 12", "%Y-%m-%d %H"))
+            os.utime(p, (ts, ts))
+        return p
+
+    def open(self):
+        cfg = init.preview(self.tmp)
+        return cfg, knowledge.scan(cfg)
+
+    def stale(self):
+        cfg, pages_ = self.open()
+        return {r["slug"]: [s["slug"] for s in r["new_sources"]] for r in knowledge.stale(cfg, pages_)}
+
+    def test_obsidian_without_properties(self):
+        (self.tmp / ".obsidian").mkdir()
+        self.page(".obsidian/templates.json", '{"folder": "Meta/Forms"}')
+        self.page(".trash/Old.md", "# Old")
+        self.page("Meta/Forms/Daily.md", "# {{title}}")
+        self.page("Garden/Tomatoes.md", "# Tomatoes\n\nThe [[garden/soil#Lime|soil]] is fine. ![[bed.png]]\n", "2026-01-10")
+        self.page("Garden/Soil.md", "The soil. See [[Tomatoes\\|them]].\n", "2026-01-10")
+        self.page("Clippings/2026-03-01 Blight.md", "The blight. About [[tomatoes]].\n", "2026-03-02")
+        cfg, p = self.open()
+        self.assertEqual(set(p), {"Tomatoes", "Soil", "2026-03-01 Blight"})
+        self.assertEqual((p["Tomatoes"]["out"], p["Soil"]["out"]), ({"Soil"}, {"Tomatoes"}))
+        self.assertEqual((p["Tomatoes"]["updated"], p["Tomatoes"]["dated"], p["Tomatoes"]["title"]), ("2026-01-10", "file", "Tomatoes"))
+        self.assertTrue(cfg["check_links"])
+        self.assertEqual(self.stale(), {"Tomatoes": ["2026-03-01 Blight"]})
+
+    def test_sources_known_by_their_folder(self):
+        self.page("wiki/concepts/sleep.md", "---\ntitle: Sleep\ntags:\n- health\n- rest\nupdated: 2026-01-01\n---\nThe sleep.\n")
+        self.page("wiki/sources/study.md", "---\ntitle: Study\nupdated: 2026-05-01\n---\nOn [[sleep]].\n")
+        cfg, p = self.open()
+        self.assertEqual(cfg["paths"]["sources"], ["wiki/sources"])
+        self.assertEqual(p["sleep"]["data"]["tags"], ["health", "rest"])
+        self.assertEqual(self.stale(), {"sleep": ["study"]})
+
+    def test_markdown_links(self):
+        for n in "abc":
+            self.page(f"docs/{n}.md", f"---\ntype: page\nupdated: 2026-01-01\n---\n[x](<my source.md>) [w](https://x.org/a.md)\n")
+        self.page("docs/deep/d.md", "---\ntype: page\nupdated: 2026-01-01\n---\n[a](../a.md#top)\n")
+        self.page("docs/my source.md", "---\ntype: source\ndate: 2026-02-01\n---\n[d](deep/d.md) [a](a.md)\n")
+        _, p = self.open()
+        self.assertEqual((p["a"]["out"], p["d"]["out"]), ({"my source"}, {"a"}))
+        self.assertEqual(self.stale(), {"d": ["my source"]})
+
+    def test_same_name_in_two_folders(self):
+        self.page("Wiki/north/plan.md", "---\ntitle: North\nupdated: 2026-01-01\n---\nThe plan.\n")
+        self.page("Wiki/south/plan.md", "---\ntitle: South\nupdated: 2026-01-01\n---\nThe plan.\n")
+        self.page("Wiki/south/team.md", "---\ntitle: Team\nupdated: 2026-01-01\n---\n[[plan]] and [[north/plan]]\n")
+        cfg, p = self.open()
+        self.assertEqual(set(p), {"north/plan", "south/plan", "team"})
+        self.assertEqual(p["team"]["out"], {"north/plan", "south/plan"})
+        init.write(self.tmp, init.propose(self.tmp)[0])
+        cfg = config.load(self.tmp)
+        actions.care(cfg, "south/plan", "verify")
+        self.assertIn("last_verified", (self.tmp / "Wiki/south/plan.md").read_text(encoding="utf-8"))
+        self.assertNotIn("last_verified", (self.tmp / "Wiki/north/plan.md").read_text(encoding="utf-8"))
+        actions.create_item(cfg, "Which plan?", pages=["south/plan"])
+
+    def test_logseq(self):
+        self.page("logseq/config.edn", "{}")
+        self.page("logseq/bak/pages/Tea.md", "- old")
+        self.page("pages/Tea.md", "type:: note\nupdated:: [[2026-01-05]]\nalias:: Chai, Green Tea\n\n- The tea [[drinks/Water]]\n")
+        self.page("pages/drinks___Water.md", "type:: note\nupdated:: 2026-01-05\n- The water\n")
+        self.page("journals/2026_02_01.md", "- the day [[Tea]]\n")
+        _, p = self.open()
+        self.assertEqual(set(p), {"Tea", "drinks___Water", "2026_02_01"})
+        self.assertEqual((p["Tea"]["updated"], p["Tea"]["out"]), ("2026-01-05", {"drinks___Water"}))
+        init.write(self.tmp, init.propose(self.tmp)[0])
+        actions.care(config.load(self.tmp), "Tea", "verify")
+        text = (self.tmp / "pages/Tea.md").read_text(encoding="utf-8")
+        self.assertNotIn("---", text)
+        self.assertIn(f"alias:: Chai, Green Tea\nlast_verified:: {store.today()}\n\n- The tea", text)
+
+    def test_notion_export(self):
+        a, b = "0" * 31 + "a", "0" * 31 + "b"
+        self.page(f"Export/Trip {a}.md", f"# Trip\n\nStatus: Active\nLast edited time: March 2, 2026 9:15 AM\n\nThe [Hotel](Hotel%20{b}.md)\n")
+        self.page(f"Export/Hotel {b}.md", "# Hotel\n\nLast edited time: 3. März 2026\n\nThe hotel.\n")
+        cfg, p = self.open()
+        trip = p[f"Trip {a}"]
+        self.assertEqual((trip["title"], trip["updated"], trip["out"]), ("Trip", "2026-03-02", {f"Hotel {b}"}))
+        self.assertEqual(p[f"Hotel {b}"]["updated"], "2026-03-03")
+
+    def test_a_mark_keeps_the_age_of_a_page_without_a_date(self):
+        self.page("Notes/Bread.md", "# Bread\r\n\r\nThe bread.\r\n", "2026-01-10")
+        self.page("Notes/Flour.md", "# Flour\n\nThe flour.\n", "2026-01-10")
+        init.write(self.tmp, init.propose(self.tmp)[0])
+        cfg = config.load(self.tmp)
+        actions.care(cfg, "Bread", "request")
+        p = knowledge.scan(cfg)["Bread"]
+        self.assertEqual((p["updated"], p["dated"], p["requested"]), ("2026-01-10", "field", store.today()))
+        raw = (self.tmp / "Notes/Bread.md").read_bytes()
+        self.assertEqual(raw.count(b"\n"), raw.count(b"\r\n"))
+
+    def test_dates_from_git(self):
+        import os
+        import subprocess
+
+        def git(*a, day="2026-01-01"):
+            env = dict(os.environ, GIT_AUTHOR_DATE=day + "T12:00:00", GIT_COMMITTER_DATE=day + "T12:00:00")
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", *a], cwd=self.tmp, check=True,
+                           capture_output=True, env=env)
+        git("init", "-q")
+        self.page("Notes/Käse.md", "The cheese.\n")
+        self.page("Notes/Milk.md", "The milk.\n")
+        git("add", "-A")
+        git("commit", "-qm", "1")
+        self.page("Notes/Milk.md", "The milk is fresh.\n")
+        git("commit", "-qam", "2", day="2026-02-01")
+        _, p = self.open()
+        self.assertEqual([(p[k]["updated"], p[k]["dated"]) for k in ("Käse", "Milk")], [("2026-01-01", "git"), ("2026-02-01", "git")])
+        self.page("Notes/Milk.md", "The milk is sour.\n")
+        self.assertEqual(self.open()[1]["Milk"]["dated"], "file")
+
+    def test_only_read_until_confirmed(self):
+        self.page("Notes/Bread.md", "# Bread\n\nThe bread.\n")
+        cfg, _ = self.open()
+        before = snapshot(self.tmp)
+        with self.assertRaises(CheckFailed):
+            actions.create_item(cfg, "New?")
+        self.assertTrue(server.state(cfg)["config"]["readonly"])
+        self.assertEqual({f["label"] for f in server.setup(cfg)["found"]}, {"pages", "lang", "dates"})
+        self.assertEqual(snapshot(self.tmp), before)
+        server.confirm(cfg)
+        self.assertFalse(server.state(cfg)["config"]["readonly"])
+        self.assertEqual({k: v for k, v in snapshot(self.tmp).items() if k != "cockpit.json"}, before)
+        actions.create_item(cfg, "New?", pages=["Bread"])
+        with self.assertRaises(actions.Invalid):
+            server.confirm(cfg)
+
+    def test_dates(self):
+        for text, want in {"2026-01-02T10:00": "2026-01-02", "January 1, 2026 3:04 PM": "2026-01-01", "3. März 2026": "2026-03-03",
+                           "03.02.2026": "2026-02-03", "[[Jan 1st, 2026]]": "2026-01-01", "01/02/2026": "", "soon": ""}.items():
+            self.assertEqual(pages.date(text), want, text)
+
+    def test_browser_texts_are_complete(self):
+        import re
+        html = (ROOT / "src/vault_cockpit/web/index.html").read_text(encoding="utf-8")
+        en, de = html.split("  de: {\n")[0].split("  en: {\n")[1], html.split("  de: {\n")[1].split("\n  }\n")[0]
+        for part in (en, de):
+            for k in [f"fn_{k}" for k in init.TEXTS] + [f"fl_{k}" for k in init.LABELS]:
+                self.assertRegex(part, r"\b" + k + ":")
+        strip = lambda x: set(re.findall(r"(?:^|, |\s{4})(\w+):\"", x))
+        self.assertEqual(strip(en), strip(de))
+
+
 class KnowledgeTest(VaultCase):
     def slugs(self):
         return [r["slug"] for r in knowledge.stale(self.cfg)]
 
     def page(self, slug):
-        return fm.parse(store.wiki_stems(self.cfg)[slug].read_text(encoding="utf-8"))[0]
+        return fm.parse(store.wiki_pages(self.cfg).get(slug).read_text(encoding="utf-8"))[0]
 
     def test_stale_pages(self):
         rows = {r["slug"]: r for r in knowledge.stale(self.cfg)}
@@ -589,7 +750,7 @@ class KnowledgeTest(VaultCase):
         self.assertEqual(rows["payment-options"]["new_sources"][0]["slug"], "2026-11-20-supplier-call")
 
     def test_citing_the_source_settles_a_page(self):
-        p = store.wiki_stems(self.cfg)["payment-options"]
+        p = store.wiki_pages(self.cfg).get("payment-options")
         p.write_text(p.read_text(encoding="utf-8") + "\nHigher fee (Source: [[2026-11-20-supplier-call]]).\n", encoding="utf-8")
         self.assertNotIn("payment-options", self.slugs())
 
@@ -605,11 +766,11 @@ class KnowledgeTest(VaultCase):
         self.assertEqual(str(self.page("payment-options")["last_verified"]), store.today())
 
     def test_verify_rest_and_clear(self):
-        before = store.wiki_stems(self.cfg)["shop-relaunch"].read_text(encoding="utf-8")
+        before = store.wiki_pages(self.cfg).get("shop-relaunch").read_text(encoding="utf-8")
         actions.care(self.cfg, "shop-relaunch", "rest")
         self.assertNotIn("shop-relaunch", self.slugs())
         actions.care(self.cfg, "shop-relaunch", "clear")
-        self.assertEqual(store.wiki_stems(self.cfg)["shop-relaunch"].read_text(encoding="utf-8"), before)
+        self.assertEqual(store.wiki_pages(self.cfg).get("shop-relaunch").read_text(encoding="utf-8"), before)
         actions.care(self.cfg, "shop-relaunch", "verify")
         self.assertNotIn("shop-relaunch", self.slugs())
         with self.assertRaises(KeyError):
@@ -629,11 +790,11 @@ class KnowledgeTest(VaultCase):
         self.assertEqual(len(knowledge.unread(self.cfg)[0]["signals"]), 2)
         actions.read_source(self.cfg, src, "We should try real photos.")
         self.assertEqual(knowledge.unread(self.cfg), [])
-        text = store.wiki_stems(self.cfg)["shop-trends"].read_text(encoding="utf-8")
+        text = store.wiki_pages(self.cfg).get("shop-trends").read_text(encoding="utf-8")
         self.assertIn("(Source: [[2026-12-01-shop-newsletter]]).\n", text)
         e = knowledge.inbox(self.cfg)[0]
         self.assertEqual((e["kind"], e["text"]), ("thought", "We should try real photos."))
-        p = store.wiki_stems(self.cfg)["shop-trends"]
+        p = store.wiki_pages(self.cfg).get("shop-trends")
         p.write_text(text + f"\nPosition (Thought: [[{e['id']}]]).\n", encoding="utf-8")
         self.assertEqual(knowledge.inbox(self.cfg), [])
         actions.care(self.cfg, "shop-trends", "verify")  # the link to the thought is not a broken link
@@ -651,7 +812,7 @@ class KnowledgeTest(VaultCase):
         self.assertIn("shop-trends", [r["slug"] for r in rows])
         self.assertNotIn("2026-12-01-shop-newsletter", [r["slug"] for r in rows])
         self.assertIn(["add", "# Shop trends"], knowledge.diff(self.cfg, "shop-trends", 30)["runs"])
-        new = store.wiki_stems(self.cfg)["shop-trends"].with_name("brand-new.md")
+        new = store.wiki_pages(self.cfg).get("shop-trends").with_name("brand-new.md")
         new.write_text("---\ntitle: New\ntype: thema\nupdated: 2026-12-01\n---\n\nHello.\n", encoding="utf-8")
         self.assertIn(("brand-new", 7), [(r["slug"], r["added"]) for r in knowledge.changes(self.cfg, 30)["rows"]])
         self.assertIn(["add", "Hello."], knowledge.diff(self.cfg, "brand-new", 30)["runs"])

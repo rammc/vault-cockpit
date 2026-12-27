@@ -25,6 +25,7 @@ DEFAULTS = {
         "overview": "Wiki/open.md",
         "log": "Wiki/log.md",
         "decisions": ["Wiki/decisions"],
+        "sources": [],
         "raw_answers": "RAW/chat",
         "raw_decisions": "RAW/decisions",
         "raw_thoughts": "RAW/thoughts",
@@ -65,6 +66,8 @@ DEFAULTS = {
     },
     "required_fields": ["title", "type", "domain", "status", "updated", "sources"],
     "check_links": True,
+    "ignore": [],
+    "date_fallback": [],
     "page_fields": {
         "updated": "updated",
         "source_date": "source_date",
@@ -108,6 +111,7 @@ class Config:
     def __init__(self, vault, data):
         self.vault = Path(vault).expanduser().resolve()
         self.data = data
+        self.readonly = False  # a vault nobody has confirmed the settings for is only read
 
     def __getitem__(self, k):
         return self.data[k]
@@ -120,6 +124,9 @@ class Config:
         for pattern in self.data["paths"]["decisions"]:
             out.extend(sorted(p for p in self.vault.glob(pattern) if p.is_dir()))
         return out
+
+    def source_dirs(self):
+        return [p for pattern in self.data["paths"]["sources"] for p in self.vault.glob(pattern) if p.is_dir()]
 
     def ist(self, canon):
         return self.data["item_status"][canon]
@@ -158,6 +165,7 @@ class Config:
             "domains": d["domains"],
             "obsidian_vault": d["obsidian_vault"],
             "vault_name": self.vault.name,
+            "readonly": self.readonly,
             "lint": bool(d["commands"]["lint"]),
             "ask": bool(d["commands"]["ask"] and d["paths"]["question_runs"]),
             "ask_command": " ".join(d["commands"]["ask"]),
@@ -167,12 +175,15 @@ class Config:
         }
 
 
-def load(vault):
+def load(vault, proposal=None):
+    """The vault's settings. `proposal` stands in for a cockpit.json that does not exist yet."""
     vault = Path(vault).expanduser().resolve()
     data = copy.deepcopy(DEFAULTS)
     f = vault / "cockpit.json"
     if f.exists():
         _merge(data, json.loads(f.read_text(encoding="utf-8")))
+    elif proposal:
+        _merge(data, copy.deepcopy(proposal))
     if not data["default_domain"] and data["domains"]:
         data["default_domain"] = data["domains"][0]
     return Config(vault, data)

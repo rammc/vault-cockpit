@@ -2,20 +2,54 @@
 
 Reads the YAML subset LLM wikis actually use (scalars, quoted strings, inline
 lists, block lists) and edits single keys in place, so a write never reflows
-the rest of a hand-written header.
+the rest of a hand-written header. Pages without frontmatter may start with
+`key:: value` lines instead, as Logseq writes them; those are kept in that form.
 """
 import re
 
 _FM = re.compile(r"^---\n(.*?)\n---[ \t]*\n?", re.S)
-_KEY = re.compile(r"^([A-Za-z_][\w-]*):[ \t]*(.*)$")
+_KEY = re.compile(r"^([A-Za-z_][\w-]*(?=:)|[^\W_][^:\n]*?(?=:(?:[ \t]|$))):[ \t]*(.*)$")
+_PROP = re.compile(r"^((?:- )?[ \t]*)([^\W\d_][\w./-]*)::(?:[ \t]+(.*)|[ \t]*)$")
+
+
+def _props(text):
+    """The leading `key:: value` lines and the rest of the text."""
+    lines, n = text.split("\n"), 0
+    while n < len(lines) and _PROP.match(lines[n]):
+        n += 1
+    return lines[:n], "\n".join(lines[n:])
+
+
+def _prop_value(raw):
+    raw = (raw or "").strip()
+    parts = re.findall(r"\[\[([^\]]+)\]\]", raw)
+    if parts and not re.sub(r"\[\[[^\]]+\]\]|[,\s]", "", raw):
+        return parts if len(parts) > 1 else parts[0]
+    return raw == "true" if raw in ("true", "false") else raw or None
+
+
+def _set_props(text, fields):
+    lines, body = _props(text)
+    for key, v in fields.items():
+        at = next((i for i, l in enumerate(lines) if _PROP.match(l).group(2) == key), None)
+        lead = _PROP.match(lines[at if at is not None else -1]).group(1)
+        if at is None and lead.startswith("- "):
+            lead = "  " + lead[2:]
+        val = ", ".join(map(str, v)) if isinstance(v, list) else dump_scalar(v) if isinstance(v, bool) or v is None else str(v)
+        line = f"{lead}{key}:: {val}".rstrip()
+        if at is None:
+            lines.append(line)
+        else:
+            lines[at] = line
+    return "\n".join(lines) + "\n" + body
 
 
 def split(text):
     """Return (header_lines, body). header_lines is None without frontmatter."""
-    m = _FM.match(text)
+    m = _FM.match(text.lstrip("\ufeff"))
     if not m:
         return None, text
-    return m.group(1).split("\n"), text[m.end():]
+    return m.group(1).split("\n"), text.lstrip("\ufeff")[m.end():]
 
 
 def _scalar(raw):
@@ -64,7 +98,7 @@ def _spans(lines):
             i += 1
             continue
         j = i + 1
-        while j < len(lines) and (lines[j].startswith((" ", "\t")) or lines[j].strip() == ""):
+        while j < len(lines) and (lines[j].startswith((" ", "\t", "- ")) or lines[j] == "-" or lines[j].strip() == ""):
             if lines[j].strip() == "" and (j + 1 >= len(lines) or _KEY.match(lines[j + 1])):
                 break
             j += 1
@@ -77,7 +111,8 @@ def parse(text):
     """Return (data, body). data is {} without frontmatter."""
     lines, body = split(text)
     if lines is None:
-        return {}, body
+        props, rest = _props(text)
+        return ({_PROP.match(l).group(2): _prop_value(_PROP.match(l).group(3)) for l in props}, rest) if props else ({}, body)
     data = {}
     for key, (a, b) in _spans(lines).items():
         first = _KEY.match(lines[a]).group(2)
@@ -125,8 +160,10 @@ BLOCK_LISTS = {"sources"}
 def set_fields(text, **fields):
     """Set keys in place. Keeps order and style; new keys go to the end."""
     lines, body = split(text)
+    if lines is None and _props(text)[0]:
+        return _set_props(text, fields)
     if lines is None:
-        lines, body = [], text
+        lines, body = [], text.lstrip("\ufeff")
     for key, v in fields.items():
         spans = _spans(lines)
         if key in spans:
@@ -143,7 +180,9 @@ def drop_fields(text, *keys):
     """Remove keys from the header, leaving every other line as it is."""
     lines, body = split(text)
     if lines is None:
-        return text
+        props, rest = _props(text)
+        keep = [l for l in props if _PROP.match(l).group(2) not in keys]
+        return "\n".join(keep + [rest]) if len(keep) < len(props) else text
     for key in keys:
         spans = _spans(lines)
         if key in spans:

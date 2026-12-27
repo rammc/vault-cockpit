@@ -31,9 +31,9 @@ This opens a fictional vault in your browser. Your changes are gone when you sto
 
 ## Use it with your vault
 
-1. `vault-cockpit --vault ~/my-vault init` reads your vault and proposes a `cockpit.json`: folders, language, and your own words for types and statuses. It asks before it writes that one file.
+1. Start the cockpit with `vault-cockpit --vault ~/my-vault serve`. It only reads at first, and shows what it found: folders, language, sources, and your own words for types and statuses. Once you confirm, it stores that in `cockpit.json`. `vault-cockpit --vault ~/my-vault init` does the same in the terminal.
 2. If you already keep a list of open questions, `vault-cockpit --vault ~/my-vault migrate` shows how it would be split into files. Add `--write` to do it.
-3. Start the cockpit with `vault-cockpit --vault ~/my-vault serve`. The question mark at the bottom left explains the daily routine and shows which setup steps are missing.
+3. The question mark at the bottom left explains the daily routine and shows which setup steps are missing.
 
 Or let Claude Code do the setup with the [setup prompt](docs/SETUP_PROMPT.md). It also asks about the things `init` cannot see.
 
@@ -51,14 +51,14 @@ can use the same command, and everything also works on the [command line](docs/R
 
 | Works with | Does not work with |
 |---|---|
-| A folder of Markdown files with YAML frontmatter (Obsidian, Foam, Dendron, plain folders) | Notion, Logseq databases, Roam, anything not stored as `.md` files |
+| A folder of Markdown files, with or without properties: Obsidian, Foam, Dendron, Logseq folders, Notion exports, plain folders | Notion itself, Logseq databases, Roam, anything not stored as `.md` files |
 | Any folder layout: `Wiki/` + `RAW/` as in the LLM wiki pattern, or a flat vault (`"wiki": "."`) | |
 | English or German for generated text; any language for status words and field names (mapped in `cockpit.json`) | Generated sentences in other languages (contributions welcome in `texts.py`) |
 | macOS and Linux (tested), Windows (in CI) | Running the server on a network or shared machine (local only, see [SECURITY.md](SECURITY.md)) |
 
 Good to know before you start:
 
-- The cockpit writes `[[wiki links]]`. Tools that only understand `[text](page.md)`
+- The cockpit reads `[[wiki links]]` and `[text](page.md)`, but writes `[[wiki links]]`. Tools that only understand `[text](page.md)`
   show them as plain text.
 - By default every write is rejected if one of its `[[links]]` points to a page
   that does not exist. Set `"check_links": false` if your vault links to pages

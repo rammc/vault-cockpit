@@ -49,6 +49,8 @@ header .foot{margin-top:auto;display:flex;gap:4px;padding:12px 2px 0;border-top:
 @media (prefers-reduced-motion:reduce){#reload.busy svg{animation:none}.ib{transition:none}}
 .flow{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;list-style:none;margin:0;padding:0}
 .flow li{padding:18px 20px}.flow b{display:block;margin-bottom:4px}
+.ro{background:var(--amber-soft);border:1px solid var(--amber-line);color:var(--amber-ink);border-radius:8px;padding:9px 11px;font-size:13px;line-height:1.4;text-decoration:none}.ro:hover{color:var(--amber-ink);border-color:var(--amber)}.ro[hidden]{display:none}
+.found td:first-child{width:190px;color:var(--muted)}
 .setup{list-style:none;margin:0;padding:0}.setup li{display:flex;gap:14px;align-items:flex-start;padding:14px 20px;border-bottom:1px solid var(--line2)}.setup li:last-child{border-bottom:0}
 .setup .mark{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--field);display:grid;place-items:center;font-size:12px;line-height:1}
 .setup .done{background:var(--green-soft);color:var(--green);border-color:transparent}
@@ -81,6 +83,7 @@ h2{margin:0;font-size:18px;font-weight:600}
 .label{font-size:13px;font-weight:600;color:var(--muted)}
 .mono{font-family:var(--mono)}
 .btn{background:var(--panel);border:1px solid var(--field);padding:8px 14px;border-radius:7px;font-size:14px;cursor:pointer;text-decoration:none;color:var(--ink);display:inline-block}
+.btn[hidden]{display:none}
 .btn:hover{border-color:var(--muted)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
 .btn.primary:hover{background:var(--accent-ink)}
@@ -161,6 +164,7 @@ progress{width:100%;height:8px;accent-color:var(--accent)}
 <header>
   <div class="id"><div class="brand" data-t="brand"></div><div class="vault" id="vaultname"></div></div>
   <a class="btn primary" href="#/new" data-t="new" style="text-align:center"></a>
+  <a class="ro" id="ro" href="#/setup" hidden></a>
   <nav id="nav"></nav>
   <div class="foot">
     <a class="ib" id="help" href="#/help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.3a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.3-2.8 4"/><path d="M12 17.4v.1"/></svg></a>
@@ -192,14 +196,29 @@ const I18N = {
     rd_title:"Reading", rd_sub:"Claude took these sources in. You have not read them yet.", rd_none:"Nothing unread.", rd_setup:"Set `unread_marker` in `cockpit.json` to the text that marks unread signals, for example `[unread]`.",
     signals_n:"{n} signals", signals_1:"1 signal", signals:"What Claude took from it", thought:"Your thought", thought_ph:"Two sentences are enough. What does it mean for you?", thought_save:"Save thought", read_only:"Read, no note", back_read:"← Back to reading", thought_kind:"Thought", page_kind:"Page", source:"Source",
     ck_title:"Vault check", ck_sub:"Does Claude find the right page for your fixed questions?", ck_run:"Run the check", ck_again:"Run again", ck_cancel:"Cancel", ck_warn:"Runs `{cmd}` once for each of the {n} questions, {p} at a time. This uses your Claude plan or API credit.", ck_go:"Start", ck_running:"{a} of {b} answered", ck_none:"Not run yet.", ck_hits:"{a} of {b} hits", ck_prev:"before: {a} of {b}", question:"Question", expected:"Expected page", found:"Pages named", result:"Result", r_hit:"hit", r_miss:"miss", r_fail:"failed", r_worse:"was a hit before", r_better:"new hit", ck_setup:"To use the check, set three keys in `cockpit.json`: `paths.questions` (a table with question and expected page), `paths.question_runs` (a folder for the results) and `commands.ask` (for example `claude -p`).",
+    ro_note:"View only. Check the settings", ro_first:"Confirm the settings first. Nothing was written.",
+    by_git:"last changed {d} (from git)", by_file:"last changed {d} (from the file)",
+    su_title:"Settings for this vault", su_sub:"The cockpit has only read your notes so far. This is what it found.", su_hints:"Good to know", su_open:"Check the settings",
+    su_what:"If this looks right, the cockpit stores it in `cockpit.json` in your vault. You can change it there at any time. Your existing pages stay as they are.", su_files:"Files and folders the cockpit writes to later, when you use it", su_config:"The settings in full",
+    su_go:"Use these settings", su_look:"Look around first",
+    fl_pages:"Pages", fl_app:"Made with", fl_lang:"Language", fl_sources:"Source pages", fl_domains:"Domains", fl_decisions:"Decisions", fl_questions:"Open questions", fl_unread:"Unread signals", fl_dates:"Dates",
+    fn_pages:"{n} in `{folder}`", fn_pages_root:"{n} in the vault folder", fn_lang_en:"English", fn_lang_de:"German", fn_sources_type:"{n} with the type “{type}”", fn_sources_dir:"{n} in `{folder}`", fn_domains:"{names}", fn_decisions:"{n} in `{folder}`", fn_by_hand:"a list kept by hand in `{file}`", fn_unread:"{n} marked `{marker}`",
+    fn_app_obsidian:"Obsidian; links open there", fn_app_logseq:"Logseq; `key:: value` lines are read as properties", fn_app_notion:"A Notion export; the lines below the title are read as properties",
+    fn_dates_field:"from the field “{field}”", fn_dates_git:"from git, where a page has no date of its own", fn_dates_file:"from the file, where a page has no date of its own",
+    fn_h_sources:"No source pages found. The cockpit can only tell which pages fall behind if it knows the pages about sources. Set `types.source` to the type they share, or `paths.sources` to their folder.",
+    fn_h_migrate:"Run `vault-cockpit migrate` before you add questions here. It turns `{file}` into one file per question.",
+    fn_h_file_dates:"A copied or freshly downloaded vault looks new, because the dates come from the files. A field `updated` in your pages is more reliable.",
+    fn_h_required:"Pages do not always have: {fields}. These fields are not required.", fn_h_links:"{n} of {total} pages link to pages that do not exist, so links are not checked.", fn_h_same:"{n} pages share their name with another page. The cockpit tells them apart by folder.",
+    fn_h_mdlinks:"Most links are written as `[text](page.md)`. The cockpit reads them, but uses double square brackets on its own pages.", fn_h_logseq:"Logseq only shows files in `pages` and `journals`. What the cockpit writes goes into folders of its own.",
+    fn_h_git:"Your vault uses git. To make every action a commit, set `git.commit` to `true` in `cockpit.json`.", fn_h_lint:"Found `{file}`. To run it with every change, set `commands.lint` in `cockpit.json`.",
     help:"How it works", lang_to:"Switch to English", copy:"Copy", optional:"optional",
     h_title:"How it works", h_sub:"Claude maintains the wiki. You answer and decide.",
     f1:"Claude asks", f1_t:"While it takes in new sources, Claude records what it cannot know as an open question.", f2:"You answer", f2_t:"In Today, in your own words. Two minutes are often enough.", f3:"Claude works it in", f3_t:"It updates the pages, names your answer as the source and takes the entry out of its inbox.",
     h_setup:"Setup", s_vault:"Vault connected", s_vault_y:"Pages found: {n}.", s_vault_n:"",
-    s_config:"Settings match your vault", s_config_y:"Read from `cockpit.json`.", s_config_n:"The cockpit runs with default settings. This command reads your vault and proposes better ones. It asks before it writes.",
+    s_config:"Settings match your vault", s_config_y:"Read from `cockpit.json`.", s_config_n:"The cockpit runs with default settings. It can propose settings that fit your vault.",
     s_first:"Record a first question", s_first_y:"Done.", s_first_n:"Something about your notes that only you can answer.",
     s_claude:"Connect Claude", s_claude_y:"", s_claude_n:"Run this once in the terminal, in the folder of your vault. The cockpit cannot see whether it is already done.",
-    s_sources:"Recognise sources", s_sources_y:"{n} source pages found. The cockpit can tell which pages fall behind.", s_sources_n:"No page has the type `{type}`. Set `types.source` in `cockpit.json` to the word you use, and the cockpit finds pages that fall behind.",
+    s_sources:"Recognise sources", s_sources_y:"{n} source pages found. The cockpit can tell which pages fall behind.", s_sources_n:"No page has the type `{type}`. Set `types.source` in `cockpit.json` to the word you use, or `paths.sources` to the folder of your sources, and the cockpit finds pages that fall behind.",
     s_unread:"Mark unread sources", s_unread_y:"Signals you have not read appear under Reading.", s_unread_n:"Set `unread_marker` in `cockpit.json`, for example `[unread]`, and let Claude add it to what you have not read.",
     s_check:"Set up the vault check", s_check_y:"Your fixed questions are ready.", s_check_n:"A table of fixed questions shows whether Claude finds the right pages. The Vault check page says which settings it needs.",
     h_daily:"Every day", h_say:"Work through the vault cockpit inbox.",
@@ -270,14 +289,29 @@ const I18N = {
     rd_title:"Lesen", rd_sub:"Claude hat diese Quellen eingearbeitet. Du hast sie noch nicht gelesen.", rd_none:"Nichts Ungelesenes.", rd_setup:"Trage in `cockpit.json` unter `unread_marker` den Text ein, der Ungelesenes kennzeichnet, zum Beispiel `[nicht gelesen]`.",
     signals_n:"{n} Signale", signals_1:"1 Signal", signals:"Was Claude daraus entnommen hat", thought:"Dein Gedanke", thought_ph:"Zwei Sätze genügen. Was heißt das für dich?", thought_save:"Gedanken speichern", read_only:"Gelesen, keine Notiz", back_read:"← Zurück zum Lesen", thought_kind:"Gedanke", page_kind:"Seite", source:"Quelle",
     ck_title:"Vault-Test", ck_sub:"Findet Claude zu deinen festen Fragen die richtige Seite?", ck_run:"Test starten", ck_again:"Erneut testen", ck_cancel:"Abbrechen", ck_warn:"Führt `{cmd}` für jede der {n} Fragen einmal aus, {p} gleichzeitig. Das verbraucht dein Claude-Kontingent oder API-Guthaben.", ck_go:"Starten", ck_running:"{a} von {b} beantwortet", ck_none:"Noch nie gelaufen.", ck_hits:"{a} von {b} Treffern", ck_prev:"vorher: {a} von {b}", question:"Frage", expected:"Erwartete Seite", found:"Genannte Seiten", result:"Ergebnis", r_hit:"Treffer", r_miss:"daneben", r_fail:"fehlgeschlagen", r_worse:"war vorher ein Treffer", r_better:"neuer Treffer", ck_setup:"Für den Test braucht `cockpit.json` drei Einträge: `paths.questions` (Tabelle mit Frage und erwarteter Seite), `paths.question_runs` (Ordner für die Ergebnisse) und `commands.ask` (zum Beispiel `claude -p`).",
+    ro_note:"Nur Ansicht. Einstellungen prüfen", ro_first:"Bestätige zuerst die Einstellungen. Es wurde nichts geschrieben.",
+    by_git:"zuletzt geändert am {d} (laut Git)", by_file:"zuletzt geändert am {d} (laut Datei)",
+    su_title:"Einstellungen für dieses Vault", su_sub:"Das Cockpit hat deine Notizen bisher nur gelesen. Das hat es gefunden.", su_hints:"Gut zu wissen", su_open:"Einstellungen prüfen",
+    su_what:"Wenn das stimmt, speichert das Cockpit es als `cockpit.json` in deinem Vault. Dort kannst du es jederzeit ändern. Deine vorhandenen Seiten bleiben, wie sie sind.", su_files:"Dateien und Ordner, in die das Cockpit später schreibt, wenn du es benutzt", su_config:"Alle Einstellungen im Wortlaut",
+    su_go:"Diese Einstellungen verwenden", su_look:"Erst umsehen",
+    fl_pages:"Seiten", fl_app:"Erstellt mit", fl_lang:"Sprache", fl_sources:"Quellen-Seiten", fl_domains:"Domänen", fl_decisions:"Entscheidungen", fl_questions:"Offene Fragen", fl_unread:"Ungelesenes", fl_dates:"Datum",
+    fn_pages:"{n} in `{folder}`", fn_pages_root:"{n} im Vault-Ordner", fn_lang_en:"Englisch", fn_lang_de:"Deutsch", fn_sources_type:"{n} mit dem Typ „{type}“", fn_sources_dir:"{n} in `{folder}`", fn_domains:"{names}", fn_decisions:"{n} in `{folder}`", fn_by_hand:"eine von Hand geführte Liste in `{file}`", fn_unread:"{n} mit `{marker}` gekennzeichnet",
+    fn_app_obsidian:"Obsidian; Links öffnen sich dort", fn_app_logseq:"Logseq; Zeilen wie `key:: value` werden als Eigenschaften gelesen", fn_app_notion:"Ein Notion-Export; die Zeilen unter dem Titel werden als Eigenschaften gelesen",
+    fn_dates_field:"aus dem Feld „{field}“", fn_dates_git:"aus Git, wo eine Seite kein eigenes Datum hat", fn_dates_file:"aus der Datei, wo eine Seite kein eigenes Datum hat",
+    fn_h_sources:"Keine Quellen-Seiten gefunden. Nur wenn das Cockpit sie kennt, sieht es, welche Seiten zurückliegen. Trage unter `types.source` ihren gemeinsamen Typ ein oder unter `paths.sources` ihren Ordner.",
+    fn_h_migrate:"Führe `vault-cockpit migrate` aus, bevor du hier Fragen anlegst. Es macht aus `{file}` eine Datei je Frage.",
+    fn_h_file_dates:"Ein kopiertes oder frisch geladenes Vault wirkt neu, weil das Datum aus den Dateien kommt. Ein Feld `updated` in deinen Seiten ist verlässlicher.",
+    fn_h_required:"Nicht alle Seiten haben: {fields}. Diese Felder sind deshalb nicht vorgeschrieben.", fn_h_links:"{n} von {total} Seiten verlinken auf Seiten, die es nicht gibt. Links werden deshalb nicht geprüft.", fn_h_same:"{n} Seiten teilen ihren Namen mit einer anderen. Das Cockpit unterscheidet sie am Ordner.",
+    fn_h_mdlinks:"Die meisten Links sind als `[Text](seite.md)` geschrieben. Das Cockpit liest sie, verwendet auf eigenen Seiten aber doppelte eckige Klammern.", fn_h_logseq:"Logseq zeigt nur Dateien in `pages` und `journals`. Was das Cockpit schreibt, liegt in eigenen Ordnern.",
+    fn_h_git:"Dein Vault nutzt Git. Soll jede Aktion ein Commit werden, setze `git.commit` in `cockpit.json` auf `true`.", fn_h_lint:"`{file}` gefunden. Soll es bei jeder Änderung laufen, trage es in `cockpit.json` unter `commands.lint` ein.",
     help:"So funktioniert’s", lang_to:"Auf Deutsch umstellen", copy:"Kopieren", optional:"optional",
     h_title:"So funktioniert’s", h_sub:"Claude pflegt das Wiki. Du antwortest und entscheidest.",
     f1:"Claude fragt", f1_t:"Beim Einarbeiten neuer Quellen hält Claude als offene Frage fest, was es nicht wissen kann.", f2:"Du antwortest", f2_t:"In „Heute“, in deinen eigenen Worten. Oft reichen zwei Minuten.", f3:"Claude arbeitet ein", f3_t:"Es aktualisiert die Seiten, nennt deine Antwort als Quelle und nimmt den Eintrag aus seiner Inbox.",
     h_setup:"Einrichtung", s_vault:"Vault verbunden", s_vault_y:"Gefundene Seiten: {n}.", s_vault_n:"",
-    s_config:"Einstellungen passen zum Vault", s_config_y:"Stehen in `cockpit.json`.", s_config_n:"Das Cockpit läuft mit Standardwerten. Dieser Befehl liest dein Vault und schlägt passende vor. Er fragt, bevor er schreibt.",
+    s_config:"Einstellungen passen zum Vault", s_config_y:"Stehen in `cockpit.json`.", s_config_n:"Das Cockpit läuft mit Standardwerten. Es kann passende Einstellungen vorschlagen.",
     s_first:"Eine erste Frage anlegen", s_first_y:"Erledigt.", s_first_n:"Etwas zu deinen Notizen, das nur du beantworten kannst.",
     s_claude:"Claude verbinden", s_claude_y:"", s_claude_n:"Einmal im Terminal ausführen, im Ordner deines Vaults. Ob das schon geschehen ist, kann das Cockpit nicht sehen.",
-    s_sources:"Quellen erkennen", s_sources_y:"{n} Quellen-Seiten gefunden. Das Cockpit sieht, welche Seiten zurückliegen.", s_sources_n:"Keine Seite hat den Typ `{type}`. Trage in `cockpit.json` unter `types.source` dein Wort dafür ein, dann findet das Cockpit Seiten, die zurückliegen.",
+    s_sources:"Quellen erkennen", s_sources_y:"{n} Quellen-Seiten gefunden. Das Cockpit sieht, welche Seiten zurückliegen.", s_sources_n:"Keine Seite hat den Typ `{type}`. Trage in `cockpit.json` unter `types.source` dein Wort dafür ein oder unter `paths.sources` den Ordner deiner Quellen, dann findet das Cockpit Seiten, die zurückliegen.",
     s_unread:"Ungelesenes kennzeichnen", s_unread_y:"Was du noch nicht gelesen hast, erscheint unter „Lesen“.", s_unread_n:"Trage in `cockpit.json` einen `unread_marker` ein, zum Beispiel `[nicht gelesen]`, und lass Claude damit kennzeichnen, was du nicht gelesen hast.",
     s_check:"Vault-Test einrichten", s_check_y:"Deine festen Fragen sind bereit.", s_check_n:"Eine Tabelle mit festen Fragen zeigt, ob Claude die richtigen Seiten findet. Welche Einträge nötig sind, steht unter „Vault-Test“.",
     h_daily:"Jeden Tag", h_say:"Arbeite die Cockpit-Inbox ab.",
@@ -378,6 +412,7 @@ function errBox(e){
   return `<div class="err"><strong>${esc(t("failed"))}.</strong> ${esc(e.error||"")}${probs?`<ul>${probs}</ul>`:""}${e.output?`<pre>${esc(e.output)}</pre>`:""}</div>`;
 }
 async function act(btn, path, body, then){
+  if (S.config.readonly && path !== "setup") { keepDraft(); location.hash = "#/setup"; return toast(t("ro_first")); }
   const box = btn.closest("form, .panel, section").querySelector(".errslot");
   btn.disabled = true;
   try {
@@ -410,6 +445,8 @@ function nav(route){
              ["#/triage","triage",S.items.filter(i=>isLive(i)&&i.suggestion).length], ["#/knowledge","knowledge",S.stale_total], ["#/reading","reading",S.reading.length], ["#/check","check",0], ["#/inbox","inbox",inboxCount()]];
   $("#nav").innerHTML = L.map(([h,k,n]) => `<a href="${h}" ${route===k?'class="on" aria-current="page"':""}><span>${esc(t(k))}</span>${n?`<span class="n">${n}</span>`:""}</a>`).join("");
   $("#nav").setAttribute("aria-label", t("sections"));
+  $("#ro").hidden = !S.config.readonly; $("#ro").textContent = t("ro_note");
+  $("header > .btn").hidden = S.config.readonly;
   $("#vaultname").textContent = S.config.vault_name;
   document.querySelectorAll("[data-t]").forEach(e => e.textContent = t(e.dataset.t));
   const label = (id, text) => { $(id).title = text; $(id).setAttribute("aria-label", text); };
@@ -757,7 +794,7 @@ function viewHelp(){
   // null: the cockpit cannot see this one from here
   const steps = [
     [true, "s_vault", {n:s.pages}, ""],
-    [s.configured, "s_config", {}, cmd(`vault-cockpit --vault ${q(s.path)} init`)],
+    [s.configured, "s_config", {}, `<a class="btn small" href="#/setup" style="margin-top:8px;display:inline-block">${esc(t("su_open"))}</a>`],
     [S.items.length+S.decisions.length>0, "s_first", {}, `<a class="btn small" href="#/new" style="margin-top:8px;display:inline-block">${esc(t("new"))}</a>`],
     [null, "s_claude", {}, cmd(`claude mcp add vault-cockpit -- vault-cockpit --vault ${q(s.path)} mcp`)],
     [s.sources>0, "s_sources", {n:s.sources, type:s.source_type}, ""],
@@ -777,6 +814,24 @@ function viewHelp(){
 }
 function bindHelp(){ document.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => navigator.clipboard.writeText(b.dataset.p).then(() => toast(t("copied"))))); }
 
+// ---------- settings of a vault that has none yet ----------
+function viewSetup(){
+  const head = `<div><h1>${esc(t("su_title"))}</h1><div class="sub">${esc(t("su_sub"))}</div></div>`;
+  if (!S.config.readonly) return head + `<div class="panel empty">${md(t("s_config_y"))}</div>`;
+  const D = need("setup", "/api/setup"), w = waiting(D); if (w) return head + w;
+  return head + `
+  <div class="panel scroll"><table class="table found"><tbody>${D.found.map(f=>`<tr><td>${esc(t("fl_"+f.label))}</td><td>${md(t("fn_"+f.key,f.args))}</td></tr>`).join("")}</tbody></table></div>
+  ${D.hints.length?`<div class="hint"><div class="label">${esc(t("su_hints"))}</div><ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">${D.hints.map(h=>`<li>${md(t("fn_"+h.key,h.args))}</li>`).join("")}</ul></div>`:""}
+  <section class="panel pad" style="display:flex;flex-direction:column;gap:14px">
+    <div>${md(t("su_what"))}</div>
+    <details class="writes"><summary>${esc(t("su_files"))}</summary><div class="files">${D.writes.map(x=>`<div>${esc(x)}</div>`).join("")}</div></details>
+    <details class="writes"><summary>${esc(t("su_config"))}</summary><pre class="files" style="margin:0;white-space:pre-wrap">${esc(D.config)}</pre></details>
+    <div class="errslot"></div>
+    <div class="row"><button type="button" class="btn primary" id="sugo">${esc(t("su_go"))}</button><a class="btn" href="#/knowledge">${esc(t("su_look"))}</a></div>
+  </section>`;
+}
+function bindSetup(){ $("#sugo")?.addEventListener("click", e => act(e.target, "setup", {}, () => { location.hash = "#/help"; })); }
+
 // ---------- knowledge ----------
 // Larger answers are loaded when a view needs them and dropped after every change.
 function need(key, url){
@@ -791,9 +846,9 @@ const waiting = d => d === null ? `<div class="empty">${esc(t("loading"))}</div>
 const pageHref = s => "#/page/" + encodeURIComponent(s);
 function pageBody(p){
   const src = p.new_sources || [], btn = (a, main) => `<button type="button" class="btn ${main?"primary":""}" data-care="${a}">${esc(t("c_"+a))}</button>`;
-  const checked = p.verified > p.updated ? p.verified : p.updated;
+  const checked = p.verified > p.updated ? p.verified : p.updated, by = checked===p.updated && {git:"by_git",file:"by_file"}[p.dated];
   return `
-  <div><div class="sub" style="margin-bottom:6px">${[p.area, t("checked_on",{d:fmtDate(checked)}), plural("linked",p.inbound)].map(esc).join(" · ")}</div><h1>${esc(p.title)}</h1></div>
+  <div><div class="sub" style="margin-bottom:6px">${[p.area, t(by||"checked_on",{d:fmtDate(checked)}), plural("linked",p.inbound)].map(esc).join(" · ")}</div><h1>${esc(p.title)}</h1></div>
   ${p.summary?`<div class="text">${md(p.summary)}</div>`:""}
   <section class="panel pad" style="display:flex;flex-direction:column;gap:16px">
     ${p.requested?`<div>${esc(t("c_requested",{d:fmtDate(p.requested)}))}</div><div class="row">${btn("clear")}</div>`:p.rest_until>S.today?`<div>${esc(t("c_resting",{d:fmtDate(p.rest_until)}))}</div><div class="row">${btn("request",1)}${btn("clear")}</div>`:`
@@ -971,7 +1026,7 @@ function render(){
     triage: ["triage", viewTriage, bindTriage], inbox: ["inbox", viewInbox, bindInbox],
     knowledge: ["knowledge", viewKnowledge, bindKnowledge], page: ["knowledge", () => viewPage(arg), () => bindPage(arg)],
     changes: ["knowledge", viewChanges, bindChanges], diff: ["knowledge", () => viewDiff(arg), () => {}],
-    reading: ["reading", viewReading, () => {}], read: ["reading", () => viewRead(arg), () => bindRead(arg)], check: ["check", viewCheck, bindCheck], help: ["help", viewHelp, bindHelp], new: ["", viewNew, bindNew],
+    reading: ["reading", viewReading, () => {}], read: ["reading", () => viewRead(arg), () => bindRead(arg)], check: ["check", viewCheck, bindCheck], help: ["help", viewHelp, bindHelp], setup: ["setup", viewSetup, bindSetup], new: ["", viewNew, bindNew],
   };
   const [key, view, bind] = routes[r] || routes[""];
   const top = $("#queue")?.scrollTop || 0, y = window.scrollY;
@@ -1006,7 +1061,7 @@ async function refresh(force){
 }
 window.addEventListener("focus", () => refresh(false));
 setInterval(() => { if (document.visibilityState === "visible") refresh(false); }, 30000);
-load().then(render).catch(e => { $("#app").innerHTML = `<div class="err">${esc(e)}</div>`; });
+load().then(() => { if (S.config.readonly && isToday()) history.replaceState(null, "", "#/setup"); render(); }).catch(e => { $("#app").innerHTML = `<div class="err">${esc(e)}</div>`; });
 </script>
 </body>
 </html>

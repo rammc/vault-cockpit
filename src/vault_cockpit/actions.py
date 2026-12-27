@@ -125,7 +125,7 @@ def create_item(cfg, title, text="", domain="", pages=(), owner="", decision="",
     if decision:
         store.decision_path(cfg, decision)  # a hint on a decision that does not exist would never be seen
     if not domain and pages:
-        page = store.wiki_stems(cfg).get(pages[0])
+        page = store.wiki_pages(cfg).get(pages[0])
         domain = store.page_domain(cfg, page) if page else ""
     with Transaction(cfg, f"cockpit: new open item “{title[:50]}”") as tx:
         item_id = store.next_id(cfg)
@@ -308,9 +308,14 @@ def triage(cfg, verdicts):
 
 def _mark_page(tx, cfg, slug, message=None, **fields):
     """Set care fields on a knowledge page. A new mark always replaces an open request or a rest."""
-    p = store.wiki_stems(cfg).get(slug)
+    p = store.wiki_pages(cfg).get(slug)
     if p is None or cfg.path("items") in p.parents:
         raise KeyError(slug)
+    if cfg["date_fallback"]:  # the mark changes the file, so its age has to be written down first
+        from .knowledge import scan
+        page = next(x for x in scan(cfg).values() if x["file"] == p)
+        if page["dated"] in ("git", "file"):
+            fields = {"updated": page["updated"], **fields}
     text = fm.drop_fields(p.read_text(encoding="utf-8"), cfg.pfield("requested"), cfg.pfield("rest_until"))
     if fields:
         text = fm.set_fields(text, **{cfg.pfield(k): v for k, v in fields.items()})
@@ -353,7 +358,7 @@ def read_source(cfg, slug, thought=""):
         if thought.strip():
             data = {"title": t["thought_title"].format(title=src["title"]), "date": today(), t["raw_from"]: _speaker(cfg),
                     "channel": cfg["channel"], t["thought_on"]: src["path"]}
-            name = re.sub(r"^\d{4}-\d{2}-\d{2}-", "", slug)
+            name = re.sub(r"^\d{4}-\d{2}-\d{2}-", "", slug.rsplit("/", 1)[-1])
             tx.create(cfg.path("raw_thoughts") / f"{today()}-{name}.md", fm.render(data, "\n" + thought.strip() + "\n", set()))
         log(tx, cfg, src["path"], t["thought_log"].format(source=slug) if thought.strip() else t["read_log"])
         return _result(tx)

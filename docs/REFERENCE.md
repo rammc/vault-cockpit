@@ -27,6 +27,9 @@ and the marker for unread signals, in English and German. It writes only `cockpi
 after a yes, and never replaces an existing file. With an existing file it lists settings that
 fit your vault and are not in it, for example after an update.
 
+`serve` does the same in the browser. As long as a vault has no `cockpit.json`, every command only
+reads it.
+
 It relaxes checks your pages would fail today and says so. Git commits, lint and index commands
 stay off, because they are your choice.
 
@@ -49,17 +52,38 @@ The most important ones:
 | `obsidian_vault` | Open wiki links in Obsidian |
 | `check_links`, `required_fields` | How strict the built-in page check is |
 | `types.source` | The type of your source pages, one word or a list |
+| `paths.sources` | Folders whose pages are sources whatever their type, for example `["Clippings"]`. `*` stands for any folder |
+| `ignore` | Folders that hold no pages, for example `["Templates"]` |
+| `date_fallback` | Where a page without a date gets one: `["git", "file"]`, `["file"]`, or nothing (default) |
 | `page_fields` | The vault's field names for `updated`, `source_date`, `verified`, `requested`, `rest_until` |
 | `knowledge` | Pages per day, rest period, status words for active and finished pages, types that count more |
 | `unread_marker` | Text that marks signals you have not read, for example `[unread]` |
 | `paths.raw_thoughts` | Where your own thoughts are stored |
 | `paths.questions`, `paths.question_runs`, `commands.ask` | The vault check, see below |
 
+## How pages are read
+
+| Tool | What is read |
+|---|---|
+| Obsidian and similar | YAML frontmatter, aliases, `[[page]]`, `[[folder/page#heading\|text]]` |
+| Plain Markdown | `[text](../page.md)`, relative to the page or to the vault |
+| Logseq folders | `key:: value` lines at the top of a page, also when the cockpit changes them; `a/b` in `a___b.md` |
+| Notion exports | The title and the `Name: value` lines below it. The cockpit adds its own fields as frontmatter |
+
+A page is known by its file name. If two folders hold the same name, each page is known by its path
+below the wiki folder, for example `north/plan`. A plain `[[plan]]` then means the page in the same
+folder, else the one closest to the top.
+
+Dates may be written as `2026-01-31`, `31.01.2026`, `January 31, 2026` or `31. Januar 2026`.
+`01/02/2026` is ambiguous and is not read. With `date_fallback`, git gives the day of the last commit,
+and the file the day it was last changed. A copied vault looks new then. Before the cockpit marks such
+a page, it writes the date into `updated`, so the mark does not make the page look fresh.
+
 ## Pages behind their sources
 
 A page is listed when a source page refers to it, is younger than its last check, and is not
 linked or cited on the page. The last check is the later of `updated` and `last_verified`. The
-age of a source is its `source_date`, or the date at the start of its file name.
+age of a source is its `source_date`, or the date at the start of its file name, or `date_fallback`.
 
 Pages rank higher with more new sources and more links from other pages, and active projects
 count more. A source that touches many pages, such as a weekly scan, counts less for each of
