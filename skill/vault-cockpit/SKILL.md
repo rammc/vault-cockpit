@@ -10,6 +10,10 @@ register. The human answers and decides in the cockpit (`vault-cockpit serve`);
 you work the answers into the wiki. Format: `spec/FORMAT.md` in the
 vault-cockpit repo. The vault's own schema (e.g. `CLAUDE.md`) takes precedence.
 
+If the tools of the `vault-cockpit` MCP server are available, use them instead
+of the commands below: `get_inbox`, `mark_integrated` (`done`), `add_open_item`
+(`add`), `suggest_triage` (`suggest`), `list_open_items` (`list`). The rules are the same.
+
 Run every command from the vault root, or pass `--vault <path>`. If `vault-cockpit` is not on the PATH, use the call the vault's schema names
 (for example a wrapper script) or `python3 -m vault_cockpit`.
 
@@ -37,7 +41,8 @@ instead of choosing silently.
 
 ## 2. Record new open questions
 
-Instead of editing the overview page (it is generated), add items:
+Look at `vault-cockpit list` first, so that nothing is asked twice. Instead of
+editing the overview page (it is generated), add items:
 
 ```bash
 vault-cockpit add "Which product category goes first?" --page shop-relaunch --origin "Ingest quote 2026-07-10"

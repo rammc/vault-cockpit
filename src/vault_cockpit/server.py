@@ -9,8 +9,8 @@ from . import actions, store
 from .txn import CheckFailed
 
 
-def _index_html():
-    return resources.files("vault_cockpit").joinpath("web/index.html").read_text(encoding="utf-8")
+def _web(name):
+    return resources.files("vault_cockpit").joinpath("web/" + name).read_text(encoding="utf-8")
 
 
 def state(cfg):
@@ -61,7 +61,9 @@ def make_handler(cfg, token, port):
                 return self._send(403, {"error": "bad host"})
             path = self.path.split("?")[0]
             if path == "/":
-                return self._send(200, _index_html().replace("__COCKPIT_TOKEN__", token), "text/html")
+                return self._send(200, _web("index.html").replace("__COCKPIT_TOKEN__", token), "text/html")
+            if path == "/icon.svg":
+                return self._send(200, _web("icon.svg"), "image/svg+xml")
             if path == "/api/state":
                 return self._send(200, state(cfg))
             return self._send(404, {"error": "not found"})

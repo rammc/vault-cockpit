@@ -4,46 +4,75 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vault Cockpit</title>
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
 <style>
 :root{
-  --bg:#F4F4F1;--panel:#FFFFFF;--ink:#1C1F23;--ink2:#3D4249;--muted:#5B6068;--line:#D9DBDE;--line2:#EDEEEF;--field:#C9CCD1;
-  --accent:#2448B8;--accent-ink:#16307F;--accent-soft:#F2F5FD;--chip:#E3EAFB;
-  --amber:#E8A33D;--amber-soft:#FFF4E0;--amber-line:#E8C78A;--amber-ink:#7A3E00;
-  --green:#2E7D4F;--green-soft:#E3F3E9;--violet:#5B2A86;--violet-soft:#F1E7FA;--red:#A4262C;--red-soft:#FBE9EA;
-  --head:#1C1F23;--head-ink:#F4F4F1;
-  --sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --bg:#F5F6F8;--panel:#FFFFFF;--ink:#171A21;--ink2:#3C424E;--muted:#626A78;--line:#DFE2E8;--line2:#ECEEF2;--field:#C6CBD5;
+  --accent:#3451D1;--accent-ink:#2740AD;--on-accent:#FFFFFF;--accent-soft:#EBEFFD;--chip:#E6EBFC;
+  --amber-soft:#FFF3DC;--amber-line:#E9CB8F;--amber-ink:#7A4300;
+  --green:#1F7046;--green-soft:#E0F3E8;--violet:#6A2FA3;--violet-soft:#F2E9FB;--red:#B0282F;--red-soft:#FCEBEC;--shadow:0 8px 30px #171a2126;color-scheme:light;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
-@media (prefers-color-scheme: dark){:root{
-  --bg:#15171A;--panel:#1E2125;--ink:#ECEDEE;--ink2:#C5C8CC;--muted:#9AA0A6;--line:#30343A;--line2:#272B30;--field:#41464D;
-  --accent:#7D9BF0;--accent-ink:#A9BEF6;--accent-soft:#1F2840;--chip:#24304F;
-  --amber-soft:#33281A;--amber-line:#6B5226;--amber-ink:#F2C27A;
-  --green:#6CC392;--green-soft:#1C2E23;--violet:#C7A2EA;--violet-soft:#2C2238;--red:#F08A8F;--red-soft:#3A2224;
-  --head:#0E0F11;--head-ink:#ECEDEE;
+:root[data-theme=dark]{
+  --bg:#111318;--panel:#191C23;--ink:#ECEEF2;--ink2:#C3C8D2;--muted:#969EAD;--line:#2B303A;--line2:#232730;--field:#444B59;
+  --accent:#8FA6FF;--accent-ink:#B1C1FF;--on-accent:#111318;--accent-soft:#20284A;--chip:#262F55;
+  --amber-soft:#30260F;--amber-line:#66511F;--amber-ink:#F3C878;
+  --green:#74CE9C;--green-soft:#17301F;--violet:#CBA6F3;--violet-soft:#2D2140;--red:#F4939A;--red-soft:#3B2024;--shadow:0 8px 30px #0008;color-scheme:dark;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]){
+  --bg:#111318;--panel:#191C23;--ink:#ECEEF2;--ink2:#C3C8D2;--muted:#969EAD;--line:#2B303A;--line2:#232730;--field:#444B59;
+  --accent:#8FA6FF;--accent-ink:#B1C1FF;--on-accent:#111318;--accent-soft:#20284A;--chip:#262F55;
+  --amber-soft:#30260F;--amber-line:#66511F;--amber-ink:#F3C878;
+  --green:#74CE9C;--green-soft:#17301F;--violet:#CBA6F3;--violet-soft:#2D2140;--red:#F4939A;--red-soft:#3B2024;--shadow:0 8px 30px #0008;color-scheme:dark;
 }}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 a{color:var(--accent)}a:hover{color:var(--accent-ink)}
 button,input,select,textarea{font:inherit;color:inherit}
-header{background:var(--head);color:var(--head-ink);padding:12px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:20px;position:sticky;top:0;z-index:5}
-header .brand{font-weight:600;font-size:17px}
-header .vault{font-family:var(--mono);font-size:12px;opacity:.7}
-nav{display:flex;flex-wrap:wrap;gap:4px}
-nav a{color:var(--head-ink);text-decoration:none;padding:7px 12px;border-radius:6px;font-size:14px}
-nav a.on{background:var(--bg);color:var(--ink);font-weight:500}
-nav .n{font-family:var(--mono);font-size:12px;margin-left:6px;opacity:.75}
-header .right{margin-left:auto;display:flex;gap:8px;align-items:center}
-main{max-width:1376px;margin:0 auto;padding:24px 24px 48px;display:flex;flex-direction:column;gap:18px}
+header{background:var(--panel);border-right:1px solid var(--line);padding:20px 12px;display:flex;flex-direction:column;gap:20px;position:sticky;top:0;height:100vh;overflow-y:auto}
+header .id{padding:0 10px}
+header .brand{font-weight:650;font-size:16px}
+header .vault{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+nav{display:flex;flex-direction:column;gap:2px}
+nav a{color:var(--ink2);text-decoration:none;padding:7px 10px;border-radius:7px;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+nav a:hover{background:var(--line2);color:var(--ink)}
+nav a.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+nav .n{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:400}
+nav a.on .n{color:inherit}
+header .foot{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding:0 10px}
+header .foot select{width:100%;font-size:13px;padding:5px 8px}
+main{min-width:0;padding:28px 32px 56px;display:flex;flex-direction:column;gap:18px}
+main>*{width:100%;max-width:1180px}
+main.today{padding:0;display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);align-items:start;gap:0}
+.queue{position:sticky;top:0;height:100vh;overflow-y:auto;border-right:1px solid var(--line);padding:24px 14px;display:flex;flex-direction:column;gap:18px}
+.queue h1,.queue .sub,.queue h2{padding:0 10px}
+.queue h2{font-size:13px;font-weight:600;color:var(--muted);display:flex;justify-content:space-between;margin-bottom:4px}
+.queue ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1px}
+.q{display:block;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:8px 10px;cursor:pointer;line-height:1.4}
+.q:hover{background:var(--line2)}
+.q.on{background:var(--accent-soft)}
+.q .m{display:block;font-size:13px;color:var(--muted)}
+.queue .more{font-size:13px;padding:6px 10px;display:inline-block}
+.keys{margin-top:auto;font-size:12px;color:var(--muted);padding:0 10px}
+kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--field);border-radius:4px;padding:0 4px}
+.detail{padding:28px 36px 56px;display:flex;flex-direction:column;gap:18px;max-width:860px;min-width:0}
+.detail .split{gap:18px}.detail .split>section{flex-basis:100%}
+.entry{display:flex;flex-direction:column;gap:18px;max-width:800px;min-width:0}
+.calm{padding:15vh 24px;text-align:center;color:var(--muted)}.calm h2{color:var(--ink);margin-bottom:6px}
+details>summary{cursor:pointer;font-size:14px;color:var(--ink2)}
+details[open]>summary{margin-bottom:10px}
 h1{margin:0;font-size:24px;font-weight:600;line-height:1.3}
 h2{margin:0;font-size:18px;font-weight:600}
 .sub{color:var(--muted);font-size:14px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px}
 .pad{padding:18px 20px}
-.label{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.label{font-size:13px;font-weight:600;color:var(--muted)}
 .mono{font-family:var(--mono)}
 .btn{background:var(--panel);border:1px solid var(--field);padding:8px 14px;border-radius:7px;font-size:14px;cursor:pointer;text-decoration:none;color:var(--ink);display:inline-block}
 .btn:hover{border-color:var(--muted)}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:500}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
 .btn.primary:hover{background:var(--accent-ink)}
 .btn.small{padding:5px 10px;font-size:13px}
 .btn:disabled{opacity:.5;cursor:default}
@@ -56,14 +85,8 @@ textarea{width:100%;resize:vertical;line-height:1.5;font-size:15px}
 input[type=text].wide{width:100%}
 .field{display:flex;flex-direction:column;gap:6px}
 .field>label{font-size:14px;font-weight:500}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
-.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;text-decoration:none;color:var(--ink);display:block}
-.tile.on{border:2px solid var(--accent);padding:13px 15px}
-.tile .v{font-family:var(--mono);font-size:24px;font-weight:500}
-.tile .k{font-size:14px;color:var(--ink2)}
-.tile.warn{background:var(--amber-soft);border-color:var(--amber-line)}
 .table{width:100%;border-collapse:collapse}
-.table th{text-align:left;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line)}
+.table th{text-align:left;font-size:12px;font-weight:600;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line)}
 .table td{padding:11px 12px;border-bottom:1px solid var(--line2);vertical-align:top;font-size:14px}
 .table tr:last-child td{border-bottom:0}
 .table tr.click{cursor:pointer}
@@ -80,11 +103,13 @@ input[type=text].wide{width:100%}
 .chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .hint{background:var(--amber-soft);border:1px solid var(--amber-line);border-radius:10px;padding:14px 18px;display:flex;flex-direction:column;gap:8px}
 .hint .label{color:var(--amber-ink)}
-.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
-.choice{border:1px solid var(--field);border-radius:8px;padding:11px 12px;display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4;cursor:pointer}
-.choice.on{border:2px solid var(--accent);background:var(--accent-soft);padding:10px 11px}
-.choice input{margin-top:3px}
-.writes{background:var(--bg);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px}
+.choice{border:1px solid var(--field);border-radius:8px;padding:9px 11px;display:flex;gap:9px;align-items:flex-start;font-size:14px;line-height:1.4;cursor:pointer}
+.choice.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.choice input{margin-top:3px;accent-color:var(--accent)}
+.choice small{display:block;font-size:13px;color:var(--muted)}
+.writes{font-size:13px;color:var(--muted)}
+.writes>summary{font-size:13px;color:var(--muted)}
 .writes .files{font-family:var(--mono);font-size:13px;line-height:1.7;word-break:break-all}
 .add{color:var(--green)}.chg{color:var(--accent)}.gen{color:var(--muted)}
 .text{white-space:pre-wrap;line-height:1.55}
@@ -93,25 +118,32 @@ input[type=text].wide{width:100%}
 .history .d{font-family:var(--mono);color:var(--muted);width:92px;flex:none}
 .err{background:var(--red-soft);border:1px solid var(--red);color:var(--ink);border-radius:8px;padding:12px 14px;font-size:14px}
 .err pre{white-space:pre-wrap;font-size:12px;max-height:200px;overflow:auto;margin:8px 0 0}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;z-index:20;max-width:90vw}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;z-index:20;max-width:90vw;box-shadow:var(--shadow)}
 .empty{padding:28px;text-align:center;color:var(--muted)}
-.sec h3{margin:0 0 6px;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.sec h3{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
 .sec+.sec{margin-top:14px}
 .muted{color:var(--muted)}
 .nowrap{white-space:nowrap}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-@media (max-width:640px){header{padding:10px 16px}main{padding:16px}.hide-s{display:none}}
+@media (max-width:900px){
+  body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+  header{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;border-right:0;border-bottom:1px solid var(--line);padding:12px;gap:10px}
+  nav{flex-direction:row;flex-wrap:wrap}header .foot{margin:0;flex-direction:row}header .foot select{width:auto}
+  main{padding:20px 16px}main.today{grid-template-columns:minmax(0,1fr)}
+  .queue{position:static;height:auto;max-height:45vh;border-right:0;border-bottom:1px solid var(--line)}
+  .detail{padding:20px 16px}.keys,.hide-s{display:none}
+}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand" data-t="brand"></div>
-  <span class="vault" id="vaultname"></span>
-  <nav id="nav" aria-label="Sections"></nav>
-  <div class="right">
-    <a class="btn small" href="#/new" data-t="new"></a>
+  <div class="id"><div class="brand" data-t="brand"></div><div class="vault" id="vaultname"></div></div>
+  <a class="btn primary" href="#/new" data-t="new" style="text-align:center"></a>
+  <nav id="nav"></nav>
+  <div class="foot">
     <button class="btn small" id="reload" type="button" data-t="reload"></button>
-    <button class="btn small" id="lang" type="button"></button>
+    <select id="theme"><option value="" data-t="th_auto"></option><option value="light" data-t="th_light"></option><option value="dark" data-t="th_dark"></option></select>
+    <select id="lang"><option value="en">English</option><option value="de">Deutsch</option></select>
   </div>
 </header>
 <main id="app"><div class="empty">…</div></main>
@@ -120,30 +152,36 @@ input[type=text].wide{width:100%}
 let TOKEN = "__COCKPIT_TOKEN__";
 const I18N = {
   en: {
-    brand:"Vault Cockpit", new:"New", open:"Open", decisions:"Decisions", inbox:"Inbox for Claude", triage:"Triage",
+    brand:"Vault Cockpit", new:"New entry", open:"Questions", decisions:"Decisions", inbox:"Inbox for Claude", triage:"Suggestions",
+    today:"Today", today_n:"{n} entries need you", today_1:"1 entry needs you", q_due:"Due", q_dec:"Decisions to review", q_sugg:"Suggested by Claude", q_open:"Open, oldest first",
+    more:"All {n} open questions", all_done:"Nothing needs you today", next_due:"The next follow-up is on {d}.", keys:"next and previous, ", keys2:"save",
+    to_confirm:"waiting for confirmation", hints_n:"{n} review hints", hints_1:"1 review hint", days_ago:"open for {n} days", since_today:"new today",
+    accept_done:"Close as done", accept_stale:"Close as stale", accept_duplicate:"Close as duplicate", keep_open:"Keep open",
+    in1w:"In 1 week", in1m:"In 1 month", in3m:"In 3 months", more_info:"History, evidence and owner",
+    th_auto:"Theme: system", th_light:"Theme: light", th_dark:"Theme: dark", theme:"Theme", lang:"Language", sections:"Sections", files:"files",
     search:"Search", all:"All", status:"Status", domain:"Domain", owner:"Owner", age:"Age",
     any_age:"any age", older30:"older than 30 days", older90:"older than 90 days",
     st_open:"open", st_waiting:"waiting", st_answered:"answered", st_discarded:"discarded", st_duplicate:"duplicate",
-    k_open:"open", k_due:"due today", k_sugg:"suggestions by Claude", k_hints:"decisions to review", k_inbox:"queued for Claude",
+    k_inbox:"queued for Claude",
     id:"ID", item:"Item", pages:"Pages", since:"Since", days:"d",
     answer:"Answer", later:"Later", discard:"Discard", dup:"Duplicate", reopen:"Reopen",
     back_list:"← Back to the list", back_reg:"← Back to the register",
-    context:"Context", origin:"From", history:"History", regarding:"Pages",
+    origin:"From", history:"History", regarding:"Pages",
     your_words:"Your words", stored_verbatim:"Stored verbatim as evidence.",
     then:"What happens next",
     then_integrate:"Claude works it in.", then_integrate_d:"Goes to the inbox; Claude updates the affected pages next session.",
     then_wait:"Still open, follow up later.", then_wait_d:"Your answer becomes the current state; the item leaves the list until the date and Claude notes the state on the pages.",
-    k_waiting:"waiting", state:"State",
+    state:"State",
     then_close:"Just close.", then_close_d:"Nothing to work in.",
     then_decision:"Record as a decision.", then_decision_d:"Creates a register entry from your words.",
     d_title:"Decision title", d_subject:"Subject key", d_subject_h:"one valid decision per subject",
     writes:"Will be written", lint_note:"Checks run before saving. If they fail, nothing is written.",
-    save:"Save", cancel:"Cancel", saved:"Saved", failed:"Nothing was written",
+    save:"Save", saved:"Saved", failed:"Nothing was written",
     until:"Waiting until", reason:"Reason (optional, stored as evidence)", other:"Duplicate of",
     set_owner:"Set owner",
     reg_title:"Decision register", reg_sub:"Sealed entries. Only a human changes their status.",
     hints_banner:"{n} review hints: a “review when” trigger may have fired.",
-    dec:"Decision", subject:"Subject", decided:"Decided", review_when:"Review when", hints:"Hints",
+    dec:"Decision", decided:"Decided", review_when:"Review when", hints:"Hints",
     ds_proposed:"proposed", ds_valid:"valid", ds_superseded:"superseded", ds_withdrawn:"withdrawn",
     unconfirmed:"triggers not confirmed", superseded_by:"superseded by",
     what_holds:"What holds?",
@@ -152,7 +190,7 @@ const I18N = {
     a_supersede:"Supersede", a_supersede_d:"new version, old stays linked",
     a_withdraw:"Withdraw", a_withdraw_d:"no successor",
     new_title:"Title of the new version", confirm_triggers:"Also confirm the “review when” triggers",
-    review_hint:"Review hint", wording:"Decision (wording)",
+    review_hint:"Review hint", 
     tri_title:"Suggestions by Claude", tri_sub:"Claude proposes, you decide. Closed items are kept, never deleted.",
     sg_done:"probably done", sg_stale:"stale", sg_duplicate:"duplicate",
     claude_reason:"Claude’s reason", your_verdict:"Your verdict",
@@ -168,30 +206,36 @@ const I18N = {
     new_raw:"+ new", change:"~ changes", gen:"⟳ generates", reload:"Refresh", refreshed:"Up to date",
   },
   de: {
-    brand:"Vault Cockpit", new:"Neu", open:"Offen", decisions:"Entscheidungen", inbox:"Inbox für Claude", triage:"Triage",
+    brand:"Vault Cockpit", new:"Neuer Eintrag", open:"Fragen", decisions:"Entscheidungen", inbox:"Inbox für Claude", triage:"Vorschläge",
+    today:"Heute", today_n:"{n} Einträge brauchen dich", today_1:"1 Eintrag braucht dich", q_due:"Fällig", q_dec:"Entscheidungen prüfen", q_sugg:"Von Claude vorgeschlagen", q_open:"Offen, älteste zuerst",
+    more:"Alle {n} offenen Fragen", all_done:"Heute wartet nichts auf dich", next_due:"Die nächste Wiedervorlage ist am {d}.", keys:"weiter und zurück, ", keys2:"speichern",
+    to_confirm:"wartet auf Bestätigung", hints_n:"{n} Prüfhinweise", hints_1:"1 Prüfhinweis", days_ago:"seit {n} Tagen offen", since_today:"heute neu",
+    accept_done:"Als erledigt schließen", accept_stale:"Als veraltet schließen", accept_duplicate:"Als doppelt schließen", keep_open:"Offen lassen",
+    in1w:"In 1 Woche", in1m:"In 1 Monat", in3m:"In 3 Monaten", more_info:"Verlauf, Belege und Owner",
+    th_auto:"Darstellung: System", th_light:"Darstellung: hell", th_dark:"Darstellung: dunkel", theme:"Darstellung", lang:"Sprache", sections:"Bereiche", files:"Dateien",
     search:"Suchen", all:"Alle", status:"Status", domain:"Domäne", owner:"Owner", age:"Alter",
     any_age:"jedes Alter", older30:"älter als 30 Tage", older90:"älter als 90 Tage",
     st_open:"offen", st_waiting:"wartet", st_answered:"beantwortet", st_discarded:"verworfen", st_duplicate:"doppelt",
-    k_open:"offen", k_due:"heute fällig", k_sugg:"Vorschläge von Claude", k_hints:"Entscheidungen prüfen", k_inbox:"zum Einarbeiten",
+    k_inbox:"zum Einarbeiten",
     id:"ID", item:"Punkt", pages:"Betrifft", since:"Seit", days:"T",
     answer:"Antworten", later:"Später", discard:"Verwerfen", dup:"Doppelt", reopen:"Wieder öffnen",
     back_list:"← Zurück zur Liste", back_reg:"← Zurück zum Register",
-    context:"Kontext", origin:"Entstanden aus", history:"Verlauf", regarding:"Betroffene Seiten",
-    your_words:"Ihr Wortlaut", stored_verbatim:"Wird unverändert als Beleg gespeichert.",
+    origin:"Entstanden aus", history:"Verlauf", regarding:"Betroffene Seiten",
+    your_words:"Dein Wortlaut", stored_verbatim:"Wird unverändert als Beleg gespeichert.",
     then:"Was danach passiert",
     then_integrate:"Claude arbeitet ein.", then_integrate_d:"Der Punkt geht in die Inbox, Claude aktualisiert die betroffenen Seiten in der nächsten Sitzung.",
-    then_wait:"Bleibt offen, Wiedervorlage.", then_wait_d:"Ihre Antwort wird der aktuelle Stand; der Punkt verschwindet bis zum Datum aus der Liste, Claude trägt den Stand auf den Seiten nach.",
-    k_waiting:"wartet", state:"Stand",
+    then_wait:"Bleibt offen, Wiedervorlage.", then_wait_d:"Deine Antwort wird der aktuelle Stand; der Punkt verschwindet bis zum Datum aus der Liste, Claude trägt den Stand auf den Seiten nach.",
+    state:"Stand",
     then_close:"Nur schließen.", then_close_d:"Nichts einzuarbeiten.",
-    then_decision:"Als Entscheidung eintragen.", then_decision_d:"Legt aus Ihrem Wortlaut einen Registereintrag an.",
+    then_decision:"Als Entscheidung eintragen.", then_decision_d:"Legt aus deinem Wortlaut einen Registereintrag an.",
     d_title:"Titel der Entscheidung", d_subject:"Gegenstand", d_subject_h:"pro Gegenstand gilt höchstens eine Entscheidung",
     writes:"Wird geschrieben", lint_note:"Vor dem Speichern laufen die Prüfungen. Schlagen sie fehl, wird nichts geschrieben.",
-    save:"Speichern", cancel:"Abbrechen", saved:"Gespeichert", failed:"Nichts geschrieben",
+    save:"Speichern", saved:"Gespeichert", failed:"Nichts geschrieben",
     until:"Wartet bis", reason:"Begründung (optional, wird als Beleg gespeichert)", other:"Doppelt zu",
     set_owner:"Owner setzen",
     reg_title:"Entscheidungsregister", reg_sub:"Versiegelte Einträge. Den Status ändert nur ein Mensch.",
     hints_banner:"{n} Prüfhinweise: eine „Neu prüfen, wenn“-Bedingung könnte ausgelöst sein.",
-    dec:"Entscheidung", subject:"Gegenstand", decided:"Entschieden", review_when:"Neu prüfen, wenn", hints:"Hinweise",
+    dec:"Entscheidung", decided:"Entschieden", review_when:"Neu prüfen, wenn", hints:"Hinweise",
     ds_proposed:"vorgeschlagen", ds_valid:"gilt", ds_superseded:"ersetzt", ds_withdrawn:"zurückgenommen",
     unconfirmed:"Auslöser unbestätigt", superseded_by:"ersetzt durch",
     what_holds:"Was gilt?",
@@ -200,10 +244,10 @@ const I18N = {
     a_supersede:"Ersetzen", a_supersede_d:"neue Fassung, alte bleibt verlinkt",
     a_withdraw:"Zurücknehmen", a_withdraw_d:"ohne Nachfolger",
     new_title:"Titel der neuen Fassung", confirm_triggers:"„Neu prüfen, wenn“-Auslöser mit bestätigen",
-    review_hint:"Prüfhinweis", wording:"Entscheidung (Wortlaut)",
-    tri_title:"Vorschläge von Claude prüfen", tri_sub:"Claude schlägt vor, Sie entscheiden. Geschlossene Punkte bleiben erhalten, nichts wird gelöscht.",
+    review_hint:"Prüfhinweis", 
+    tri_title:"Vorschläge von Claude prüfen", tri_sub:"Claude schlägt vor, du entscheidest. Geschlossene Punkte bleiben erhalten, nichts wird gelöscht.",
     sg_done:"vermutlich erledigt", sg_stale:"veraltet", sg_duplicate:"doppelt",
-    claude_reason:"Begründung von Claude", your_verdict:"Ihr Urteil",
+    claude_reason:"Begründung von Claude", your_verdict:"Dein Urteil",
     v_keep:"offen lassen", v_done:"als erledigt schließen", v_stale:"als veraltet schließen", v_duplicate:"doppelt",
     apply:"{n} übernehmen", select_all:"Alle auswählen",
     inbox_title:"Inbox für Claude", inbox_sub:"Antworten und Entscheidungsentwürfe, die noch ins Wiki eingearbeitet werden.",
@@ -217,7 +261,7 @@ const I18N = {
   }
 };
 let S = null, LANG = "en";
-const UI = {filter:{q:"",status:"open",domain:"",owner:"",age:""}, decFilter:"", tri:{}};
+const UI = {cur:null, idx:0, draft:{}, filter:{q:"",status:"open",domain:"",owner:"",age:""}, decFilter:"", tri:{}};
 const $ = s => document.querySelector(s);
 const t = (k, v) => { let s = (I18N[LANG][k] ?? I18N.en[k] ?? k); if (v) for (const [a,b] of Object.entries(v)) s = s.replace("{"+a+"}", b); return s; };
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -268,57 +312,110 @@ async function act(btn, path, body, then){
   try {
     const r = await post(path, body);
     await load();
-    toast(t("saved") + (r.files ? ` · ${r.files.length} ${LANG==="de"?"Dateien":"files"}` : ""));
-    if (then) then(r); else render();
+    toast(t("saved") + (r.files ? ` · ${r.files.length} ${t("files")}` : ""));
+    keepDraft();
+    if (then) then(r);
+    render();
   } catch(e) {
-    if (box) box.innerHTML = errBox(e); else alert(e.error);
+    if (box) box.innerHTML = errBox(e); else toast(t("failed") + ": " + (e.error || ""));
     btn.disabled = false;
   }
 }
 
+const isLive = i => i.status==="open" || i.status==="waiting";
+const isOpen = i => i.status==="open" || i.due_now;
+const isToday = () => !location.hash.replace(/^#\/?/, "");
+const inboxCount = () => S.items.filter(i=>i.integrate).length + S.decisions.filter(d=>d.integrate).length;
+const plural = (k, n) => t(n===1 ? k+"_1" : k+"_n", {n});
+
 function nav(route){
-  const items = S.items, open = items.filter(i=>i.status==="open"||i.status==="waiting");
-  const hints = S.decisions.filter(d=>d.hints.length).length;
-  const inbox = items.filter(i=>i.integrate).length + S.decisions.filter(d=>d.integrate).length;
-  const sugg = open.filter(i=>i.suggestion).length;
-  const L = [["#/", "open", open.length], ["#/decisions","decisions", hints||""], ["#/inbox","inbox", inbox||""], ["#/triage","triage", sugg||""]];
-  $("#nav").innerHTML = L.map(([h,k,n]) => `<a href="${h}" class="${route===k?"on":""}">${esc(t(k))}${n!==""?`<span class="n">${n}</span>`:""}</a>`).join("");
+  const Q = queue(), hints = S.decisions.filter(d=>d.hints.length).length;
+  const L = [["#/","today",Q.need], ["#/open","open",S.items.filter(isOpen).length], ["#/decisions","decisions",hints],
+             ["#/triage","triage",S.items.filter(i=>isLive(i)&&i.suggestion).length], ["#/inbox","inbox",inboxCount()]];
+  $("#nav").innerHTML = L.map(([h,k,n]) => `<a href="${h}" ${route===k?'class="on" aria-current="page"':""}><span>${esc(t(k))}</span>${n?`<span class="n">${n}</span>`:""}</a>`).join("");
+  $("#nav").setAttribute("aria-label", t("sections"));
   $("#vaultname").textContent = S.config.vault_name;
   document.querySelectorAll("[data-t]").forEach(e => e.textContent = t(e.dataset.t));
-  $("#lang").textContent = LANG === "de" ? "EN" : "DE";
+  $("#lang").value = LANG; $("#lang").setAttribute("aria-label", t("lang")); $("#theme").setAttribute("aria-label", t("theme"));
   document.documentElement.lang = LANG;
+  document.title = (Q.need ? `(${Q.need}) ` : "") + "Vault Cockpit";
 }
+
+// ---------- today ----------
+// What needs the human, most pressing first. Every entry appears once.
+function queue(){
+  const oldest = (a, b) => (a.created||"").localeCompare(b.created||"") || a.id.localeCompare(b.id);
+  const dec = S.decisions.filter(d => d.hints.length || d.status==="proposed");
+  const shown = new Set(dec.map(d => d.slug));
+  const live = S.items.filter(i => isLive(i) && !shown.has(i.decision));
+  const due = live.filter(i => i.due_now).sort((a,b) => a.due.localeCompare(b.due));
+  const sugg = live.filter(i => i.suggestion && !i.due_now).sort(oldest);
+  const open = live.filter(i => i.status==="open" && !i.suggestion).sort(oldest);
+  const it = i => ({key:"item:"+i.id, title:i.title, i});
+  const age = i => { const n = ageDays(i.created); return n ? t("days_ago",{n}) : t("since_today"); };
+  const groups = [
+    ["q_due", due.map(i => ({...it(i), m:t("due")+" "+fmtDate(i.due)}))],
+    ["q_dec", dec.map(d => ({key:"dec:"+d.slug, title:d.title, d, m:d.hints.length ? plural("hints",d.hints.length) : t("to_confirm")}))],
+    ["q_sugg", sugg.map(i => ({...it(i), m:t("sg_"+i.suggestion)}))],
+    ["q_open", open.slice(0,10).map(i => ({...it(i), m:age(i)}))],
+  ].filter(g => g[1].length);
+  return {groups, flat: groups.flatMap(g => g[1]), need: due.length+dec.length+sugg.length+open.length, openTotal: open.length};
+}
+function current(){
+  const f = queue().flat;
+  let n = f.findIndex(e => e.key === UI.cur);
+  if (n < 0) { n = Math.max(0, Math.min(UI.idx, f.length-1)); resetForm(); }  // the entry is done: take the one that moved up
+  UI.idx = n; UI.cur = f[n]?.key || null;
+  return f[n];
+}
+function viewToday(){
+  const e = current(), Q = queue();
+  const next = S.items.filter(i => i.status==="waiting" && !i.due_now && i.due).map(i => i.due).sort()[0];
+  if (!e) return `<div class="calm" style="grid-column:1/-1"><h2>${esc(t("all_done"))}</h2>${next?esc(t("next_due",{d:fmtDate(next)})):""}</div>`;
+  return `
+  <div class="queue" id="queue">
+    <div><h1>${esc(t("today"))}</h1><div class="sub">${esc(t(Q.need===1?"today_1":"today_n",{n:Q.need}))}</div></div>
+    ${Q.groups.map(([k, rows]) => `<section><h2>${esc(t(k))}</h2><ul>${rows.map(r => `<li><button type="button" class="q ${r.key===e.key?"on":""}" ${r.key===e.key?'aria-current="true"':""} data-q="${esc(r.key)}">${esc(r.title)}<span class="m">${esc(r.m)}</span></button></li>`).join("")}</ul>${k==="q_open"&&Q.openTotal>rows.length?`<a class="more" href="#/open">${esc(t("more",{n:Q.openTotal}))}</a>`:""}</section>`).join("")}
+    <div class="keys"><kbd>J</kbd> <kbd>K</kbd> ${esc(t("keys"))}<kbd>${/Mac/.test(navigator.platform)?"⌘":"Ctrl"}</kbd> <kbd>↵</kbd> ${esc(t("keys2"))}</div>
+  </div>
+  <div class="detail">${e.i ? entry(e.i) : decisionBody(e.d)}</div>`;
+}
+function bindToday(){
+  const e = current(); if (!e) return;
+  if (e.i) bindItem(e.i.id); else bindDecision(e.d.slug);
+  document.querySelectorAll("[data-q]").forEach(b => b.addEventListener("click", () => pick(b.dataset.q)));
+}
+function resetForm(){ UI.itemTab = null; UI.decAct = null; UI.then = null; }
+function keepDraft(){ const a = $("#ans") || $("#dw"); if (a) UI.draft[a.dataset.key] = a.value; }
+function pick(key){
+  keepDraft(); resetForm(); UI.cur = key; render(); window.scrollTo(0,0);
+  $(".q.on")?.focus({preventScroll:true}); $(".q.on")?.scrollIntoView({block:"nearest"});
+}
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { const f = e.target.closest?.("form") || $("#f"); if (f) { e.preventDefault(); f.requestSubmit(); } return; }
+  if (!S || !isToday() || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.("input,textarea,select")) return;
+  const step = {j:1, k:-1}[e.key.toLowerCase()]; if (!step) return;
+  const f = queue().flat, n = UI.idx + step;
+  if (f[n]) pick(f[n].key);
+});
 
 // ---------- open items ----------
 function viewList(){
   const F = UI.filter, items = S.items;
   const domains = [...new Set(items.map(i=>i.domain).filter(Boolean))].sort();
   const owners = [...new Set(items.map(i=>i.owner).filter(Boolean))].sort();
-  const live = items.filter(i=>i.status==="open"||i.status==="waiting");
-  const due = items.filter(i=>i.due_now);
-  const sugg = live.filter(i=>i.suggestion);
-  const hints = S.decisions.filter(d=>d.hints.length);
-  const inbox = items.filter(i=>i.integrate).length + S.decisions.filter(d=>d.integrate).length;
   const q = F.q.trim().toLowerCase();
   const rows = items.filter(i =>
-    (!F.status || (F.status==="due" ? i.due_now : F.status==="open" ? (i.status==="open" || i.due_now) : i.status===F.status)) &&
+    (!F.status || (F.status==="due" ? i.due_now : F.status==="open" ? isOpen(i) : i.status===F.status)) &&
     (!F.domain || i.domain===F.domain) && (!F.owner || i.owner===F.owner) &&
     (!F.age || ageDays(i.created) > +F.age) &&
     (!q || (i.id+" "+i.title+" "+i.text+" "+i.pages.join(" ")+" "+i.origin).toLowerCase().includes(q)));
   const opt = (v, cur, label) => `<option value="${esc(v)}" ${v===cur?"selected":""}>${esc(label)}</option>`;
   return `
-  <div class="row"><h1 class="grow">${esc(t("open"))}</h1></div>
-  <div class="tiles">
-    <a class="tile ${F.status==="open"?"on":""}" href="#/" data-fs="open"><div class="v">${live.filter(i=>i.status==="open"||i.due_now).length}</div><div class="k">${esc(t("k_open"))}</div></a>
-    <a class="tile ${due.length?"warn":""} ${F.status==="due"?"on":""}" href="#/" data-fs="due"><div class="v">${due.length}</div><div class="k">${esc(t("k_due"))}</div></a>
-    <a class="tile ${F.status==="waiting"?"on":""}" href="#/" data-fs="waiting"><div class="v">${live.filter(i=>i.status==="waiting"&&!i.due_now).length}</div><div class="k">${esc(t("k_waiting"))}</div></a>
-    <a class="tile" href="#/triage"><div class="v">${sugg.length}</div><div class="k">${esc(t("k_sugg"))}</div></a>
-    <a class="tile ${hints.length?"warn":""}" href="#/decisions"><div class="v">${hints.length}</div><div class="k">${esc(t("k_hints"))}</div></a>
-    <a class="tile" href="#/inbox"><div class="v">${inbox}</div><div class="k">${esc(t("k_inbox"))}</div></a>
-  </div>
-  <div class="panel pad row">
-    <input type="search" id="fq" placeholder="${esc(t("search"))}" value="${esc(F.q)}" class="grow" style="min-width:220px">
-    <select id="fstatus" aria-label="${esc(t("status"))}">${opt("",F.status,t("status")+": "+t("all"))}${["open","waiting","answered","discarded","duplicate"].map(s=>opt(s,F.status,t("st_"+s))).join("")}${opt("due",F.status,t("k_due"))}</select>
+  <h1>${esc(t("open"))}</h1>
+  <div class="chips">${[["open",items.filter(isOpen).length],["due",items.filter(i=>i.due_now).length],["waiting",items.filter(i=>i.status==="waiting").length],["answered",items.filter(i=>i.status==="answered").length],["discarded",items.filter(i=>i.status==="discarded").length],["duplicate",items.filter(i=>i.status==="duplicate").length],["",items.length]].map(([k,n])=>`<button type="button" class="${F.status===k?"on":""}" aria-pressed="${F.status===k}" data-fs="${k}">${esc(k==="due"?t("due"):k?t("st_"+k):t("all"))} ${n}</button>`).join("")}</div>
+  <div class="row">
+    <input type="search" id="fq" placeholder="${esc(t("search"))}" aria-label="${esc(t("search"))}" value="${esc(F.q)}" class="grow" style="min-width:220px">
     <select id="fdomain" aria-label="${esc(t("domain"))}">${opt("",F.domain,t("domain")+": "+t("all"))}${domains.map(d=>opt(d,F.domain,d)).join("")}</select>
     <select id="fowner" aria-label="${esc(t("owner"))}">${opt("",F.owner,t("owner")+": "+t("all"))}${owners.map(d=>opt(d,F.owner,d)).join("")}</select>
     <select id="fage" aria-label="${esc(t("age"))}">${opt("",F.age,t("any_age"))}${opt("30",F.age,t("older30"))}${opt("90",F.age,t("older90"))}</select>
@@ -327,84 +424,79 @@ function viewList(){
     <thead><tr><th>${esc(t("id"))}</th><th>${esc(t("item"))}</th><th class="hide-s">${esc(t("pages"))}</th><th class="hide-s">${esc(t("domain"))}</th><th>${esc(t("since"))}</th><th class="hide-s">${esc(t("owner"))}</th><th></th></tr></thead>
     <tbody>${rows.map(i => `<tr class="click" data-go="#/item/${esc(i.id)}">
       <td class="mono nowrap">${esc(i.id)}</td>
-      <td><div>${esc(i.title)}</div>${i.last_answer&&(i.status==="open"||i.status==="waiting")?`<div class="sub" style="margin-top:2px">${esc(t("state"))} ${esc(fmtDate(i.last_answer.date))}: ${esc(firstLines(i.last_answer.text,140))}</div>`:""}<div class="row" style="gap:6px;margin-top:4px">${i.status!=="open"?stChip(i.status):""}${i.due_now?`<span class="chip amber">${esc(t("due"))}</span>`:i.status==="waiting"?`<span class="sub">${esc(t("wait_until",{d:fmtDate(i.due)}))}</span>`:""}${i.suggestion?`<span class="chip violet">${esc(t("suggestion"))}: ${esc(t("sg_"+i.suggestion))}</span>`:""}${i.decision?`<span class="chip amber">${esc(t("review_hint"))}</span>`:""}${i.integrate?`<span class="chip">${esc(t("k_inbox"))}</span>`:""}</div></td>
+      <td><div>${esc(i.title)}</div>${i.last_answer&&isLive(i)?`<div class="sub" style="margin-top:2px">${esc(t("state"))} ${esc(fmtDate(i.last_answer.date))}: ${esc(firstLines(i.last_answer.text,140))}</div>`:""}<div class="row" style="gap:6px;margin-top:4px">${i.status!=="open"?stChip(i.status):""}${i.due_now?`<span class="chip amber">${esc(t("due"))}</span>`:i.status==="waiting"?`<span class="sub">${esc(t("wait_until",{d:fmtDate(i.due)}))}</span>`:""}${i.suggestion?`<span class="chip violet">${esc(t("suggestion"))}: ${esc(t("sg_"+i.suggestion))}</span>`:""}${i.decision?`<span class="chip amber">${esc(t("review_hint"))}</span>`:""}${i.integrate?`<span class="chip">${esc(t("k_inbox"))}</span>`:""}</div></td>
       <td class="hide-s">${i.pages.slice(0,3).map(p=>wl(p)).join(", ")}${i.pages.length>3?` +${i.pages.length-3}`:""}</td>
       <td class="hide-s">${esc(i.domain)}</td>
       <td class="nowrap"><span class="mono">${ageDays(i.created)}</span> ${esc(t("days"))}</td>
       <td class="hide-s">${esc(i.owner)}</td>
-      <td class="nowrap">${i.status==="open"||i.status==="waiting"?`<a class="btn small" href="#/item/${esc(i.id)}">${esc(t("answer"))}</a>`:""}</td>
+      <td class="nowrap">${isLive(i)?`<a class="btn small" href="#/item/${esc(i.id)}">${esc(t("answer"))}</a>`:""}</td>
     </tr>`).join("")}</tbody></table>` : `<div class="empty">${md(items.length ? t("nothing") : t("no_items"))}</div>`}</div>`;
 }
 function bindList(){
   const F = UI.filter;
   const re = () => { const pos = $("#fq").selectionStart; render(); const q=$("#fq"); q.focus(); q.setSelectionRange(pos,pos); };
   $("#fq").addEventListener("input", e => { F.q = e.target.value; re(); });
-  for (const [id,k] of [["#fstatus","status"],["#fdomain","domain"],["#fowner","owner"],["#fage","age"]])
+  for (const [id,k] of [["#fdomain","domain"],["#fowner","owner"],["#fage","age"]])
     $(id).addEventListener("change", e => { F[k] = e.target.value; render(); });
   document.querySelectorAll("[data-fs]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); F.status = a.dataset.fs; render(); }));
 }
 
 function viewItem(id){
   const i = S.items.find(x => x.id === id);
-  if (!i) return `<div class="empty">${esc(t("nothing"))}</div>`;
-  const live = i.status==="open" || i.status==="waiting";
-  const tab = UI.itemTab || "answer";
-  const tabs = ["answer","later","discard","dup"].map(k => `<button type="button" class="${tab===k?"on":""}" data-tab="${k}">${esc(t(k))}</button>`).join("");
+  return `<a href="#/open" style="font-size:14px;text-decoration:none">${esc(t("back_list"))}</a>
+  ${i ? `<div class="entry">${entry(i)}</div>` : `<div class="empty">${esc(t("nothing"))}</div>`}`;
+}
+function entry(i){
+  const live = isLive(i), tab = UI.itemTab || "answer";
+  const tabs = ["answer","later","discard","dup"].map(k => `<button type="button" class="${tab===k?"on":""}" aria-pressed="${tab===k}" data-tab="${k}">${esc(t(k))}</button>`).join("");
+  const ctx = md(i.text.split("\n").filter(l => !/^(Regarding|Betrifft):/.test(l)).join("\n").trim());
+  const plain = i.text.replace(/[*_]/g,"").trim().startsWith(i.title.trim()) && i.text.trim().length <= i.title.trim().length + 4;
+  const canAccept = i.suggestion && (i.suggestion !== "duplicate" || i.duplicate_of);
   return `
-  <a href="#/" style="font-size:14px;text-decoration:none">${esc(t("back_list"))}</a>
-  <div class="split">
-    <section>
-      <div class="row" style="gap:10px"><span class="mono sub">${esc(i.id)}</span>${stChip(i.status)}<span class="sub">${esc(i.domain)} · ${esc(t("since"))} ${esc(fmtDate(i.created))}</span></div>
-      <h1>${esc(i.title)}</h1>
-      <div class="panel pad" style="display:flex;flex-direction:column;gap:12px">
-        <div class="label">${esc(t("context"))}</div>
-        <div class="text">${md(i.text.split("\n").filter(l => !/^(Regarding|Betrifft):/.test(l)).join("\n").trim())}</div>
-        ${i.pages.length?`<div style="font-size:14px"><span class="muted">${esc(t("regarding"))}:</span> ${i.pages.map(p=>wl(p)).join(", ")}</div>`:""}
-        ${i.origin?`<div style="font-size:14px"><span class="muted">${esc(t("origin"))}:</span> ${esc(i.origin)}</div>`:""}
-        ${i.decision?`<div style="font-size:14px"><span class="muted">${esc(t("dec"))}:</span> <a href="#/decision/${esc(i.decision)}">${esc(i.decision)}</a></div>`:""}
-        ${i.sources.length?`<div style="font-size:13px" class="mono muted">${i.sources.map(esc).join("<br>")}</div>`:""}
-      </div>
-      ${i.last_answer?`<div class="panel pad" style="display:flex;flex-direction:column;gap:8px;border-color:var(--accent)"><div class="label">${esc(t("state"))} ${esc(fmtDate(i.last_answer.date))}</div><div class="text">${md(i.last_answer.text)}</div><div class="mono sub" style="font-size:12px">${esc(i.last_answer.path)}</div></div>`:""}
-      ${i.suggestion?`<div class="hint"><div class="label">${esc(t("suggestion"))}: ${esc(t("sg_"+i.suggestion))}</div><div>${md(i.suggestion_reason)}</div></div>`:""}
-      <div class="panel pad history" style="display:flex;flex-direction:column;gap:8px">
-        <div class="label">${esc(t("history"))}</div>
-        ${i.history.map(h => { const m = h.match(/^(\d{4}-\d{2}-\d{2})\s+(.*)$/); return `<div><span class="d">${esc(m?fmtDate(m[1]):"")}</span><span>${md(m?m[2]:h)}</span></div>`; }).join("")}
-      </div>
-    </section>
-    <section class="panel" style="padding:22px;gap:18px;border-color:var(--field)">
-      ${live ? `<div class="chips" role="tablist">${tabs}</div><div id="tabbody">${itemTab(i, tab)}</div>` :
-        `<h2>${stChip(i.status)}</h2><div><button class="btn" type="button" id="reopen">${esc(t("reopen"))}</button></div><div class="errslot"></div>`}
-      <div class="row" style="border-top:1px solid var(--line2);padding-top:14px">
-        <label for="own" class="sub">${esc(t("owner"))}</label>
+  <div><div class="row sub" style="gap:8px;margin-bottom:6px"><span class="mono">${esc(i.id)}</span>${stChip(i.status)}<span>${[i.domain, t("since")+" "+fmtDate(i.created), i.owner!==S.config.owner_default?i.owner:""].filter(Boolean).map(esc).join(" · ")}</span></div>
+  <h1>${esc(i.title)}</h1></div>
+  ${ctx&&!plain?`<div class="text">${ctx}</div>`:""}
+  ${i.pages.length||i.decision?`<div style="font-size:14px"><span class="muted">${esc(t("regarding"))}:</span> ${i.pages.map(p=>wl(p)).join(", ")}${i.decision?` <span class="muted">${esc(t("dec"))}:</span> <a href="#/decision/${esc(i.decision)}">${esc(i.decision)}</a>`:""}</div>`:""}
+  ${i.last_answer?`<div class="panel pad"><div class="label">${esc(t("state"))} ${esc(fmtDate(i.last_answer.date))}</div><div class="text">${md(i.last_answer.text)}</div></div>`:""}
+  ${live&&i.suggestion?`<section class="hint"><div class="label">${esc(t("suggestion"))}: ${esc(t("sg_"+i.suggestion))}${i.duplicate_of?` (<a href="#/item/${esc(i.duplicate_of)}">${esc(i.duplicate_of)}</a>)`:""}</div><div>${md(i.suggestion_reason)}</div>
+    <div class="row">${canAccept?`<button type="button" class="btn" data-verdict="${esc(i.suggestion)}">${esc(t("accept_"+i.suggestion))}</button>`:""}<button type="button" class="btn" data-verdict="keep">${esc(t("keep_open"))}</button></div><div class="errslot"></div></section>`:""}
+  <section class="panel pad" style="display:flex;flex-direction:column;gap:16px">
+    ${live ? `<div class="chips">${tabs}</div><div id="tabbody">${itemTab(i, tab)}</div>` :
+      `<div class="row">${stChip(i.status)}<button class="btn" type="button" id="reopen">${esc(t("reopen"))}</button></div><div class="errslot"></div>`}
+  </section>
+  <details id="more" ${UI.more?"open":""}><summary>${esc(t("more_info"))}</summary>
+    <section style="display:flex;flex-direction:column;gap:12px">
+      <div class="history" style="display:flex;flex-direction:column;gap:6px">${i.history.map(h => { const m = h.match(/^(\d{4}-\d{2}-\d{2})\s+(.*)$/); return `<div><span class="d">${esc(m?fmtDate(m[1]):"")}</span><span style="overflow-wrap:anywhere">${md(m?m[2]:h)}</span></div>`; }).join("")}</div>
+      <div class="sub" style="overflow-wrap:anywhere">${i.origin?`${esc(t("origin"))}: ${esc(i.origin)}<br>`:""}<span class="mono" style="font-size:12px">${[i.path,...i.sources].map(esc).join("<br>")}</span></div>
+      <div class="row"><label for="own" class="sub">${esc(t("owner"))}</label>
         <input type="text" id="own" list="owners" value="${esc(i.owner)}" style="width:180px">
         <datalist id="owners">${[S.config.owner_default,...S.config.owners].map(o=>`<option value="${esc(o)}">`).join("")}</datalist>
-        <button class="btn small" type="button" id="setown">${esc(t("set_owner"))}</button>
-      </div>
-    </section>
-  </div>`;
+        <button class="btn small" type="button" id="setown">${esc(t("set_owner"))}</button></div>
+      <div class="errslot"></div>
+    </section></details>`;
 }
 function itemTab(i, tab){
-  const items = S.config.vault_name;
   const raw = `<div><span class="add">${esc(t("new_raw"))}</span>  RAW/…/${esc(S.today)}-${esc(i.id.toLowerCase())}.md</div>`;
   const chg = `<div><span class="chg">${esc(t("change"))}</span>  ${esc(i.path)}</div>`;
   const tail = `<div><span class="chg">${esc(t("change"))}</span>  log</div><div><span class="gen">${esc(t("gen"))}</span>  overview</div>`;
-  const writes = (extra) => `<div class="writes"><div class="label">${esc(t("writes"))}</div><div class="files">${extra}</div><div style="font-size:13px" class="muted">${esc(t("lint_note"))}</div></div>`;
+  const writes = (extra) => `<details class="writes"><summary>${esc(t("writes"))}</summary><div class="files">${extra}</div><div>${esc(t("lint_note"))}</div></details>`;
+  const quick = `<div class="chips">${[["in1w",7],["in1m",30],["in3m",91]].map(([k,n])=>`<button type="button" data-in="${n}">${esc(t(k))}</button>`).join("")}</div>`;
   if (tab === "answer") {
     const th = UI.then || "integrate";
-    const ch = (k) => `<label class="choice ${th===k?"on":""}"><input type="radio" name="then" value="${k}" ${th===k?"checked":""}><span><strong>${esc(t("then_"+k))}</strong> ${esc(t("then_"+k+"_d"))}</span></label>`;
+    const ch = (k) => `<label class="choice ${th===k?"on":""}"><input type="radio" name="then" value="${k}" ${th===k?"checked":""}><span>${esc(t("then_"+k))}<small>${esc(t("then_"+k+"_d"))}</small></span></label>`;
     return `<form id="f" style="display:flex;flex-direction:column;gap:16px">
-      <div class="field"><label for="ans">${esc(t("your_words"))}</label><textarea id="ans" rows="5" required>${esc(UI.draft?.[i.id]||"")}</textarea><span class="sub">${esc(t("stored_verbatim"))}</span></div>
-      <fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px"><legend class="field" style="font-size:14px;font-weight:500;margin-bottom:8px">${esc(t("then"))}</legend>${ch("integrate")}${ch("wait")}${ch("close")}${ch("decision")}</fieldset>
-      ${th==="wait"?`<div class="field"><label for="wdue">${esc(t("until"))}</label><input type="date" id="wdue" required value="${esc(i.due)}"></div>`:""}
+      <div class="field"><label for="ans">${esc(t("your_words"))}</label><textarea id="ans" data-key="${esc(i.id)}" rows="4" required placeholder="${esc(t("stored_verbatim"))}">${esc(UI.draft[i.id]||"")}</textarea></div>
+      <fieldset style="border:0;padding:0;margin:0"><legend style="font-size:14px;font-weight:500;padding:0;margin-bottom:8px">${esc(t("then"))}</legend><div class="choices">${ch("integrate")}${ch("wait")}${ch("close")}${ch("decision")}</div></fieldset>
+      ${th==="wait"?`<div class="field"><label for="wdue">${esc(t("until"))}</label><div class="row"><input type="date" id="wdue" required value="${esc(i.due>S.today?i.due:"")}">${quick}</div></div>`:""}
       ${th==="decision"?`<div class="field"><label for="dt">${esc(t("d_title"))}</label><input type="text" class="wide" id="dt" value="${esc(i.title)}"></div>
       <div class="field"><label for="ds">${esc(t("d_subject"))}</label><input type="text" class="wide mono" id="ds" placeholder="${esc(t("d_subject_h"))}"></div>`:""}
       ${writes(raw + chg + (th==="decision"?`<div><span class="add">${esc(t("new_raw"))}</span>  RAW/…/${esc(S.today)}-….md</div><div><span class="add">${esc(t("new_raw"))}</span>  …/${esc(S.today)}-….md</div>`:"") + tail)}
       <div class="errslot"></div>
-      <div class="row"><button class="btn primary" type="submit">${esc(t("save"))}</button><a class="btn" href="#/">${esc(t("cancel"))}</a></div>
+      <div class="row"><button class="btn primary" type="submit">${esc(t("save"))}</button></div>
     </form>`;
   }
   if (tab === "later") return `<form id="f" style="display:flex;flex-direction:column;gap:16px">
-      <div class="field"><label for="due">${esc(t("until"))}</label><input type="date" id="due" required value="${esc(i.due)}"></div>
+      <div class="field"><label for="due">${esc(t("until"))}</label><div class="row"><input type="date" id="due" required value="${esc(i.due>S.today?i.due:"")}">${quick}</div></div>
       ${writes(chg + tail)}<div class="errslot"></div>
       <div class="row"><button class="btn primary" type="submit">${esc(t("save"))}</button></div></form>`;
   if (tab === "discard") return `<form id="f" style="display:flex;flex-direction:column;gap:16px">
@@ -418,8 +510,12 @@ function itemTab(i, tab){
 }
 function bindItem(id){
   const i = S.items.find(x => x.id === id); if (!i) return;
-  document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => { UI.itemTab = b.dataset.tab; render(); }));
-  document.querySelectorAll("input[name=then]").forEach(r => r.addEventListener("change", () => { UI.draft = {...UI.draft, [id]: $("#ans").value}; UI.then = r.value; render(); }));
+  document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => { keepDraft(); UI.itemTab = b.dataset.tab; render(); $(`[data-tab="${b.dataset.tab}"]`)?.focus(); }));
+  document.querySelectorAll("input[name=then]").forEach(r => r.addEventListener("change", () => { keepDraft(); UI.then = r.value; render(); $("input[name=then]:checked")?.focus(); }));
+  document.querySelectorAll("[data-in]").forEach(b => b.addEventListener("click", () => { const d = new Date(S.today+"T12:00:00Z"); d.setUTCDate(d.getUTCDate() + +b.dataset.in); ($("#wdue")||$("#due")).value = d.toISOString().slice(0,10); }));
+  const done = () => { delete UI.draft[id]; resetForm(); if (!isToday()) location.hash = "#/open"; };
+  document.querySelectorAll("[data-verdict]").forEach(b => b.addEventListener("click", () => act(b, "triage", {verdicts:[{id, verdict:b.dataset.verdict, other:i.duplicate_of}]}, b.dataset.verdict==="keep" ? () => {} : done)));
+  $("#more")?.addEventListener("toggle", e => { UI.more = e.target.open; });
   $("#setown")?.addEventListener("click", e => act(e.target, `items/${id}/owner`, {owner: $("#own").value}));
   $("#reopen")?.addEventListener("click", e => act(e.target, `items/${id}/reopen`, {}));
   const f = $("#f"); if (!f) return;
@@ -427,13 +523,12 @@ function bindItem(id){
     e.preventDefault();
     const btn = f.querySelector("button[type=submit]");
     const tab = UI.itemTab || "answer";
-    const done = () => { UI.draft = {}; UI.then = null; location.hash = "#/"; };
     if (tab === "answer") {
       const th = UI.then || "integrate";
       const body = {text: $("#ans").value, then: th};
       if (th === "decision") body.decision = {title: $("#dt").value, subject: $("#ds").value, domain: i.domain};
       if (th === "wait") body.due = $("#wdue").value;
-      act(btn, `items/${id}/answer`, body, r => r.decision ? (location.hash = "#/decision/" + r.decision) : done());
+      act(btn, `items/${id}/answer`, body, done);
     } else if (tab === "later") act(btn, `items/${id}/snooze`, {due: $("#due").value}, done);
     else if (tab === "discard") act(btn, `items/${id}/discard`, {text: $("#why").value}, done);
     else if (tab === "dup") act(btn, `items/${id}/duplicate`, {other: $("#oth").value.trim()}, done);
@@ -466,50 +561,53 @@ function bindDecisions(){ document.querySelectorAll("[data-df]").forEach(b => b.
 
 function viewDecision(slug){
   const d = S.decisions.find(x => x.slug === slug);
-  if (!d) return `<div class="empty">${esc(t("nothing"))}</div>`;
+  return `<a href="#/decisions" style="font-size:14px;text-decoration:none">${esc(t("back_reg"))}</a>
+  ${d ? decisionBody(d) : `<div class="empty">${esc(t("nothing"))}</div>`}`;
+}
+function decisionBody(d){
+  const slug = d.slug;
   const live = d.status === "proposed" || d.status === "valid";
   const a = UI.decAct || (d.status === "proposed" ? "confirm" : d.hints.length ? "keep" : "supersede");
   const opts = ["confirm","keep","supersede","withdraw"].filter(k => k !== "confirm" || d.status === "proposed" || d.unconfirmed_triggers);
   const hintItems = d.hints.map(h => S.items.find(i => i.id === h.id)).filter(Boolean);
   return `
-  <a href="#/decisions" style="font-size:14px;text-decoration:none">${esc(t("back_reg"))}</a>
   <div class="split">
     <section>
       <div class="row">${dsChip(d.status)}${d.unconfirmed_triggers?`<span class="chip amber">${esc(t("unconfirmed"))}</span>`:""}<span class="mono sub" style="font-size:13px">${esc(d.subject)} · ${esc(fmtDate(d.decided_on))} · ${esc(d.decided_by)}</span></div>
       <h1>${esc(d.title)}</h1>
+      ${hintItems.map(h=>`<div class="hint"><div class="label">${esc(t("review_hint"))} <a href="#/item/${esc(h.id)}">${esc(h.id)}</a></div><div class="text">${md(h.text||h.title)}</div></div>`).join("")}
       <div class="panel pad">${d.sections.map(s=>`<div class="sec"><h3>${esc(s.heading)}</h3><div class="text">${md(s.text)}</div></div>`).join("")}</div>
-      ${hintItems.map(h=>`<div class="hint"><div class="label">${esc(t("review_hint"))} · <a href="#/item/${esc(h.id)}">${esc(h.id)}</a></div><div class="text">${md(h.text)}</div></div>`).join("")}
       <div class="sub mono" style="font-size:12px">${esc(d.path)}<br>${d.sources.map(esc).join("<br>")}</div>
     </section>
     <section class="panel" style="padding:22px;gap:18px;border-color:var(--field)">
       ${live?`<form id="f" style="display:flex;flex-direction:column;gap:16px">
         <h2>${esc(t("what_holds"))}</h2>
-        <div class="choices">${opts.map(k=>`<label class="choice ${a===k?"on":""}"><input type="radio" name="da" value="${k}" ${a===k?"checked":""}><span><strong>${esc(t("a_"+k))}</strong><br>${esc(t("a_"+k+"_d"))}</span></label>`).join("")}</div>
+        <div class="choices">${opts.map(k=>`<label class="choice ${a===k?"on":""}"><input type="radio" name="da" value="${k}" ${a===k?"checked":""}><span>${esc(t("a_"+k))}<small>${esc(t("a_"+k+"_d"))}</small></span></label>`).join("")}</div>
         ${a==="supersede"?`<div class="field"><label for="nt">${esc(t("new_title"))}</label><input type="text" id="nt" class="wide" value="${esc(d.title)}"></div>`:""}
-        <div class="field"><label for="dw">${esc(t("your_words"))}</label><textarea id="dw" rows="4" ${a==="supersede"||a==="withdraw"?"required":""}></textarea><span class="sub">${esc(t("stored_verbatim"))}</span></div>
+        <div class="field"><label for="dw">${esc(t("your_words"))}</label><textarea id="dw" data-key="${esc(slug)}" rows="4" ${a==="supersede"||a==="withdraw"?"required":""}>${esc(UI.draft[slug]||"")}</textarea><span class="sub">${esc(t("stored_verbatim"))}</span></div>
         ${d.unconfirmed_triggers?`<label class="row" style="font-size:14px"><input type="checkbox" id="ct" ${a==="confirm"?"checked":""}> ${esc(t("confirm_triggers"))}</label>`:""}
-        <div class="writes"><div class="label">${esc(t("writes"))}</div><div class="files">
+        <details class="writes"><summary>${esc(t("writes"))}</summary><div class="files">
           <div><span class="add">${esc(t("new_raw"))}</span>  RAW/…/${esc(S.today)}-${esc(slug)}-${a}.md</div>
           ${a==="supersede"?`<div><span class="add">${esc(t("new_raw"))}</span>  RAW/…/${esc(S.today)}-….md</div><div><span class="add">${esc(t("new_raw"))}</span>  …/${esc(S.today)}-….md  ${esc(t("ds_valid"))}</div>`:""}
           <div><span class="chg">${esc(t("change"))}</span>  ${esc(d.path)}${a==="keep"?"":"  → "+esc(t("ds_"+({confirm:"valid",supersede:"superseded",withdraw:"withdrawn"})[a]))}</div>
           ${hintItems.map(h=>`<div><span class="chg">${esc(t("change"))}</span>  ${esc(h.path)}  ${esc(t("st_answered"))}</div>`).join("")}
           <div><span class="chg">${esc(t("change"))}</span>  log</div></div>
-          <div style="font-size:13px" class="muted">${esc(t("lint_note"))}</div></div>
+          <div>${esc(t("lint_note"))}</div></details>
         <div class="errslot"></div>
-        <div class="row"><button class="btn primary" type="submit">${esc(t("a_"+a))}</button><a class="btn" href="#/decisions">${esc(t("cancel"))}</a></div>
+        <div class="row"><button class="btn primary" type="submit">${esc(t("a_"+a))}</button></div>
       </form>`:`<div>${dsChip(d.status)} ${d.superseded_by?`${esc(t("superseded_by"))} <a href="#/decision/${esc(d.superseded_by)}">${esc(d.superseded_by)}</a>`:""}</div>`}
     </section>
   </div>`;
 }
 function bindDecision(slug){
-  document.querySelectorAll("input[name=da]").forEach(r => r.addEventListener("change", () => { UI.decAct = r.value; render(); }));
+  document.querySelectorAll("input[name=da]").forEach(r => r.addEventListener("change", () => { keepDraft(); UI.decAct = r.value; render(); $("input[name=da]:checked")?.focus(); }));
   const f = $("#f"); if (!f) return;
   f.addEventListener("submit", e => {
     e.preventDefault();
     const a = UI.decAct || f.querySelector("input[name=da]:checked").value;
     act(f.querySelector("button[type=submit]"), `decisions/${slug}/${a}`,
       {text: $("#dw").value, title: $("#nt")?.value || "", confirm_triggers: !!$("#ct")?.checked},
-      r => { UI.decAct = null; location.hash = "#/decision/" + (r.decision || slug); render(); });
+      r => { delete UI.draft[slug]; resetForm(); if (!isToday()) location.hash = "#/decision/" + (r.decision || slug); });
   });
 }
 
@@ -521,11 +619,11 @@ function viewTriage(){
   const shown = rows.filter(i => !f || i.suggestion === f);
   for (const i of rows) if (!UI.tri[i.id]) UI.tri[i.id] = {on: true, verdict: i.suggestion};
   const sel = shown.filter(i => UI.tri[i.id].on);
-  const tile = (k) => `<a class="tile ${f===k?"on":""}" href="#/triage" data-tf="${k}"><div class="v">${k?by(k):rows.length}</div><div class="k">${esc(k?t("sg_"+k):t("all"))}</div></a>`;
+  const tile = (k) => `<button type="button" class="${f===k?"on":""}" aria-pressed="${f===k}" data-tf="${k}">${esc(k?t("sg_"+k):t("all"))} ${k?by(k):rows.length}</button>`;
   const vopt = (i) => ["keep","done","stale","duplicate"].map(v=>`<option value="${v}" ${UI.tri[i.id].verdict===v?"selected":""}>${esc(t("v_"+v))}</option>`).join("");
   return `
   <div><h1>${esc(t("tri_title"))}</h1><div class="sub">${esc(t("tri_sub"))}</div></div>
-  <div class="tiles">${tile("")}${tile("done")}${tile("stale")}${tile("duplicate")}</div>
+  <div class="chips">${tile("")}${tile("done")}${tile("stale")}${tile("duplicate")}</div>
   <div class="panel">
     <div class="row pad" style="border-bottom:1px solid var(--line2)">
       <label class="row" style="font-size:14px;font-weight:500"><input type="checkbox" id="tall" ${sel.length===shown.length&&shown.length?"checked":""}> ${esc(t("select_all"))}</label>
@@ -549,7 +647,7 @@ function bindTriage(){
   $("#tapply")?.addEventListener("click", e => {
     const ids = [...document.querySelectorAll("[data-ton]")].map(c => c.dataset.ton).filter(id => UI.tri[id].on);
     const verdicts = ids.map(id => { const it = S.items.find(i => i.id === id); return {id, verdict: UI.tri[id].verdict, other: it.duplicate_of}; });
-    act(e.target, "triage", {verdicts}, () => { UI.tri = {}; render(); });
+    act(e.target, "triage", {verdicts}, () => { UI.tri = {}; });
   });
 }
 
@@ -611,20 +709,27 @@ function render(){
   const h = location.hash.replace(/^#\/?/, "");
   const [r, arg] = [h.split("/")[0], decodeURIComponent(h.split("/").slice(1).join("/"))];
   const routes = {
-    "": ["open", viewList, bindList], item: ["open", () => viewItem(arg), () => bindItem(arg)],
+    "": ["today", viewToday, bindToday], open: ["open", viewList, bindList], item: ["open", () => viewItem(arg), () => bindItem(arg)],
     decisions: ["decisions", viewDecisions, bindDecisions], decision: ["decisions", () => viewDecision(arg), () => bindDecision(arg)],
     triage: ["triage", viewTriage, bindTriage], inbox: ["inbox", viewInbox, bindInbox], new: ["", viewNew, bindNew],
   };
   const [key, view, bind] = routes[r] || routes[""];
+  const top = $("#queue")?.scrollTop || 0, y = window.scrollY;
   nav(key);
+  $("#app").className = key === "today" ? "today" : "";
   $("#app").innerHTML = view();
   bind();
+  if ($("#queue")) $("#queue").scrollTop = top;
+  window.scrollTo(0, y);
   document.querySelectorAll("[data-go]").forEach(tr => tr.addEventListener("click", e => { if (!e.target.closest("a,button,input,select")) location.hash = tr.dataset.go; }));
 }
-window.addEventListener("hashchange", () => { UI.itemTab = null; UI.decAct = null; render(); window.scrollTo(0,0); });
+window.addEventListener("hashchange", () => { keepDraft(); resetForm(); render(); window.scrollTo(0,0); });
 $("#reload").addEventListener("click", () => refresh(true));
-$("#lang").addEventListener("click", () => { LANG = LANG === "de" ? "en" : "de"; try { localStorage.setItem("vc-lang", LANG); } catch(e){} render(); });
-try { const l = localStorage.getItem("vc-lang"); if (l) LANG = l; } catch(e){}
+const store = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch(e){} };
+const theme = v => { if (v) document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme; };
+$("#lang").addEventListener("change", e => { LANG = e.target.value; store("vc-lang", LANG); keepDraft(); render(); });
+$("#theme").addEventListener("change", e => { theme(e.target.value); store("vc-theme", e.target.value); });
+try { const l = localStorage.getItem("vc-lang"); if (l in I18N) LANG = l; const th = localStorage.getItem("vc-theme") || ""; theme(th); $("#theme").value = th; } catch(e){}
 // pick up changes Claude made meanwhile (on focus, every 30 s, or via the button),
 // but never wipe what is being typed
 async function refresh(force){
@@ -632,6 +737,7 @@ async function refresh(force){
   if (typing && !force) return;
   const before = JSON.stringify(S);
   await load();
+  if (force) keepDraft();
   if (force || JSON.stringify(S) !== before) render();
   if (force) toast(t("refreshed"));
 }

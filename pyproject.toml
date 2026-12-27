@@ -11,7 +11,7 @@ requires-python = ">=3.9"
 license = { text = "MIT" }
 authors = [{ name = "Christopher Ramm" }]
 dependencies = []
-keywords = ["llm", "wiki", "obsidian", "decision-register", "claude-code"]
+keywords = ["llm", "wiki", "obsidian", "decision-register", "claude-code", "mcp"]
 
 [project.urls]
 Repository = "https://github.com/rammc/vault-cockpit"
@@ -27,4 +27,4 @@ version = { attr = "vault_cockpit.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-vault_cockpit = ["web/*.html"]
+vault_cockpit = ["web/*.html", "web/*.svg"]
