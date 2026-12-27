@@ -74,9 +74,9 @@ header .foot{display:flex;gap:4px;padding:12px 2px 0;border-top:1px solid var(--
 .finds .in{padding:2px 20px 16px 76px;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;max-height:340px;overflow:auto}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}.tabs a{padding:8px 14px 10px;font-size:14px;font-weight:500;color:var(--muted);text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px}.tabs a:hover{color:var(--ink)}.tabs [aria-current]{color:var(--accent-ink);border-color:var(--accent);font-weight:600}
 .tabs .n{font-size:12px;background:var(--chip);color:var(--accent-ink);border-radius:9px;padding:1px 7px;margin-left:4px}
-.tidy{list-style:none;margin:0;padding:0}.tidy>li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 16px;padding:16px 20px;border-bottom:1px solid var(--line2);align-items:start;transition:opacity .15s}.tidy>li:last-child{border:0}.tidy>li.off .what,.tidy>li.off .why{opacity:.45}
+.tidy{list-style:none;margin:0;padding:0}.tidy>li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 16px;padding:12px 20px;border-bottom:1px solid var(--line2);align-items:start;transition:opacity .15s}.tidy>li:last-child{border:0}.tidy>li.off .what,.tidy>li.off .why{opacity:.45}
 .tidy input[type=checkbox]{width:18px;height:18px;margin:6px 0 0;accent-color:var(--accent)}.tidy .what{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}.tidy .why{font-size:14px;color:var(--muted)}
-.tidy .end{display:flex;align-items:center;gap:14px}.tidy .body{gap:6px}.tidy textarea{min-height:62px}
+.tidy .end{display:flex;align-items:center;gap:14px}.tidy .body{gap:6px}.tidy textarea{min-height:62px;field-sizing:content}.tidy .under{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline}.tidy .under details[open]{flex-basis:100%}
 .word{border:1px solid var(--field);background:var(--panel);border-radius:8px;padding:4px 11px;font-size:14px;cursor:pointer;color:var(--ink2);text-decoration:line-through;text-decoration-color:var(--muted)}.word:hover{border-color:var(--accent)}
 .word .c{color:var(--muted);font-size:12px;margin-left:5px;display:inline-block}.word.keep{background:var(--green-soft);border-color:var(--green);color:var(--green);font-weight:600;text-decoration:none}.word.keep .c{color:inherit}.word.fix{cursor:default;text-decoration:none}.word.fix:hover{border-color:var(--field)}
 .bar2{position:sticky;bottom:16px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;box-shadow:var(--shadow)}
@@ -1143,14 +1143,16 @@ function viewTidy(){
     if (s.kind === "move") return `<span class="word fix">${esc(s.words.join(", "))}</span><span>${esc(s.to ? t("td_from",{a:s.field,b:s.to}) : t("td_gone",{a:s.field}))}</span>`;
     return `<b>${pageLink(s)}</b><span class="sub">${esc(s.field)}</span>`; };
   const row = s => { const u = UI.tidy[s.id]; return `<li class="${u.on?"":"off"}"><input type="checkbox" data-on="${esc(s.id)}" ${u.on?"checked":""} aria-label="${esc(s.kind==="merge"?[...s.words,s.to].join(", "):s.title)}">
-    <div class="body"><div class="what">${what(s)}</div>${s.kind==="set"?`<textarea rows="2" data-text="${esc(s.id)}" aria-label="${esc(s.field)}" maxlength="600">${esc(u.to)}</textarea>`:""}<div class="why">${s.kind==="move"?pageLink(s)+". ":""}${md(s.reason)}</div>
-      ${s.kind==="merge"?`<details class="writes"><summary>${esc(plural("td_pages",hit(s).length))}</summary><div class="row" style="gap:4px 14px">${hit(s).slice(0,200).map(p=>`<a href="${esc(pageHref(p.slug))}">${esc(p.title)}</a>`).join("")}${hit(s).length>200?`<span>${esc(t("x_more",{n:hit(s).length-200}))}</span>`:""}</div></details>`:""}</div>
+    <div class="body"><div class="what">${what(s)}</div>${s.kind==="set"?`<textarea rows="2" data-text="${esc(s.id)}" aria-label="${esc(s.field)}" maxlength="600">${esc(u.to)}</textarea>`:""}<div class="under"><div class="why">${s.kind==="move"?pageLink(s)+". ":""}${md(s.reason)}</div>
+      ${s.kind==="merge"?`<details class="writes"><summary>${esc(plural("td_pages",hit(s).length))}</summary><div class="row" style="gap:4px 14px">${hit(s).slice(0,200).map(p=>`<a href="${esc(pageHref(p.slug))}">${esc(p.title)}</a>`).join("")}${hit(s).length>200?`<span>${esc(t("x_more",{n:hit(s).length-200}))}</span>`:""}</div></details>`:""}</div></div>
     <div class="end"><button type="button" class="btn small" data-no="${esc(s.id)}">${esc(t("td_no"))}</button></div></li>`; };
   return head + last + ["merge","move","set"].map(k => { const L = X.open.filter(s => s.kind === k); return L.length ? `<div><h2>${esc(t("td_"+k))}</h2><div class="sub">${esc(t("td_"+k+"_t"))}</div></div><section class="panel"><ul class="tidy">${L.map(row).join("")}</ul></section>` : ""; }).join("")
     + `<section class="panel bar2"><b class="grow">${esc(plural("td_sel",on.length))}</b><div class="errslot"></div><button type="button" class="btn" id="tdall">${esc(t(on.length?"td_off":"td_all"))}</button><button type="button" class="btn primary" id="tdgo" ${on.length?"":"disabled"}>${esc(t("td_go"))}</button></section>`;
 }
 function bindTidy(){
   bindClaude();
+  // browsers without field-sizing
+  document.querySelectorAll(".tidy textarea").forEach(x => { if (x.scrollHeight > x.clientHeight) x.style.height = x.scrollHeight + 4 + "px"; });
   const each = (q, ev, fn) => document.querySelectorAll(q).forEach(x => x.addEventListener(ev, () => fn(x)));
   each("[data-on]", "change", x => { UI.tidy[x.dataset.on].on = x.checked; render(); });
   each("[data-keep]", "click", x => { UI.tidy[x.dataset.id].to = x.dataset.keep; render(); });
