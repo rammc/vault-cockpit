@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from vault_cockpit import actions, config, fm, generate, mcp, migrate, store  # noqa: E402
+from vault_cockpit import actions, config, fm, generate, knowledge, mcp, migrate, questions, server, store  # noqa: E402
 from vault_cockpit.txn import CheckFailed  # noqa: E402
 
 DEMO = ROOT / "examples" / "demo-vault"
@@ -429,7 +429,7 @@ class McpTest(VaultCase):
         self.assertEqual((d["supportedVersions"], d["resultType"]), ([mcp.MODERN], "complete"))
         listed = self.rpc("tools/list")["result"]
         self.assertIn("ttlMs", listed)
-        self.assertEqual(len(listed["tools"]), 8)
+        self.assertEqual(len(listed["tools"]), 9)
         err = self.rpc("tools/list", version="1900-01-01")["error"]
         self.assertEqual((err["code"], err["data"]["supported"]), (-32022, [mcp.MODERN]))
         self.assertEqual(self.rpc("resources/list")["error"]["code"], -32601)
@@ -498,6 +498,126 @@ class McpTest(VaultCase):
         self.assertEqual((p.returncode, len(out)), (0, 2), p.stderr)
         self.assertFalse(out[0]["result"]["isError"], out[0])
         self.assertEqual(out[1]["error"]["code"], -32700)
+
+
+class FirstStepsTest(unittest.TestCase):
+    def test_hint_works_as_given(self):
+        import tempfile
+        from vault_cockpit import cli
+        with tempfile.TemporaryDirectory() as d:
+            v = Path(d).resolve()
+            (v / "notes").mkdir()
+            (v / "notes" / "Garden.md").write_text("# Garden\n", encoding="utf-8")
+            with self.assertRaises(SystemExit) as e:
+                cli._vault(type("A", (), {"vault": str(v)}))
+            hint = str(e.exception.code)
+            (v / "cockpit.json").write_text(hint[hint.index("{"):hint.rindex("}") + 1], encoding="utf-8")
+            cfg = cli._vault(type("A", (), {"vault": str(v)}))
+            actions.create_item(cfg, "First question?", pages=["Garden"])
+            self.assertEqual(len(server.state(cfg)["items"]), 1)
+            self.assertEqual(server.state(cfg)["setup"]["pages"], 1)
+
+
+class KnowledgeTest(VaultCase):
+    def slugs(self):
+        return [r["slug"] for r in knowledge.stale(self.cfg)]
+
+    def page(self, slug):
+        return fm.parse(store.wiki_stems(self.cfg)[slug].read_text(encoding="utf-8"))[0]
+
+    def test_stale_pages(self):
+        rows = {r["slug"]: r for r in knowledge.stale(self.cfg)}
+        self.assertEqual(set(rows), {"shop-relaunch", "payment-options", "product-filters"})
+        self.assertEqual(rows["payment-options"]["new_sources"][0]["slug"], "2026-11-20-supplier-call")
+
+    def test_citing_the_source_settles_a_page(self):
+        p = store.wiki_stems(self.cfg)["payment-options"]
+        p.write_text(p.read_text(encoding="utf-8") + "\nHigher fee (Source: [[2026-11-20-supplier-call]]).\n", encoding="utf-8")
+        self.assertNotIn("payment-options", self.slugs())
+
+    def test_request_goes_through_the_inbox(self):
+        actions.care(self.cfg, "payment-options", "request")
+        self.assertNotIn("payment-options", self.slugs())
+        e = knowledge.inbox(self.cfg)[0]
+        self.assertEqual((e["kind"], e["id"], e["sources"]),
+                         ("page", "payment-options", ["Wiki/work/sources/2026-11-20-supplier-call.md"]))
+        actions.integrated(self.cfg, "payment-options")
+        self.assertEqual(knowledge.inbox(self.cfg), [])
+        self.assertNotIn("update_requested", self.page("payment-options"))
+        self.assertEqual(str(self.page("payment-options")["last_verified"]), store.today())
+
+    def test_verify_rest_and_clear(self):
+        before = store.wiki_stems(self.cfg)["shop-relaunch"].read_text(encoding="utf-8")
+        actions.care(self.cfg, "shop-relaunch", "rest")
+        self.assertNotIn("shop-relaunch", self.slugs())
+        actions.care(self.cfg, "shop-relaunch", "clear")
+        self.assertEqual(store.wiki_stems(self.cfg)["shop-relaunch"].read_text(encoding="utf-8"), before)
+        actions.care(self.cfg, "shop-relaunch", "verify")
+        self.assertNotIn("shop-relaunch", self.slugs())
+        with self.assertRaises(KeyError):
+            actions.care(self.cfg, "no-such-page", "verify")
+
+    def test_the_daily_share_ends(self):
+        self.cfg.data["knowledge"]["per_day"] = 2
+        left = lambda: len(server.state(self.cfg)["care"])
+        self.assertEqual(left(), 2)
+        for n, slug in enumerate(["shop-relaunch", "payment-options"]):
+            actions.care(self.cfg, slug, ["rest", "request"][n])
+            self.assertEqual(left(), 1 - n)
+        self.assertEqual(len(self.slugs()), 1)
+
+    def test_thought(self):
+        src = "2026-12-01-shop-newsletter"
+        self.assertEqual(len(knowledge.unread(self.cfg)[0]["signals"]), 2)
+        actions.read_source(self.cfg, src, "We should try real photos.")
+        self.assertEqual(knowledge.unread(self.cfg), [])
+        text = store.wiki_stems(self.cfg)["shop-trends"].read_text(encoding="utf-8")
+        self.assertIn("(Source: [[2026-12-01-shop-newsletter]]).\n", text)
+        e = knowledge.inbox(self.cfg)[0]
+        self.assertEqual((e["kind"], e["text"]), ("thought", "We should try real photos."))
+        p = store.wiki_stems(self.cfg)["shop-trends"]
+        p.write_text(text + f"\nPosition (Thought: [[{e['id']}]]).\n", encoding="utf-8")
+        self.assertEqual(knowledge.inbox(self.cfg), [])
+        actions.care(self.cfg, "shop-trends", "verify")  # the link to the thought is not a broken link
+
+    def test_areas_changes_and_diff(self):
+        import subprocess
+        areas = {a["area"]: a for a in knowledge.overview(self.cfg)["areas"]}
+        self.assertEqual((areas["work/topics"]["pages"], areas["work/topics"]["behind"]), (3, 2))
+        self.assertFalse(knowledge.changes(self.cfg, 30)["git"])
+        git = lambda *a: subprocess.run(["git", *a], cwd=self.vault, check=True, capture_output=True)
+        git("init", "-q")
+        git("add", "-A")
+        git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "x", "--date=2026-01-01T00:00:00")
+        rows = knowledge.changes(self.cfg, 30)["rows"]  # younger than the period: everything is new
+        self.assertIn("shop-trends", [r["slug"] for r in rows])
+        self.assertNotIn("2026-12-01-shop-newsletter", [r["slug"] for r in rows])
+        self.assertIn(["add", "# Shop trends"], knowledge.diff(self.cfg, "shop-trends", 30)["runs"])
+        new = store.wiki_stems(self.cfg)["shop-trends"].with_name("brand-new.md")
+        new.write_text("---\ntitle: New\ntype: thema\nupdated: 2026-12-01\n---\n\nHello.\n", encoding="utf-8")
+        self.assertIn(("brand-new", 7), [(r["slug"], r["added"]) for r in knowledge.changes(self.cfg, 30)["rows"]])
+        self.assertIn(["add", "Hello."], knowledge.diff(self.cfg, "brand-new", 30)["runs"])
+        with self.assertRaises(KeyError):
+            knowledge.diff(self.cfg, "../cockpit", 30)
+
+    def test_vault_check(self):
+        import time
+        fake = ("import sys; q = sys.stdin.read(); "
+                "sys.exit('boom') if 'planning' in q else print('Text.\\nPAGES: [[payment-options]], [[other]]')")
+        runner = questions.Runner(self.cfg)
+        with self.assertRaises(actions.Invalid):
+            runner.start()
+        self.cfg.data["commands"]["ask"] = [sys.executable, "-c", fake]
+        runner.start()
+        for _ in range(200):
+            if not runner.state()["active"]:
+                break
+            time.sleep(0.05)
+        st = runner.state()
+        self.assertEqual((st["error"], st["done"], [r["hit"] for r in st["results"]]), ("", 4, [True, False, False, False]))
+        last = questions.runs(self.cfg)[0]
+        self.assertEqual((last["hits"], last["total"]), (1, 4))
+        self.assertTrue(last["rows"]["Who runs the planning round?"]["failed"])
 
 
 if __name__ == "__main__":

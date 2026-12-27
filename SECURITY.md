@@ -9,7 +9,9 @@ started it and offers no tool to answer, close or decide. An agent that can also
 edit files directly can still bypass it, so keep the vault in git.
 
 The cockpit reads and writes files in the vault you point it at, and can run
-the lint and index commands configured in that vault's `cockpit.json`. Only
+the lint, index and ask commands configured in that vault's `cockpit.json`. The ask
+command usually starts Claude, which sends vault content to its provider. It is
+off by default and only runs after you start a vault check. Only
 use it with vaults and configuration files you trust.
 
 To report a vulnerability, open a private security advisory on GitHub

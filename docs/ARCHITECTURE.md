@@ -13,6 +13,7 @@ up after a few weeks of use:
 | Symptom | Cause | Effect |
 |---|---|---|
 | The open-questions page grows to hundreds of lines | Every ingest appends, nobody closes | Real questions drown, stale ones never leave |
+| Pages fall behind their sources | An ingest updates some pages and misses others | The wiki sounds certain and is out of date |
 | Decisions blur into the model's last rewrite | A rewrite is the model's reading, not a commitment someone made | Settled questions get reopened |
 
 ### Target state
@@ -35,7 +36,7 @@ up after a few weeks of use:
 ### Scope
 
 In scope: open items, the decision register, the generated overview, evidence,
-log. Out of scope: ingest, search, wiki page authoring. Those stay with the agent.
+log, and the state of the wiki (stale pages, changes, unread sources, fixed questions). Out of scope: ingest, search, wiki page authoring. Those stay with the agent.
 
 ## 2. Architecture principles
 
@@ -49,7 +50,7 @@ log. Out of scope: ingest, search, wiki page authoring. Those stay with the agen
 | P6 | **Generated, not edited** | Two writers on one page diverge | The overview page is rebuilt from item files on every change |
 | P7 | **Files over database** | The vault must stay readable in any editor | Markdown plus frontmatter, documented in [`spec/`](../spec/FORMAT.md) |
 | P8 | **Configuration over code** | Every vault has its own vocabulary | Paths, status values and field names live in `cockpit.json` |
-| P9 | **Local only** | Vault content is private | Binds to `127.0.0.1`, no external calls, no dependencies |
+| P9 | **Local only** | Vault content is private | Binds to `127.0.0.1`, no external calls of its own, no dependencies. The vault check runs a command the owner configured and starts |
 
 ## 3. Business architecture
 
@@ -73,6 +74,9 @@ log. Out of scope: ingest, search, wiki page authoring. Those stay with the agen
 | Close items | ✓ (triage, discard) | |
 | Record decision | ✓ | drafts sections only |
 | Change decision status | ✓ | |
+| Find pages behind their sources | sees them in the cockpit | ✓ (`stale`) |
+| Update such a page | requests it, confirms it, or lets it rest | ✓ (inbox, `done`) |
+| Add an own thought to a source | ✓ | links it, never rewords it |
 | Flag decision for review | | ✓ (`add --decision`) |
 
 ### Value stream: from question to settled knowledge
@@ -133,6 +137,8 @@ erDiagram
 | Open item | `Wiki/open/O-0001.md` | Item file | Cockpit, agent via CLI |
 | Decision | `Wiki/<domain>/decisions/<date>-<slug>.md` | Decision file | Cockpit (status), agent (draft sections) |
 | RAW evidence | `RAW/chat/`, `RAW/decisions/` | RAW file | Cockpit, create only |
+| Thought | `RAW/thoughts/<date>-<source>.md` | RAW file | Cockpit, create only |
+| Care fields | `last_verified`, `update_requested`, `rest_until` on wiki pages | Page file | Cockpit, agent (`done`) |
 | Overview | `Wiki/open.md` | Derived | Generator only |
 | Log | `Wiki/log.md` | Append only | Every transaction |
 | Index | `Wiki/index.md` | Derived | The vault's own index command |
@@ -264,13 +270,15 @@ stateDiagram-v2
 
 | Component | File | Responsibility |
 |---|---|---|
-| Web UI | `web/index.html` | Single page, vanilla JS, no build step. Views: Today, questions, item, register, decision, suggestions, inbox, new. German and English, light and dark. Built for the desktop |
+| Web UI | `web/index.html` | Single page, vanilla JS, no build step. Views: Today, questions, item, register, decision, suggestions, knowledge, changes, reading, vault check, inbox, new. German and English, light and dark. Built for the desktop |
 | HTTP API | `server.py` | `GET /api/state`, `POST /api/...` for every action. Host, Origin and token checks |
 | MCP server | `mcp.py` | The agent's actions as tools on stdin/stdout. No tool answers, closes or decides |
-| CLI | `cli.py` | `serve`, `mcp`, `migrate`, `generate`, `list`, `add`, `inbox`, `done`, `suggest` |
+| CLI | `cli.py` | `serve`, `mcp`, `migrate`, `generate`, `list`, `add`, `inbox`, `done`, `suggest`, `stale` |
 | Actions | `actions.py` | Business logic of every change, one transaction each |
 | Transaction | `txn.py` | Lock, RAW guard, rollback, generators, checks, lint, git |
 | Reader | `store.py` | Parses items and decisions, attaches review hints |
+| Knowledge | `knowledge.py` | Read only: links between pages, stale pages, areas, changes from git, unread signals, the inbox |
+| Vault check | `questions.py` | Runs `commands.ask` per fixed question in the background, compares the named pages, saves the run |
 | Frontmatter | `fm.py` | Reads a YAML subset, edits single keys in place without reflowing the header |
 | Overview | `generate.py` | Builds `open.md`: review hints, by domain, waiting, inbox, recently closed, archive |
 | Migration | `migrate.py` | Splits a hand-kept overview into item files, with triage suggestions |
@@ -282,16 +290,21 @@ stateDiagram-v2
 
 | Interface | Consumer | Contract |
 |---|---|---|
-| `GET /api/state` | Web UI | `{config, today, items[], decisions[]}` |
+| `GET /api/state` | Web UI | `{config, today, items[], decisions[], care[], reading[], inbox[]}` |
+| `GET /api/{knowledge,changes,diff,check}` | Web UI | loaded when a view needs them |
+| `POST /api/pages/{name}/{request,verify,rest,clear}` | Web UI | care for a page |
+| `POST /api/read/{source}` | Web UI | `{text}`, empty for read without a note |
+| `POST /api/check/{start,cancel}` | Web UI | vault check |
 | `POST /api/items` | Web UI | create item |
 | `POST /api/items/{id}/{answer,snooze,reopen,discard,duplicate,owner}` | Web UI | item actions |
 | `POST /api/triage` | Web UI | `{verdicts: [{id, verdict, other?}]}` |
 | `POST /api/decisions` | Web UI | create decision |
 | `POST /api/decisions/{slug}/{confirm,keep,supersede,withdraw}` | Web UI | review actions |
-| `vault-cockpit mcp` | Agent | `get_inbox`, `list_open_items`, `get_open_item`, `list_decisions`, `get_decision`, `add_open_item`, `suggest_triage`, `mark_integrated` |
+| `vault-cockpit mcp` | Agent | `get_inbox`, `list_stale_pages`, `list_open_items`, `get_open_item`, `list_decisions`, `get_decision`, `add_open_item`, `suggest_triage`, `mark_integrated` |
 | `vault-cockpit inbox --json` | Agent | entries queued for integration |
 | `vault-cockpit add / suggest / done` | Agent | capture, propose, report back |
 | `commands.lint`, `commands.index` | Cockpit | external vault tools, run in the vault root |
+| `commands.ask` | Cockpit | prompt on standard input, answer with a `PAGES:` line on standard output |
 
 Errors: `400` invalid input, `404` unknown item or decision, `409` checks
 failed (nothing written), `403` wrong host, origin or token.
@@ -348,7 +361,7 @@ is built (solution building blocks, SBB).
 | Quality | No partial writes; every change passes the vault's own lint |
 | Quality | Every vault file stays readable and editable without the cockpit |
 | Constraint | No third-party dependencies, Python 3.9 |
-| Constraint | Never push, never call external services |
+| Constraint | Never push, never call external services. Only `commands.ask` may, after the owner starts it |
 | Constraint | Existing frontmatter is edited key by key, never reformatted |
 
 ### Checks in detail
@@ -372,6 +385,8 @@ links, RAW sources, and at most one valid decision per subject.
 | Decisions edited by the agent | Status set by the owner only | Review actions, register view | Done |
 | Agent edits overview by hand | Agent uses `add` / `suggest` / `done` | Skill | Done |
 | Rules checked after the fact | Rules enforced while writing | MCP server exposing the same actions to the agent | Done (`mcp`) |
+| Pages fall behind unnoticed | Ranked list, a few a day | `knowledge.py`, Today and Knowledge views | Done |
+| No measure of retrieval quality | Fixed questions with expected pages | Vault check | Done |
 | Single owner | Several owners | Owner list exists; per-owner views and notifications | Open |
 
 ## 10. Risks

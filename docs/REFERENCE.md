@@ -10,7 +10,8 @@ vault-cockpit [--vault PATH] generate
 vault-cockpit [--vault PATH] list [--all] [--json]
 vault-cockpit [--vault PATH] add TITLE [--text ..] [--page SLUG]... [--decision SLUG] [--origin ..]
 vault-cockpit [--vault PATH] inbox [--json]
-vault-cockpit [--vault PATH] done ID_OR_SLUG
+vault-cockpit [--vault PATH] done ID_OR_SLUG_OR_PAGE
+vault-cockpit [--vault PATH] stale [--json]
 vault-cockpit [--vault PATH] suggest ID {done,stale,duplicate,keep} REASON
 ```
 
@@ -32,6 +33,49 @@ The most important ones:
 | `git.commit` | One commit per action |
 | `obsidian_vault` | Open wiki links in Obsidian |
 | `check_links`, `required_fields` | How strict the built-in page check is |
+| `types.source` | The type of your source pages, one word or a list |
+| `page_fields` | The vault's field names for `updated`, `source_date`, `verified`, `requested`, `rest_until` |
+| `knowledge` | Pages per day, rest period, status words for active and finished pages, types that count more |
+| `unread_marker` | Text that marks signals you have not read, for example `[unread]` |
+| `paths.raw_thoughts` | Where your own thoughts are stored |
+| `paths.questions`, `paths.question_runs`, `commands.ask` | The vault check, see below |
+
+## Pages behind their sources
+
+A page is listed when a source page refers to it, is younger than its last check, and is not
+linked or cited on the page. The last check is the later of `updated` and `last_verified`. The
+age of a source is its `source_date`, or the date at the start of its file name.
+
+Pages rank higher with more new sources and more links from other pages, and active projects
+count more. A source that touches many pages, such as a weekly scan, counts less for each of
+them. Finished pages and pages with a date in their name are left out.
+
+| Action | On the page |
+|---|---|
+| Let Claude update it | `update_requested: <today>`. The page moves to Claude's inbox until Claude reports it back |
+| Still correct | `last_verified: <today>` |
+| Leave it for 3 months | `rest_until: <date>` |
+
+## Vault check
+
+Write your questions into a Markdown table and name the page that should carry each answer.
+Several pages can be separated by commas.
+
+```
+| # | Question | Expected page |
+|---|---|---|
+| 1 | Which payment methods could the shop offer? | payment-options |
+```
+
+```json
+"paths": {"questions": "checks/questions.md", "question_runs": "checks/runs"},
+"commands": {"ask": ["claude", "-p", "--allowedTools", "Read,Grep,Glob"]}
+```
+
+The cockpit starts this command once per question in the vault folder, with the prompt on
+standard input, three at a time. It counts a hit if the answer names the expected page. This uses
+your Claude plan or API credit, so the cockpit asks before each run. The result, including the
+answers that missed, is saved as a Markdown file in `question_runs`.
 
 ## MCP server
 
@@ -40,7 +84,8 @@ The most important ones:
 
 | Tool | Writes | Purpose |
 |---|---|---|
-| `get_inbox` | | Your answers and decision drafts that still have to be worked into the pages |
+| `get_inbox` | | Your answers, decision drafts, pages to update and thoughts that still have to be worked in |
+| `list_stale_pages` | | Pages behind their sources, the most important first |
 | `list_open_items`, `get_open_item` | | Search and read questions |
 | `list_decisions`, `get_decision` | | Search and read the register |
 | `add_open_item` | ✓ | Record a question, or a review hint on a decision |

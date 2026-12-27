@@ -4,7 +4,7 @@ import json
 import os
 import sys
 
-from . import __version__, actions, config, generate, migrate, store
+from . import __version__, actions, config, generate, knowledge, migrate, store
 from .txn import CheckFailed, Transaction
 
 
@@ -12,8 +12,31 @@ def _vault(args):
     v = args.vault or os.environ.get("VAULT_COCKPIT_VAULT") or "."
     cfg = config.load(v)
     if not cfg.path("wiki").is_dir():
-        sys.exit(f"no wiki folder at {cfg.path('wiki')}; pass --vault or add cockpit.json")
+        sys.exit(_no_wiki(cfg))
     return cfg
+
+
+def _no_wiki(cfg):
+    """Say what to do next instead of only what is missing."""
+    msg = f"no wiki folder at {cfg.path('wiki')}"
+    if not cfg.vault.is_dir():
+        return f"no folder at {cfg.vault}; pass the path of your vault with --vault"
+    if (cfg.vault / "cockpit.json").exists():
+        return msg + "; check paths.wiki in cockpit.json"
+    found = sorted(d.name for d in cfg.vault.iterdir()
+                   if d.is_dir() and not d.name.startswith(".") and next(d.rglob("*.md"), None))
+    if any(cfg.vault.glob("*.md")):
+        found.append(".")
+    if not found:
+        return msg + "; there are no Markdown files in this folder, pass the path of your vault with --vault"
+    w = found[0]
+    pre = "" if w == "." else w + "/"
+    example = {"paths": {"wiki": w, "items": f"{pre}open", "overview": f"{pre}open.md", "log": f"{pre}log.md",
+                         "decisions": [f"{pre}decisions"]}}
+    return (f"{msg}\nFolders with Markdown files: {', '.join(found)}\n\n"
+            f"Save this as {cfg.vault / 'cockpit.json'} and adjust it if another folder is the right one:\n\n"
+            f"{json.dumps(example, indent=2)}\n\n"
+            "Or let Claude Code do the setup: https://github.com/rammc/vault-cockpit/blob/main/docs/SETUP_PROMPT.md")
 
 
 def _print(obj, as_json):
@@ -53,8 +76,11 @@ def main(argv=None):
     i = sub.add_parser("inbox", help="answers and decision drafts queued for Claude")
     i.add_argument("--json", action="store_true")
 
+    st = sub.add_parser("stale", help="wiki pages that newer sources refer to")
+    st.add_argument("--json", action="store_true")
+
     d = sub.add_parser("done", help="Claude reports an inbox entry as integrated")
-    d.add_argument("target", help="item id or decision slug")
+    d.add_argument("target", help="item id, decision slug or page name")
 
     sg = sub.add_parser("suggest", help="Claude proposes a triage verdict for an item")
     sg.add_argument("id")
@@ -97,12 +123,13 @@ def main(argv=None):
                 tx.write(cfg.path("overview"), generate.overview(cfg))
             print(cfg["paths"]["overview"])
         elif args.cmd == "inbox":
-            rows = [{"kind": "item", "id": i["id"], "title": i["title"], "path": i["path"], "sources": i["sources"]}
-                    for i in store.items(cfg) if i["integrate"]]
-            rows += [{"kind": "decision", "id": d["slug"], "title": d["title"], "path": d["path"], "sources": d["sources"]}
-                     for d in store.decisions(cfg, with_hints=False) if d["integrate"]]
+            rows = knowledge.inbox(cfg)
             _print(rows if args.json else [f"{r['kind']:8} {r['id']}  {r['title']}\n         {r['path']}" for r in rows],
                    args.json)
+        elif args.cmd == "stale":
+            rows = knowledge.stale(cfg)
+            _print(rows if args.json else [f"{len(r['new_sources']):3} new since {max(r['updated'], r['verified'])}  {r['slug']}"
+                                           for r in rows], args.json)
         elif args.cmd == "done":
             _print(actions.integrated(cfg, args.target)["files"], False)
         elif args.cmd == "suggest":

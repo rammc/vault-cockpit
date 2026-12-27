@@ -95,6 +95,14 @@ Answers: `RAW/chat/<date>-<id>.md` with `title`, `date`, `from`, `channel`,
 `regarding` and the answer as a block quote. Decisions:
 `RAW/decisions/<date>-<slug>.md` with `title`, `date`, `decided_by`, `channel`,
 `note` and the statement as a block quote. Triage: one RAW note per batch.
+Own thoughts: `RAW/thoughts/<date>-<source>.md` with `title`, `date`, `from`,
+`channel`, `about` and the text as written. Wiki pages link them as `[[<file name>]]`.
+
+## Care fields on wiki pages
+
+All optional: `last_verified` (someone checked the page on this date),
+`update_requested` (queued for the agent since), `rest_until` (not listed before
+this date). Signals the owner has not read end with the vault's `unread_marker`.
 
 ## Log
 

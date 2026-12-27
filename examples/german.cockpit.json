@@ -6,7 +6,7 @@
   "owners": [],
   "domains": ["beruflich", "apps", "privat"],
   "obsidian_vault": "Mein Vault",
-  "types": {"item": "offen", "decision": "entscheidung"},
+  "types": {"item": "offen", "decision": "entscheidung", "source": "quelle"},
   "channel": "Vault Cockpit",
   "paths": {
     "wiki": "Wiki",
@@ -15,7 +15,8 @@
     "log": "Wiki/log.md",
     "decisions": ["Wiki/*/entscheidungen"],
     "raw_answers": "RAW/chat",
-    "raw_decisions": "RAW/entscheidungen"
+    "raw_decisions": "RAW/entscheidungen",
+    "raw_thoughts": "RAW/gedanken"
   },
   "item_status": {
     "open": "offen", "waiting": "wartet", "answered": "beantwortet", "discarded": "verworfen", "duplicate": "doppelt"
@@ -32,6 +33,9 @@
     "decided_by": "entschieden_von", "decided_on": "entschieden_am", "subject": "gegenstand",
     "supersedes": "ersetzt", "superseded_by": "ersetzt_durch"
   },
+  "page_fields": {"source_date": "source_date", "verified": "last_verified"},
+  "knowledge": {"active_status": ["aktiv"], "finished_status": ["abgeschlossen"], "boost_types": ["projekt"]},
+  "unread_marker": "[nicht gelesen]",
   "unconfirmed_trigger_marker": "noch nicht bestätigt",
   "commands": {
     "lint": ["python3", "_tools/lint.py"],

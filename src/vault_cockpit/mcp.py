@@ -11,7 +11,7 @@ import json
 import os
 import sys
 
-from . import __version__, actions, store
+from . import __version__, actions, knowledge, store
 from .txn import CheckFailed
 
 MODERN = "2026-07-28"
@@ -75,12 +75,13 @@ def get_decision(cfg, slug):
 
 
 def get_inbox(cfg):
-    rows = [{"kind": "item", "id": i["id"], "title": i["title"], "status": i["status"], "path": i["path"],
-             "pages": i["pages"], "answer": i["last_answer"], "sources": i["sources"]}
-            for i in store.items(cfg) if i["integrate"]]
-    rows += [{"kind": "decision", "id": d["slug"], "title": d["title"], "status": d["status"], "path": d["path"],
-              "sources": d["sources"]} for d in store.decisions(cfg, with_hints=False) if d["integrate"]]
+    rows = knowledge.inbox(cfg)
     return {"total": len(rows), "entries": rows}
+
+
+def list_stale_pages(cfg, limit=20):
+    rows = knowledge.stale(cfg)
+    return {"total": len(rows), "pages": rows[:limit]}
 
 
 def add_open_item(cfg, title, text="", domain="", pages=(), decision="", origin=""):
@@ -92,8 +93,11 @@ def suggest_triage(cfg, id, verdict, reason, duplicate_of=""):
 
 
 def mark_integrated(cfg, id):
-    if id not in [e["id"] for e in get_inbox(cfg)["entries"]]:
+    kind = {e["id"]: e["kind"] for e in get_inbox(cfg)["entries"]}.get(id)
+    if kind is None:
         raise actions.Invalid(f"{id} is not in the inbox")
+    if kind == "thought":
+        raise actions.Invalid("a thought leaves the inbox by itself once a wiki page links it")
     return actions.integrated(cfg, id)
 
 
@@ -113,8 +117,13 @@ def _tool(fn, title, description, props=None, required=(), writes=False):
 
 _ALL = [
     _tool(get_inbox, "Read the inbox",
-          "Answers and decision drafts the human entered in the cockpit that still have to be worked into the wiki "
-          "pages. `answer` holds the human's exact words."),
+          "What the human handed over in the cockpit. item and decision: work the answer into the wiki pages; `answer` "
+          "holds the exact words. page: bring it up to date from the listed sources. thought: link the human's own "
+          "note on the pages it concerns, without rewording it."),
+    _tool(list_stale_pages, "List pages behind their sources",
+          "Wiki pages that newer sources refer to but that do not mention them yet, the most important first. Read the "
+          "sources, then update the page and its date. Good for a maintenance run.",
+          {"limit": {"type": "integer", "minimum": 1, "maximum": 200, "description": "Default 20"}}),
     _tool(list_open_items, "List open items",
           "Open and waiting questions, newest first. Search here before adding a question.",
           {"query": _s("Words that all have to occur in the title, text, origin or pages"),
@@ -145,8 +154,8 @@ _ALL = [
            "reason": _s("A reason the human can check at a glance, with the source"),
            "duplicate_of": _s("The other item's id. Required for duplicate.")}, ["id", "verdict", "reason"], writes=True),
     _tool(mark_integrated, "Report an inbox entry as worked in",
-          "Take an entry out of the inbox after its answer is on the wiki pages. It does not close or decide anything.",
-          {"id": _s("Item id or decision slug from get_inbox")}, ["id"], writes=True),
+          "Take an item, decision or page out of the inbox after the wiki is up to date. It does not close or decide anything.",
+          {"id": _s("Id of an item, decision or page from get_inbox")}, ["id"], writes=True),
 ]
 TOOLS = {name: (fn, spec) for name, fn, spec in _ALL}
 

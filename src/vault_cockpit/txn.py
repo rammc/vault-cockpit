@@ -252,6 +252,7 @@ def builtin_check(cfg, paths):
                 problems.append(f"{r}: source does not exist: {s}")
         if stems is None:
             stems = {q.stem for q in cfg.path("wiki").rglob("*.md")}
+            stems |= {q.stem for q in cfg.path("raw_thoughts").glob("*.md")}  # own thoughts are linked directly
         for link in (fm.links(body) if cfg["check_links"] else []):
             if link.startswith("attachments/"):
                 continue
