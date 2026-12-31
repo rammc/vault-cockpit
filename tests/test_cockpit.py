@@ -189,6 +189,8 @@ class ItemActionsTest(VaultCase):
         actions.snooze(self.cfg, "O-0003", "2026-01-01", "sam@example.com\n## x")
         self.assertEqual(self.item("O-0003")["status"], "waiting")
         self.assertIn("asked sam@example.com ## x by email, waiting until 2026-01-01", self.item("O-0003")["history"][-1])
+        actions.snooze(self.cfg, "O-0003", "2026-01-02", "")
+        self.assertIn("asked by email, waiting until 2026-01-02", self.item("O-0003")["history"][-1])
         actions.reopen(self.cfg, "O-0003")
         actions.discard(self.cfg, "O-0006", "Export bug, fixed upstream.")
         self.assertEqual(len(self.item("O-0006")["sources"]), 1)

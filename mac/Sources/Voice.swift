@@ -13,11 +13,21 @@ final class Voice: NSObject, WKScriptMessageHandlerWithReply {
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
         guard message.frameInfo.isMainFrame, message.frameInfo.securityOrigin.host == "127.0.0.1",
               let body = message.body as? [String: String] else { return (nil, "not allowed") }
-        guard #available(macOS 26, *) else { return (["dictate": false, "local": false], nil) }
+        switch body["do"] {
+        case "mail":
+            do { try await Mail.open(body["url"] ?? "") } catch { return (nil, error.localizedDescription) }
+            return (true, nil)
+        case "mailapp":
+            if let view { Mail.menu().popUp(positioning: nil, at: Self.point(body), in: view) }
+            try? await Task.sleep(for: .milliseconds(50))  // the choice arrives just after the menu has closed
+            return (Mail.name, nil)
+        default: break
+        }
+        guard #available(macOS 26, *) else { return (["dictate": false, "local": false, "mail": Mail.name], nil) }
         do {
             switch body["do"] {
             case "info":
-                return (["dictate": SpeechTranscriber.isAvailable, "local": SystemLanguageModel.default.isAvailable], nil)
+                return (["dictate": SpeechTranscriber.isAvailable, "local": SystemLanguageModel.default.isAvailable, "mail": Mail.name], nil)
             case "start":
                 cancel()
                 let new = Dictation { [weak self] text in self?.show(text) }
@@ -29,8 +39,7 @@ final class Voice: NSObject, WKScriptMessageHandlerWithReply {
                 }
                 return (Microphone.current?.localizedName ?? "", nil)
             case "mic":
-                let at = NSPoint(x: Double(body["x"] ?? "") ?? 0, y: Double(body["y"] ?? "") ?? 0)
-                if let view { Microphone.menu().popUp(positioning: nil, at: at, in: view) }
+                if let view { Microphone.menu().popUp(positioning: nil, at: Self.point(body), in: view) }
                 return (true, nil)
             case "stop":
                 guard let now = session as? Dictation else { return ("", nil) }
@@ -49,6 +58,10 @@ final class Voice: NSObject, WKScriptMessageHandlerWithReply {
         } catch {
             return (nil, error.localizedDescription)
         }
+    }
+
+    private static func point(_ body: [String: String]) -> NSPoint {
+        NSPoint(x: Double(body["x"] ?? "") ?? 0, y: Double(body["y"] ?? "") ?? 0)
     }
 
     func cancel() {

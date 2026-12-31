@@ -60,7 +60,7 @@ def confirm(cfg):
 ITEM_ACTIONS = {
     "answer": lambda cfg, i, b: actions.answer(cfg, i, b.get("text", ""), b.get("then", "integrate"), b.get("decision"), b.get("due", ""),
                                                  b.get("dictated", "")),
-    "snooze": lambda cfg, i, b: actions.snooze(cfg, i, b.get("due", ""), b.get("asked", "")),
+    "snooze": lambda cfg, i, b: actions.snooze(cfg, i, b.get("due", ""), b.get("asked")),
     "reopen": lambda cfg, i, b: actions.reopen(cfg, i),
     "discard": lambda cfg, i, b: actions.discard(cfg, i, b.get("text", ""), b.get("dictated", "")),
     "duplicate": lambda cfg, i, b: actions.duplicate(cfg, i, b.get("other", "")),

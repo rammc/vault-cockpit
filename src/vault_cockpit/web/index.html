@@ -115,6 +115,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--field);border-
 .seg button:hover:not(:disabled){color:var(--ink)}.seg [aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px #0003}
 .told{flex-basis:100%;padding:0 7px 2px;font-size:12.5px;color:var(--muted)}.told:empty{display:none}.told.warn{color:var(--amber-ink)}
 @media (prefers-reduced-motion:reduce){.tool.busy svg{animation:none}}
+.duo{display:inline-flex;gap:1px}.duo .btn:first-child:not(:last-child){border-radius:8px 0 0 8px}.duo .btn+.btn{border-radius:0 8px 8px 0;padding:0 9px;display:grid;place-items:center}.duo svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .who{font-size:14px;color:var(--amber-ink)}
 .calm{padding:15vh 24px;text-align:center;color:var(--muted)}.calm h2{color:var(--ink);margin-bottom:6px}
 details>summary{cursor:pointer;font-size:14px;color:var(--ink2)}
@@ -316,8 +317,8 @@ const I18N = {
     id:"ID", item:"Item", pages:"Pages", since:"Since", days:"d",
     w_start:"Dictate", w_stop:"Stop", w_smooth:"Smooth", w_mail:"Write email", w_undo:"Back to the original", w_with:"Who does the wording", w_by_mac:"Local", w_by_claude:"Claude", w_by_mac_t:"The model on this Mac. Nothing leaves the computer.", w_by_claude_t:"Claude words it better, but the text goes to Anthropic.", w_mic:"Choose microphone", w_hears:"Listening: {m}",
     w_wait:"One moment…", w_sends_smooth:"The text and your page titles go to Anthropic.", w_sends_mail:"The text and the question go to Anthropic.", w_check:"Please compare, these changed: {w}", w_empty:"No answer came back. Your text is unchanged.", w_notes:"Notes are enough. The question itself is sent along as background.",
-    ask:"Ask someone", m_to:"To", m_subject:"Subject", m_text:"Message", m_due:"Back on the list on", m_go:"Save and open in mail program", m_bad:"Please enter a valid email address.",
-    m_note:"Your mail program opens with a draft; you send it there. The item waits until the date, and its history notes whom you asked.",
+    ask:"Ask someone", m_to:"To", m_subject:"Subject", m_text:"Message", m_due:"Back on the list on", m_go:"Save and open in mail program", m_go_in:"Save and open in {app}", m_app:"Choose mail program", m_to_ph:"Optional, you can also fill it in there", m_bad:"Please enter a valid email address.",
+    m_note:"Your mail program opens with a draft; you send it there. The item waits until the date, and if you name somebody here, its history notes whom you asked.",
     m_hello:"Hello,", m_ask:"could you help me with this question?", m_bye:"Thank you and best regards",
     answer:"Answer", later:"Later", discard:"Discard", dup:"Duplicate", reopen:"Reopen",
     back_list:"← Back to the list", back_reg:"← Back to the register",
@@ -438,8 +439,8 @@ const I18N = {
     id:"ID", item:"Punkt", pages:"Betrifft", since:"Seit", days:"T",
     w_start:"Diktieren", w_stop:"Fertig", w_smooth:"Glätten", w_mail:"Formulieren", w_undo:"Zurück zum Original", w_with:"Wer formuliert", w_by_mac:"Lokal", w_by_claude:"Claude", w_by_mac_t:"Das Modell auf diesem Mac. Nichts verlässt den Rechner.", w_by_claude_t:"Claude formuliert besser, der Text geht dafür an Anthropic.", w_mic:"Mikrofon wählen", w_hears:"Hört zu: {m}",
     w_wait:"Einen Moment…", w_sends_smooth:"Der Text und deine Seitentitel gehen an Anthropic.", w_sends_mail:"Der Text und die Frage gehen an Anthropic.", w_check:"Bitte vergleichen, hier hat sich etwas geändert: {w}", w_empty:"Es kam keine Antwort. Dein Text ist unverändert.", w_notes:"Stichworte genügen. Die Frage selbst wird als Hintergrund mitgegeben.",
-    ask:"Nachfragen", m_to:"An", m_subject:"Betreff", m_text:"Nachricht", m_due:"Wieder auf der Liste am", m_go:"Speichern und im Mailprogramm öffnen", m_bad:"Bitte eine gültige E-Mail-Adresse eingeben.",
-    m_note:"Dein Mailprogramm öffnet sich mit einem Entwurf, abgeschickt wird er dort. Der Punkt wartet bis zum Datum, im Verlauf steht, wen du gefragt hast.",
+    ask:"Nachfragen", m_to:"An", m_subject:"Betreff", m_text:"Nachricht", m_due:"Wieder auf der Liste am", m_go:"Speichern und im Mailprogramm öffnen", m_go_in:"Speichern und in {app} öffnen", m_app:"Mailprogramm wählen", m_to_ph:"Optional, geht auch später im Mailprogramm", m_bad:"Bitte eine gültige E-Mail-Adresse eingeben.",
+    m_note:"Dein Mailprogramm öffnet sich mit einem Entwurf, abgeschickt wird er dort. Der Punkt wartet bis zum Datum, und wenn du hier jemanden einträgst, steht im Verlauf, wen du gefragt hast.",
     m_hello:"Hallo,", m_ask:"kannst du mir bei dieser Frage weiterhelfen?", m_bye:"Vielen Dank und viele Grüße",
     answer:"Antworten", later:"Später", discard:"Verwerfen", dup:"Doppelt", reopen:"Wieder öffnen",
     back_list:"← Zurück zur Liste", back_reg:"← Zurück zum Register",
@@ -850,12 +851,12 @@ function itemTab(i, tab){
   if (tab === "ask") {
     const M = mailDraft(i), fld = (k, label, attrs) => `<div class="field"><label for="m-${k}">${esc(t(label))}</label><input type="text" class="wide" id="m-${k}" data-key="mail-${k}:${esc(i.id)}" value="${esc(M[k])}" ${attrs}></div>`;
     return `<form id="f" style="display:flex;flex-direction:column;gap:16px">
-      ${fld("to", "m_to", `required placeholder="name@example.com" autocomplete="off"`)}${fld("subject", "m_subject", "required")}
+      ${fld("to", "m_to", `placeholder="${esc(t("m_to_ph"))}" autocomplete="off"`)}${fld("subject", "m_subject", "required")}
       <div class="field"><label for="m-text">${esc(t("m_text"))}</label><div class="box"><textarea id="m-text" data-key="mail-text:${esc(i.id)}" rows="9" required>${esc(M.text)}</textarea>${tools("mail-text:"+i.id, "mail")}</div>${engines().length?`<span class="sub">${esc(t("w_notes"))}</span>`:""}</div>
       <div class="field"><label for="due">${esc(t("m_due"))}</label><div class="row"><input type="date" id="due" required value="${esc(M.due)}">${quick}</div></div>
       <div class="sub">${esc(t("m_note"))}</div>
       ${writes(chg + tail)}<div class="errslot"></div>
-      <div class="row"><button class="btn primary" type="submit">${esc(t("m_go"))}</button></div></form>`;
+      <div class="row"><div class="duo"><button class="btn primary" type="submit">${esc(goMail())}</button>${NATIVE.mail===undefined?"":`<button class="btn primary" type="button" id="mailapp" title="${esc(t("m_app"))}" aria-label="${esc(t("m_app"))}">${pic("mic")}</button>`}</div></div></form>`;
   }
   if (tab === "later") return `<form id="f" style="display:flex;flex-direction:column;gap:16px">
       <div class="field"><label for="due">${esc(t("until"))}</label><div class="row"><input type="date" id="due" required value="${esc(i.due>S.today?i.due:"")}">${quick}</div></div>
@@ -877,9 +878,11 @@ function mailDraft(i){
   return {to: d("to") ?? "", subject: d("subject") ?? i.title, due: inDays(7),
     text: d("text") ?? [t("m_hello"), t("m_ask"), i.title, t("m_bye") + (S.config.owner_name ? "\n" + S.config.owner_name : "")].join("\n\n")};
 }
+const goMail = () => NATIVE.mail ? t("m_go_in",{app:NATIVE.mail}) : t("m_go");
 function openMail(to, subject, text){
   const a = document.createElement("a"), q = s => encodeURIComponent(s.replace(/\r?\n/g, "\r\n"));
   a.href = `mailto:${to.split(/[,;]/).map(s => encodeURIComponent(s.trim()).replace(/%40/g, "@")).filter(Boolean).join(",")}?subject=${q(subject)}&body=${q(text)}`;
+  if (NATIVE.mail !== undefined) return mac({do:"mail", url:a.href}).catch(e => toast(e.message || String(e)));
   document.body.appendChild(a); a.click(); a.remove();
 }
 function bindItem(id){
@@ -889,6 +892,7 @@ function bindItem(id){
   document.querySelectorAll("[data-in]").forEach(b => b.addEventListener("click", () => { ($("#wdue")||$("#due")).value = inDays(+b.dataset.in); }));
   const done = () => { delete UI.draft[id]; resetForm(); if (!isToday()) location.hash = "#/open"; };
   document.querySelectorAll("[data-verdict]").forEach(b => b.addEventListener("click", () => act(b, "triage", {verdicts:[{id, verdict:b.dataset.verdict, other:i.duplicate_of}]}, b.dataset.verdict==="keep" ? () => {} : done)));
+  $("#mailapp")?.addEventListener("click", async e => { const at = $("#f .duo").getBoundingClientRect(); NATIVE.mail = await mac({do:"mailapp", x:String(at.left), y:String(at.bottom + 4)}); const b = $("#f .duo [type=submit]"); if (b) b.textContent = goMail(); });
   $("#more")?.addEventListener("toggle", e => { UI.more = e.target.open; });
   $("#setown")?.addEventListener("click", e => act(e.target, `items/${id}/owner`, {owner: $("#own").value}));
   $("#reopen")?.addEventListener("click", e => act(e.target, `items/${id}/reopen`, {}));
@@ -905,7 +909,7 @@ function bindItem(id){
       act(btn, `items/${id}/answer`, body, done);
     } else if (tab === "ask") {
       const [to, subject, text] = ["to","subject","text"].map(k => $("#m-"+k).value.trim());
-      if (!/^[^\s@,;]+@[^\s@,;]+(\s*[,;]\s*[^\s@,;]+@[^\s@,;]+)*$/.test(to)) { f.querySelector(".errslot").innerHTML = errBox({error: t("m_bad")}); $("#m-to").focus(); return; }
+      if (to && !/^[^\s@,;]+@[^\s@,;]+(\s*[,;]\s*[^\s@,;]+@[^\s@,;]+)*$/.test(to)) { f.querySelector(".errslot").innerHTML = errBox({error: t("m_bad")}); $("#m-to").focus(); return; }
       act(btn, `items/${id}/snooze`, {due: $("#due").value, asked: to}, () => { openMail(to, subject, text); done(); });
     } else if (tab === "later") act(btn, `items/${id}/snooze`, {due: $("#due").value}, done);
     else if (tab === "discard") act(btn, `items/${id}/discard`, {text: $("#why").value}, done);
