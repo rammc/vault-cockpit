@@ -30,7 +30,7 @@ if [ -d "$app/Contents/Resources/python" ]; then
   find "$app/Contents/Resources/python" -type f \( -name '*.so' -o -name '*.dylib' -o -path '*/bin/python3*' \) -print0 |
     while IFS= read -r -d '' f; do file -b "$f" | grep -q Mach-O && "${sign[@]}" "$f"; done
 fi
-"${sign[@]}" "$app"
+"${sign[@]}" --entitlements Entitlements.plist "$app"
 codesign --verify --deep --strict "$app"
 # start it once the way the app does: input is closed, so it ends at once
 probe=$(mktemp -d)

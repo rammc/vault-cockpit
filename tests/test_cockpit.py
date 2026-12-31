@@ -148,6 +148,37 @@ class ItemActionsTest(VaultCase):
         self.assertEqual(d["subject"], "release-order")
         self.assertTrue(d["integrate"])
 
+    def test_dictation_is_kept_beside_the_wording(self):
+        r = actions.answer(self.cfg, "O-0001", "Not before January.", dictated="uh not\n> before uh January")
+        raw = (self.vault / next(f for f in r["files"] if f.startswith("RAW/"))).read_text(encoding="utf-8")
+        self.assertIn("## Dictation, before it was edited\n\nuh not > before uh January\n", raw)
+        self.assertEqual(self.item("O-0001")["last_answer"]["text"], "Not before January.")
+        r = actions.answer(self.cfg, "O-0002", "Same words.", dictated=" Same  words.")
+        self.assertNotIn("Dictation", (self.vault / next(f for f in r["files"] if f.startswith("RAW/"))).read_text(encoding="utf-8"))
+        r = actions.create_decision(self.cfg, "Keep it", "keep-it", "We keep it.", dictated="we uh keep it")
+        self.assertIn("we uh keep it", (self.vault / next(f for f in r["files"] if f.startswith("RAW/"))).read_text(encoding="utf-8"))
+
+    @unittest.skipIf(sys.platform == "win32", "uses a shell script as claude")
+    def test_wording_with_claude(self):
+        from unittest import mock
+        from vault_cockpit import writing
+        folder = self.vault.parent / "bin"
+        folder.mkdir()
+        fake = folder / "claude"
+        fake.write_text('#!/bin/sh\necho warning >&2\npwd\necho "$@"\ncat\n', encoding="utf-8")
+        fake.chmod(0o755)
+        with mock.patch.object(writing.shutil, "which", return_value=str(fake)):
+            out = writing.claude(self.cfg, "smooth", "uh not before January", "en")["text"]
+            mail = writing.claude(self.cfg, "mail", "ask Sam", "de", question="Which?", context="Internal")["text"]
+        self.assertIn("--tools  --strict-mcp-config", out)
+        self.assertNotIn(str(self.vault), out)
+        self.assertNotIn("warning", out)
+        self.assertIn("Shop relaunch", out)
+        self.assertIn("Frage: Which?\n\nHintergrund: Internal", mail)
+        for task, text, error in (("smooth", " ", actions.Invalid), ("smooth", "x" * 20000, actions.Invalid), ("rm", "x", KeyError)):
+            with self.assertRaises(error):
+                writing.prompt(self.cfg, task, text)
+
     def test_snooze_discard_duplicate_owner_reopen(self):
         actions.snooze(self.cfg, "O-0003", "2026-01-01")
         it = self.item("O-0003")

@@ -6,6 +6,9 @@ Notable changes to this project, newest first.
 
 ### New
 - **Ask someone.** An open item can go to somebody else by email: the cockpit prepares a draft in your mail program, sets the item to waiting and notes whom you asked. It sends nothing itself.
+- **Dictate.** Every field for your own words has a microphone in the Mac app (macOS 26 or newer). The sound stays on the Mac.
+- **Smooth and write.** “Smooth” removes filler words and adds punctuation, “Write email” turns notes into a mail. You pick who does it: the model on your Mac (macOS 26 with Apple Intelligence) or Claude. The cockpit points out when a “not”, an “only” or a number has changed, and one click brings your text back.
+- If the saved wording differs from what you dictated, the evidence keeps both.
 
 ### Changed
 - **Wide windows are used.** The form now sits next to the text instead of below it, and lists use more of the width. The text keeps a readable line length.

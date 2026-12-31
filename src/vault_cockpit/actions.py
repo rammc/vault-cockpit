@@ -56,7 +56,13 @@ def _add_source(data_sources, raw):
     return src
 
 
-def raw_answer(tx, cfg, item, statement, title=None):
+def _dictated(cfg, dictated, statement):
+    """What was said, if the stored wording differs from it. One paragraph, so that no line can pass for a quote."""
+    said = " ".join(str(dictated or "").split())
+    return f"\n## {T(cfg)['raw_dictated']}\n\n{said.lstrip('> ')}\n" if said and said != " ".join(statement.split()) else ""
+
+
+def raw_answer(tx, cfg, item, statement, title=None, dictated=""):
     t = T(cfg)
     data = {
         "title": title or t["raw_answer_title"].format(id=item["id"], title=item["title"]),
@@ -66,12 +72,12 @@ def raw_answer(tx, cfg, item, statement, title=None):
         t["raw_regarding"]: item["path"],
     }
     body = (f"\n## {t['raw_question'].format(id=item['id'])}\n\n{item['title']}\n\n"
-            f"## {t['raw_answer']}\n\n{_quote_block(statement)}\n")
+            f"## {t['raw_answer']}\n\n{_quote_block(statement)}\n{_dictated(cfg, dictated, statement)}")
     name = f"{today()}-{item['id'].lower()}.md"
     return tx.rel(tx.create(cfg.path("raw_answers") / name, fm.render(data, body, set())))
 
 
-def raw_decision(tx, cfg, slug, title, statement, occasion=""):
+def raw_decision(tx, cfg, slug, title, statement, occasion="", dictated=""):
     t = T(cfg)
     data = {
         "title": title,
@@ -83,7 +89,7 @@ def raw_decision(tx, cfg, slug, title, statement, occasion=""):
     body = ""
     if occasion.strip():
         body += f"\n## {t['raw_occasion']}\n\n{occasion.strip()}\n"
-    body += f"\n## {t['raw_statement']}\n\n{_quote_block(statement)}\n"
+    body += f"\n## {t['raw_statement']}\n\n{_quote_block(statement)}\n{_dictated(cfg, dictated, statement)}"
     name = slug if slug.startswith(f"{today()}-") else f"{today()}-{slug}"
     return tx.rel(tx.create(cfg.path("raw_decisions") / f"{name}.md", fm.render(data, body, set())))
 
@@ -157,7 +163,7 @@ def create_item(cfg, title, text="", domain="", pages=(), owner="", decision="",
         return _result(tx, id=item_id)
 
 
-def answer(cfg, item_id, statement, then="integrate", decision=None, due=""):
+def answer(cfg, item_id, statement, then="integrate", decision=None, due="", dictated=""):
     """then: integrate (Claude works it in) | close | decision (record as decision)
     | wait (still open: keep the answer as the current state, back on the list on `due`)."""
     t = T(cfg)
@@ -166,7 +172,7 @@ def answer(cfg, item_id, statement, then="integrate", decision=None, due=""):
         raise Invalid("a follow-up date (YYYY-MM-DD) is required")
     item = store.parse_item(cfg, store.item_path(cfg, item_id))
     with Transaction(cfg, f"cockpit: answer {item_id}") as tx:
-        raw = raw_answer(tx, cfg, item, statement)
+        raw = raw_answer(tx, cfg, item, statement, dictated=dictated)
         extra = {}
         if then == "wait":
             line = t["answered_wait"].format(raw=raw, due=due)
@@ -207,11 +213,11 @@ def reopen(cfg, item_id):
         return _result(tx)
 
 
-def discard(cfg, item_id, reason=""):
+def discard(cfg, item_id, reason="", dictated=""):
     t = T(cfg)
     item = store.parse_item(cfg, store.item_path(cfg, item_id))
     with Transaction(cfg, f"cockpit: discard {item_id}") as tx:
-        raw = raw_answer(tx, cfg, item, reason) if reason.strip() else None
+        raw = raw_answer(tx, cfg, item, reason, dictated=dictated) if reason.strip() else None
         line = t["discarded"].format(raw=raw) if raw else t["discarded_plain"]
         _update_item(tx, cfg, item_id, line, raw=raw, status=cfg.ist("discarded"), integrate=False)
         log(tx, cfg, item["path"], f"{item_id} {line}.")
@@ -340,7 +346,7 @@ def care(cfg, slug, action):
         return _result(tx)
 
 
-def read_source(cfg, slug, thought=""):
+def read_source(cfg, slug, thought="", dictated=""):
     """The human has read a source, with or without a thought of their own. The thought is stored
     verbatim; the unread marker goes from the lines that belong to the source."""
     from . import knowledge
@@ -362,17 +368,17 @@ def read_source(cfg, slug, thought=""):
             data = {"title": t["thought_title"].format(title=src["title"]), "date": today(), t["raw_from"]: _speaker(cfg),
                     "channel": cfg["channel"], t["thought_on"]: src["path"]}
             name = re.sub(r"^\d{4}-\d{2}-\d{2}-", "", slug.rsplit("/", 1)[-1])
-            tx.create(cfg.path("raw_thoughts") / f"{today()}-{name}.md", fm.render(data, "\n" + thought.strip() + "\n", set()))
+            tx.create(cfg.path("raw_thoughts") / f"{today()}-{name}.md", fm.render(data, "\n" + thought.strip() + "\n" + _dictated(cfg, dictated, thought), set()))
         log(tx, cfg, src["path"], t["thought_log"].format(source=slug) if thought.strip() else t["read_log"])
         return _result(tx)
 
 
 # -- decisions ------------------------------------------------------------------
 
-def _create_decision(tx, cfg, title, subject, statement, domain, decided_by, occasion="", refs=(), supersedes=None):
+def _create_decision(tx, cfg, title, subject, statement, domain, decided_by, occasion="", refs=(), supersedes=None, dictated=""):
     t = T(cfg)
     slug = f"{today()}-{slugify(title)}"
-    raw = raw_decision(tx, cfg, slug, t["raw_decision_title"].format(title=title), statement, occasion)
+    raw = raw_decision(tx, cfg, slug, t["raw_decision_title"].format(title=title), statement, occasion, dictated)
     f = cfg.dfield
     data = {
         "title": title,
@@ -417,17 +423,17 @@ def _decision_dir(cfg, domain, near=None):
     return cfg.vault / first
 
 
-def create_decision(cfg, title, subject, statement, domain="", decided_by="", occasion=""):
+def create_decision(cfg, title, subject, statement, domain="", decided_by="", occasion="", dictated=""):
     with Transaction(cfg, f"cockpit: decision “{title[:50]}”") as tx:
         slug = _create_decision(tx, cfg, _need(title, "title"), _need(subject, "subject"),
-                                _need(statement, "statement"), domain, decided_by or _speaker(cfg), occasion)
+                                _need(statement, "statement"), domain, decided_by or _speaker(cfg), occasion, dictated=dictated)
         return _result(tx, decision=slug)
 
 
 REVIEW = ("confirm", "keep", "supersede", "withdraw")
 
 
-def review_decision(cfg, slug, action, statement="", new_title="", confirm_triggers=False):
+def review_decision(cfg, slug, action, statement="", new_title="", confirm_triggers=False, dictated=""):
     if action not in REVIEW:
         raise Invalid(f"unknown action {action}")
     t = T(cfg)
@@ -445,7 +451,7 @@ def review_decision(cfg, slug, action, statement="", new_title="", confirm_trigg
         occasion = "; ".join(store.parse_item(cfg, store.item_path(cfg, h))["title"] for h in hints)
         raw = raw_decision(tx, cfg, f"{slug}-{action}",
                            t["raw_decision_review_title"].format(slug=slug, action=t["act_" + action]),
-                           statement, occasion)
+                           statement, occasion, dictated)
         text = p.read_text(encoding="utf-8")
         data, _ = fm.parse(text)
         fields = {"updated": today(), "sources": _add_source(data.get("sources"), raw)}

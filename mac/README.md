@@ -6,6 +6,9 @@ vault and shows its page. The server ends with its window, also if the app crash
 It needs macOS 14 or newer. Git and Claude Code are not included: without git the cockpit shows no
 changes and makes no commits, without Claude Code there is no vault check. Everything else works.
 
+Dictation and wording “on this Mac” need macOS 26, the latter also Apple Intelligence. macOS asks for the microphone
+the first time and may load its speech model for your language.
+
 ## Build
 
 ```bash

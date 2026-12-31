@@ -303,6 +303,7 @@ stateDiagram-v2
 | `GET /api/claude`, `POST /api/claude/{connect,open}` | Web UI | state of the connection to Claude Code, set it up, start Claude Code in a terminal window |
 | `GET /api/cleanup`, `POST /api/cleanup/{apply,undo}`, `POST /api/cleanup/{id}/decline` | Web UI | `{changes: [{id, to?}]}`; suggestions, apply, take back, decline |
 | `POST /api/items` | Web UI | create item |
+| `POST /api/write/{smooth,mail}` | Web UI | word a text with Claude, or return the prompt for the model on the Mac; writes nothing |
 | `POST /api/items/{id}/{answer,snooze,reopen,discard,duplicate,owner}` | Web UI | item actions |
 | `POST /api/triage` | Web UI | `{verdicts: [{id, verdict, other?}]}` |
 | `POST /api/decisions` | Web UI | create decision |

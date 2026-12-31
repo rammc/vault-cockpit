@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import actions, cleanup, config, connect, init, knowledge, questions, store, structure
+from . import actions, cleanup, config, connect, init, knowledge, questions, store, structure, writing
 from .txn import CheckFailed
 
 
@@ -24,7 +24,7 @@ def state(cfg):
     pages = knowledge.scan(cfg)
     stale, unread = knowledge.stale(cfg, pages), knowledge.unread(cfg, pages)
     thought_today = any(p.stem.startswith(store.today()) for p in knowledge.thoughts(cfg))
-    return {"config": cfg.public(), "today": store.today(), "items": items, "decisions": store.decisions(cfg),
+    return {"config": cfg.public(), "today": store.today(), "claude": writing.available(), "items": items, "decisions": store.decisions(cfg),
             "cleanup": cleanup.count(cfg), "care": knowledge.due_today(cfg, pages, stale), "stale_total": len(stale),
             "setup": {"path": str(cfg.vault), "configured": (cfg.vault / "cockpit.json").exists(), "pages": len(pages), "sources": sum(p["is_source"] for p in pages.values()),
                       "source_type": knowledge.source_types(cfg)},
@@ -58,10 +58,11 @@ def confirm(cfg):
 
 
 ITEM_ACTIONS = {
-    "answer": lambda cfg, i, b: actions.answer(cfg, i, b.get("text", ""), b.get("then", "integrate"), b.get("decision"), b.get("due", "")),
+    "answer": lambda cfg, i, b: actions.answer(cfg, i, b.get("text", ""), b.get("then", "integrate"), b.get("decision"), b.get("due", ""),
+                                                 b.get("dictated", "")),
     "snooze": lambda cfg, i, b: actions.snooze(cfg, i, b.get("due", ""), b.get("asked", "")),
     "reopen": lambda cfg, i, b: actions.reopen(cfg, i),
-    "discard": lambda cfg, i, b: actions.discard(cfg, i, b.get("text", "")),
+    "discard": lambda cfg, i, b: actions.discard(cfg, i, b.get("text", ""), b.get("dictated", "")),
     "duplicate": lambda cfg, i, b: actions.duplicate(cfg, i, b.get("other", "")),
     "owner": lambda cfg, i, b: actions.set_owner(cfg, i, b.get("owner", "")),
 }
@@ -167,14 +168,17 @@ def make_handler(cfg, token, port):
                 return actions.triage(cfg, b.get("verdicts", []))
             if parts == ["decisions"]:
                 return actions.create_decision(cfg, b.get("title", ""), b.get("subject", ""), b.get("text", ""),
-                                               b.get("domain", ""), b.get("decided_by", ""))
+                                               b.get("domain", ""), b.get("decided_by", ""), dictated=b.get("dictated", ""))
             if len(parts) == 3 and parts[0] == "decisions":
                 return actions.review_decision(cfg, parts[1], parts[2], b.get("text", ""), b.get("title", ""),
-                                               bool(b.get("confirm_triggers")))
+                                               bool(b.get("confirm_triggers")), b.get("dictated", ""))
             if len(parts) == 3 and parts[0] == "pages":
                 return actions.care(cfg, parts[1], parts[2])
             if len(parts) == 2 and parts[0] == "read":
-                return actions.read_source(cfg, parts[1], b.get("text", ""))
+                return actions.read_source(cfg, parts[1], b.get("text", ""), b.get("dictated", ""))
+            if len(parts) == 2 and parts[0] == "write":
+                word = writing.claude if b.get("engine") == "claude" else writing.prompt
+                return word(cfg, parts[1], b.get("text", ""), b.get("lang", "en"), question=b.get("question", ""), context=b.get("context", ""))
             if parts == ["claude", "connect"]:
                 return connect.connect(cfg)
             if parts == ["claude", "open"]:

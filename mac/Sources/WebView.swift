@@ -9,7 +9,10 @@ struct WebView: NSViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(page: page) }
 
     func makeNSView(context: Context) -> WKWebView {
-        let view = WKWebView()
+        let setup = WKWebViewConfiguration()
+        setup.userContentController.addScriptMessageHandler(page.voice, contentWorld: .page, name: "mac")
+        let view = WKWebView(frame: .zero, configuration: setup)
+        page.voice.view = view
         view.navigationDelegate = context.coordinator
         view.uiDelegate = context.coordinator
         view.allowsMagnification = true
@@ -20,13 +23,18 @@ struct WebView: NSViewRepresentable {
         return view
     }
 
+    static func dismantleNSView(_ view: WKWebView, coordinator: Coordinator) {
+        coordinator.page.voice.cancel()
+        view.configuration.userContentController.removeAllScriptMessageHandlers()
+    }
+
     func updateNSView(_ view: WKWebView, context: Context) {
         if view.url?.port != url.port { view.load(URLRequest(url: url)) }
     }
 
     @MainActor
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
-        private let page: PageModel
+        let page: PageModel
         private var title: NSKeyValueObservation?
         private var tint: NSKeyValueObservation?
 
@@ -57,6 +65,8 @@ struct WebView: NSViewRepresentable {
             return .cancel
         }
 
+        func webView(_ view: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { page.voice.cancel() }
+
         func webViewWebContentProcessDidTerminate(_ view: WKWebView) { view.reload() }
     }
 }
@@ -65,6 +75,7 @@ struct WebView: NSViewRepresentable {
 final class PageModel {
     var title = ""
     @ObservationIgnored weak var view: WKWebView?
+    @ObservationIgnored let voice = Voice()
 
     /// How many entries need the person; the page puts it in front of its title.
     var count: Int { title.firstMatch(of: /^\((\d+)\)/).flatMap { Int($0.1) } ?? 0 }
