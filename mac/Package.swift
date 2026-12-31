@@ -5,5 +5,6 @@ let package = Package(
     name: "VaultCockpit",
     platforms: [.macOS(.v14)],
     targets: [.executableTarget(name: "VaultCockpit", path: "Sources",
-                                swiftSettings: [.enableUpcomingFeature("BareSlashRegexLiterals")])]
+                                swiftSettings: [.enableUpcomingFeature("BareSlashRegexLiterals")]),
+              .testTarget(name: "VaultCockpitTests", dependencies: ["VaultCockpit"], path: "Tests")]
 )

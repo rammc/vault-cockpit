@@ -1445,7 +1445,8 @@ function render(){
   window.scrollTo(0, y);
   document.querySelectorAll("[data-go]").forEach(tr => tr.addEventListener("click", e => { if (!e.target.closest("a,button,input,select")) location.hash = tr.dataset.go; }));
 }
-window.addEventListener("hashchange", e => { UI.fromPage = !/#\/(changes|diff)/.test(e.oldURL); UI.confirm = false; keepDraft(); resetForm(); render(); window.scrollTo(0,0); });
+window.addEventListener("hashchange", e => { if (!S) return;  // still loading: that draws the right page
+  UI.fromPage = !/#\/(changes|diff)/.test(e.oldURL); UI.confirm = false; keepDraft(); resetForm(); render(); window.scrollTo(0,0); });
 $("#reload").addEventListener("click", e => { const b = e.currentTarget; b.classList.add("busy"); setTimeout(() => b.classList.remove("busy"), 650); refresh(true); });
 const store = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch(e){} };
 const theme = v => { if (v) document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme; };

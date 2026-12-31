@@ -1,0 +1,321 @@
+"""The page in a real browser, against a real server and a fresh copy of the sample vault.
+
+WebKit is the engine of the Mac app, Chrome stands for other browsers. What only the Mac app can do
+(dictation, the model on the Mac, the choice of the mail program) is played by a stand-in, see BRIDGE.
+
+    python -m unittest discover -s tests/ui      # BROWSER=chrome or chromium for the other engine; see docs/TESTING.md
+"""
+import json
+import os
+import shutil
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src"))
+from vault_cockpit import config, init, server, store, writing  # noqa: E402
+
+try:
+    from playwright.sync_api import expect, sync_playwright
+except ImportError:
+    if os.environ.get("CI"):
+        raise
+    raise unittest.SkipTest("playwright is not installed")
+
+BRIDGE = """
+window.calls = [];
+window.answers = {said: "uh this does not hold before January 20", local: "This does not hold before January 20."};
+Object.defineProperty(window, "webkit", {configurable: true, value: {messageHandlers: {mac: {postMessage: async m => {
+  calls.push(m);
+  if (m.do === "info") return {dictate: true, local: true, mail: "Mail"};
+  if (m.do === "start") { if (answers.denied) throw new Error(answers.denied); setTimeout(() => heard("uh this"), 20); return "Test microphone"; }
+  if (m.do === "stop") return answers.said;
+  if (m.do === "write") return answers.local;
+  if (m.do === "mailapp") return "Outlook";
+  return true;
+}}}}});
+"""
+
+
+class Quiet(ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        pass  # a page that is closed while it loads
+
+
+class Page(unittest.TestCase):
+    bridge = False
+    size = (1500, 950)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.pw = sync_playwright().start()
+        name = os.environ.get("BROWSER", "webkit")
+        cls.browser = cls.pw.chromium.launch(channel="chrome") if name == "chrome" else getattr(cls.pw, name).launch()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.pw.stop()
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.vault = self.tmp / "vault"
+        shutil.copytree(ROOT / "src/vault_cockpit/demo_vault", self.vault)
+        self.prepare()
+        self.cfg = self.load()
+        claude = mock.patch.object(writing, "available", return_value=True)
+        claude.start()
+        self.addCleanup(claude.stop)
+        httpd = Quiet(("127.0.0.1", 0), None)
+        port = httpd.server_address[1]
+        httpd.RequestHandlerClass = server.make_handler(self.cfg, "token", port)
+        httpd.daemon_threads = True
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        self.addCleanup(httpd.server_close)
+        self.addCleanup(httpd.shutdown)
+        self.url = f"http://127.0.0.1:{port}/"
+        context = self.browser.new_context(viewport={"width": self.size[0], "height": self.size[1]}, locale="en-US")
+        context.set_default_timeout(5000)
+        self.addCleanup(context.close)
+        self.page = context.new_page()
+        self.errors = []
+        self.page.on("pageerror", lambda e: self.errors.append(str(e)))
+        self.addCleanup(lambda: self.assertEqual(self.errors, []))
+        if self.bridge:
+            self.page.add_init_script(BRIDGE)
+
+    def prepare(self):
+        pass
+
+    def load(self):
+        return config.load(self.vault)
+
+    def go(self, where=""):
+        self.page.goto(self.url + "#/" + where)
+        self.until("S && document.querySelector('#app').childElementCount")
+
+    def until(self, js):
+        """Not wait_for_function: the page's own security policy forbids the eval that needs."""
+        end = time.monotonic() + 5
+        while not self.page.evaluate(f"!!({js})"):
+            self.assertLess(time.monotonic(), end, f"never came true: {js}")
+            time.sleep(0.02)
+
+    def item(self, i):
+        return store.parse_item(self.cfg, store.item_path(self.cfg, i))
+
+    def button(self, name):
+        return self.page.get_by_role("button", name=name, exact=True)
+
+    def saved(self):
+        expect(self.page.locator(".toast")).to_contain_text("Saved")
+
+
+class EveryPage(Page):
+    ROUTES = ["", "open", "item/O-0001", "triage", "decisions", "knowledge", "changes", "reading", "structure", "tidy",
+              "inbox", "check", "help", "new", "setup"]
+
+    def test_opens_without_errors_and_fits(self):
+        for width in (760, 1100, 1500, 2240):
+            self.page.set_viewport_size({"width": width, "height": 900})
+            for r in self.ROUTES:
+                with self.subTest(route=r, width=width):
+                    self.go(r)
+                    self.assertFalse(self.page.evaluate("document.documentElement.scrollWidth > innerWidth"), "scrolls sideways")
+                    self.assertNotIn("undefined", self.page.inner_text("#app"))
+
+    def test_every_control_has_a_name(self):
+        nameless = """[...document.querySelectorAll('button, a[href], input, select, textarea')].filter(e => e.offsetParent &&
+            !(e.textContent || '').trim() && !e.getAttribute('aria-label') && !e.title && !e.labels?.length).map(e => e.outerHTML.slice(0, 120))"""
+        for r in self.ROUTES:
+            with self.subTest(route=r):
+                self.go(r)
+                self.assertEqual(self.page.evaluate(nameless), [])
+
+    def test_a_click_while_it_loads(self):
+        self.page.route("**/api/state", lambda route: (time.sleep(0.3), route.continue_()))
+        self.page.goto(self.url)
+        self.page.evaluate("location.hash = '#/open'")
+        expect(self.page.locator("h1")).to_have_text("Questions")
+
+    def test_languages(self):
+        self.go("open")
+        self.page.click("#lang")
+        expect(self.page.locator("h1")).to_have_text("Fragen")
+        self.page.reload()
+        expect(self.page.locator("h1")).to_have_text("Fragen")
+
+
+class Answering(Page):
+    def test_answer(self):
+        self.go("item/O-0001")
+        self.page.fill("#ans", "Cards at launch.")
+        self.button("Save").click()
+        self.saved()
+        i = self.item("O-0001")
+        self.assertEqual((i["status"], i["last_answer"]["text"]), ("answered", "Cards at launch."))
+
+    def test_draft_survives_leaving_and_language(self):
+        self.go("item/O-0001")
+        self.page.fill("#ans", "Half a thought")
+        self.page.click("#lang")
+        expect(self.page.locator("#ans")).to_have_value("Half a thought")
+        self.page.evaluate("location.hash = '#/open'")
+        expect(self.page.locator("#fq")).to_be_visible()
+        self.page.evaluate("location.hash = '#/item/O-0001'")
+        expect(self.page.locator("#ans")).to_have_value("Half a thought")
+
+    def test_nothing_is_lost_when_saving_fails(self):
+        self.go("item/O-0001")
+        self.page.fill("#ans", "Keep me")
+        with mock.patch.object(server.actions, "answer", side_effect=server.actions.Invalid("disk is full")):
+            self.button("Save").click()
+            expect(self.page.locator(".err")).to_contain_text("disk is full")
+        expect(self.page.locator("#ans")).to_have_value("Keep me")
+
+    def test_today_by_keyboard(self):
+        self.go()
+        first = self.page.inner_text(".q.on")
+        self.page.keyboard.press("j")
+        self.assertNotEqual(self.page.inner_text(".q.on"), first)
+        self.page.keyboard.press("k")
+        self.assertEqual(self.page.inner_text(".q.on"), first)
+
+    def test_wide_window_puts_the_form_beside_the_text(self):
+        self.go("item/O-0001")
+        text, form = self.page.locator(".lead").bounding_box(), self.page.locator(".side").bounding_box()
+        self.assertGreater(form["x"], text["x"] + text["width"])
+        self.page.set_viewport_size({"width": 1000, "height": 900})
+        text, form = self.page.locator(".lead").bounding_box(), self.page.locator(".side").bounding_box()
+        self.assertGreaterEqual(form["y"], text["y"] + text["height"])
+
+
+class InABrowser(Page):
+    def test_no_dictation_and_only_claude(self):
+        self.go("item/O-0001")
+        expect(self.button("Dictate")).to_have_count(0)
+        expect(self.page.locator(".seg")).to_have_count(0)
+        expect(self.page.locator(".told")).to_contain_text("Anthropic")
+
+    def test_claude_smooths_and_the_original_comes_back(self):
+        self.go("item/O-0001")
+        self.page.fill("#ans", "uh not before January 20")
+        with mock.patch.object(writing, "claude", return_value={"text": "Not before January 20."}) as claude:
+            self.button("Smooth").click()
+            expect(self.page.locator("#ans")).to_have_value("Not before January 20.")
+        self.assertEqual(claude.call_args[0][1:], ("smooth", "uh not before January 20", "en"))
+        self.button("Back to the original").click()
+        expect(self.page.locator("#ans")).to_have_value("uh not before January 20")
+
+    def test_failure_keeps_the_text(self):
+        self.go("item/O-0001")
+        self.page.fill("#ans", "My words")
+        with mock.patch.object(writing, "claude", side_effect=server.actions.Invalid("Claude did not answer in time")):
+            self.button("Smooth").click()
+            expect(self.page.locator(".told")).to_contain_text("did not answer in time")
+        expect(self.page.locator("#ans")).to_have_value("My words")
+
+
+class InTheMacApp(Page):
+    bridge = True
+
+    def test_dictate_then_save_keeps_what_was_said(self):
+        self.go("item/O-0001")
+        self.page.fill("#ans", "First.")
+        self.button("Dictate").click()
+        expect(self.page.locator("#ans")).to_have_value("First. uh this")
+        expect(self.page.locator(".told")).to_contain_text("Test microphone")
+        self.button("Save").click()  # while it listens: only ends the dictation
+        expect(self.page.locator("#ans")).to_have_value("First. uh this does not hold before January 20")
+        self.assertEqual(self.item("O-0001")["status"], "open")
+        self.button("Smooth").click()
+        expect(self.page.locator("#ans")).to_have_value("This does not hold before January 20.")
+        self.button("Save").click()
+        self.saved()
+        raw = (self.vault / self.item("O-0001")["last_answer"]["path"]).read_text(encoding="utf-8")
+        self.assertIn("> This does not hold before January 20.\n", raw)
+        self.assertIn("uh this does not hold before January 20\n", raw)
+
+    def test_warns_when_a_small_word_is_gone(self):
+        self.go("item/O-0001")
+        self.page.evaluate("answers.local = 'This holds before January 21.'")
+        self.page.fill("#ans", "This does not hold before January 20.")
+        self.button("Smooth").click()
+        for word in ("not", "20", "21"):
+            expect(self.page.locator(".told.warn")).to_contain_text(word)
+
+    def test_local_sends_nothing_to_claude(self):
+        self.go("item/O-0001")
+        self.page.fill("#ans", "words")
+        with mock.patch.object(writing, "claude") as claude:
+            self.button("Smooth").click()
+            expect(self.page.locator("#ans")).to_have_value("This does not hold before January 20.")
+        claude.assert_not_called()
+
+    def test_no_microphone(self):
+        self.go("item/O-0001")
+        self.page.evaluate("answers.denied = 'The microphone is not allowed.'")
+        self.page.fill("#ans", "Typed")
+        self.button("Dictate").click()
+        expect(self.page.locator(".told")).to_contain_text("not allowed")
+        expect(self.page.locator("#ans")).to_have_value("Typed")
+        expect(self.page.locator("#ans")).to_be_editable()
+
+    def test_leaving_stops_listening(self):
+        self.go("item/O-0001")
+        self.button("Dictate").click()
+        expect(self.button("Stop")).to_be_enabled()
+        self.page.evaluate("location.hash = '#/open'")
+        self.until("calls.at(-1).do === 'cancel' && !V.key")
+
+    def test_ask_without_recipient(self):
+        self.go("item/O-0002")
+        self.button("Ask someone").click()
+        self.button("Choose mail program").click()
+        self.button("Save and open in Outlook").click()
+        self.saved()
+        url = self.page.evaluate("calls.find(c => c.do === 'mail').url")
+        self.assertTrue(url.startswith("mailto:?subject=Which%20product"), url)
+        i = self.item("O-0002")
+        self.assertEqual(i["status"], "waiting")
+        self.assertIn("asked by email", i["history"][-1])
+
+    def test_wrong_address_saves_nothing(self):
+        self.go("item/O-0002")
+        self.button("Ask someone").click()
+        self.page.fill("#m-to", "sam@")
+        self.button("Save and open in Mail").click()
+        expect(self.page.locator(".err")).to_contain_text("valid email")
+        self.assertEqual(self.item("O-0002")["status"], "open")
+
+
+class LookFirst(Page):
+    def prepare(self):
+        (self.vault / "cockpit.json").unlink()
+
+    def load(self):
+        cfg = config.load(self.vault, init.propose(self.vault)[0])
+        cfg.readonly = True
+        return cfg
+
+    def test_nothing_is_written_before_the_settings_are_confirmed(self):
+        before = {p: p.stat().st_mtime_ns for p in self.vault.rglob("*") if p.is_file()}
+        self.go()
+        for r in ("setup", "open", "knowledge", "structure", "help"):
+            self.go(r)
+        self.go("item/O-0001")
+        self.page.fill("#ans", "Too early")
+        self.button("Save").click()
+        self.page.wait_for_url("**/#/setup")
+        self.assertEqual({p: p.stat().st_mtime_ns for p in self.vault.rglob("*") if p.is_file()}, before)
+
+
+if __name__ == "__main__":
+    unittest.main()
