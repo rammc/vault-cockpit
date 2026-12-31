@@ -13,7 +13,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from . import config, fm, init, knowledge, pages
+from . import config, fm, init, knowledge, pages, writing
 from .actions import Invalid, log
 from .store import today
 from .texts import T
@@ -136,6 +136,7 @@ class Runner:
                     "results": sorted(self.results, key=lambda r: int(r["n"]))}
 
     def start(self):
+        writing.allowed(self.cfg)
         cmd, qs = self.cfg["commands"]["ask"], questions(self.cfg)
         if not cmd or not self.cfg["paths"]["question_runs"]:
             raise Invalid("commands.ask and paths.question_runs have to be set in cockpit.json")
@@ -144,6 +145,7 @@ class Runner:
         with self.lock:
             if self.active:
                 raise Invalid("a check is already running")
+            writing.note(self.cfg, "check", questions=len(qs))
             self.active, self.stop, self.results, self.total, self.error = True, False, [], len(qs), ""
         threading.Thread(target=self._run, args=(cmd, qs), daemon=True).start()
         return self.state()

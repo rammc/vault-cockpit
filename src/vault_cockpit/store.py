@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 from . import fm, pages
-from .texts import T
+from .texts import T, TEXTS
 
 ID_RE = re.compile(r"^([A-Za-z]+-)(\d+)$")
 
@@ -60,6 +60,8 @@ def parse_item(cfg, path):
         "history": history,
         "status": cfg.ist_canon(raw_status),
         "status_raw": raw_status,
+        "asked": asked(history) if cfg.ist_canon(raw_status) == "waiting" else None,
+        "parked": cfg.ist_canon(raw_status) == "waiting" and bool(history) and history[-1][11:].startswith(_PARKED),
         "domain": data.get("domain") or "",
         "owner": data.get(f("owner")) or "",
         "created": str(data.get(f("created")) or ""),
@@ -76,6 +78,30 @@ def parse_item(cfg, path):
     }
 
 
+_ASKED = [re.compile("^" + re.escape(T_[k]).replace(r"\{who\}", "(?P<who>.+?)").replace(r"\{due\}", r"\d{4}-\d{2}-\d{2}") + "$")
+          for T_ in TEXTS.values() for k in ("asked_open", "asked")]
+_STILL = tuple(T_[k].split("{")[0] for T_ in TEXTS.values() for k in ("snoozed", "integrated", "owner"))
+
+
+def asked(history):
+    """Whom the owner waits for, read from the history: {who, since, last, times}, or None. Later dates and
+    notes in between do not end the waiting, an answer or reopening does."""
+    out = None
+    for h in reversed(history):
+        day, line = h[:10], h[11:]
+        m = next((m for m in (r.match(line) for r in _ASKED) if m), None)
+        if m:
+            who = m.groupdict().get("who") or ""
+            out = out or {"who": "", "last": day, "times": 0}
+            out.update(who=out["who"] or who, since=day, times=out["times"] + 1)
+        elif not line.startswith(_STILL):
+            break
+    return out
+
+
+_PARKED = tuple(t["parked"].split("{")[0] for t in TEXTS.values())
+
+
 def last_answer(cfg, sources):
     """The quoted statement in the newest answer evidence, shown as the item's current state."""
     prefix = cfg["paths"]["raw_answers"].rstrip("/") + "/"
@@ -83,8 +109,13 @@ def last_answer(cfg, sources):
         if s and s.startswith(prefix):
             p = cfg.vault / s
             if p.exists():
-                q = [l[1:].strip() for l in p.read_text(encoding="utf-8").split("\n") if l.startswith(">")]
-                return {"date": s[len(prefix):len(prefix) + 10], "text": "\n".join(q).strip(), "path": s}
+                text = p.read_text(encoding="utf-8")
+                q = [l[1:].strip() for l in text.split("\n") if l.startswith(">")]
+                out = {"date": s[len(prefix):len(prefix) + 10], "text": "\n".join(q).strip(), "path": s}
+                data = fm.parse(text)[0]
+                if data.get(T(cfg)["raw_recorded_by"]):  # somebody else said it, the owner only noted it
+                    out["by"] = data.get(T(cfg)["raw_from"]) or ""
+                return out
     return None
 
 

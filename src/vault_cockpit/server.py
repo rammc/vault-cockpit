@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import actions, cleanup, config, connect, init, knowledge, questions, store, structure, writing
+from . import actions, cleanup, config, connect, init, knowledge, questions, search, store, structure, writing
 from .txn import CheckFailed
 
 
@@ -24,11 +24,12 @@ def state(cfg):
     pages = knowledge.scan(cfg)
     stale, unread = knowledge.stale(cfg, pages), knowledge.unread(cfg, pages)
     thought_today = any(p.stem.startswith(store.today()) for p in knowledge.thoughts(cfg))
-    return {"config": cfg.public(), "today": store.today(), "claude": writing.available(), "items": items, "decisions": store.decisions(cfg),
+    return {"config": cfg.public(), "today": store.today(), "claude": writing.available(cfg), "claude_on": bool(cfg["claude"]), "items": items, "decisions": store.decisions(cfg),
             "cleanup": cleanup.count(cfg), "care": knowledge.due_today(cfg, pages, stale), "stale_total": len(stale),
             "setup": {"path": str(cfg.vault), "configured": (cfg.vault / "cockpit.json").exists(), "pages": len(pages), "sources": sum(p["is_source"] for p in pages.values()),
                       "source_type": knowledge.source_types(cfg)},
             "reading": unread, "think": unread[0]["slug"] if unread and not thought_today else "",
+            "doubts": knowledge.doubts(cfg, pages),
             "inbox": [{k: e[k] for k in ("kind", "id", "title", "path")} for e in knowledge.inbox(cfg, pages)]}
 
 
@@ -59,7 +60,7 @@ def confirm(cfg):
 
 ITEM_ACTIONS = {
     "answer": lambda cfg, i, b: actions.answer(cfg, i, b.get("text", ""), b.get("then", "integrate"), b.get("decision"), b.get("due", ""),
-                                                 b.get("dictated", "")),
+                                                 b.get("dictated", ""), b.get("said_by", "")),
     "snooze": lambda cfg, i, b: actions.snooze(cfg, i, b.get("due", ""), b.get("asked")),
     "reopen": lambda cfg, i, b: actions.reopen(cfg, i),
     "discard": lambda cfg, i, b: actions.discard(cfg, i, b.get("text", ""), b.get("dictated", "")),
@@ -110,6 +111,8 @@ def make_handler(cfg, token, port):
                     return self._send(200, setup(cfg))
                 if path == "/api/claude":
                     return self._send(200, connect.status(cfg))
+                if path == "/api/sent":
+                    return self._send(200, {"rows": writing.sent(cfg)})
                 if path == "/api/cleanup":
                     return self._send(200, cleanup.overview(cfg))
                 if path == "/api/structure":
@@ -164,6 +167,16 @@ def make_handler(cfg, token, port):
                 return ITEM_ACTIONS[parts[2]](cfg, parts[1], b)
             if len(parts) == 2 and parts[0] == "integrated":
                 return actions.integrated(cfg, parts[1])
+            if parts == ["park"]:
+                return actions.park(cfg, b.get("ids", []), b.get("due", ""))
+            if parts == ["unpark"]:
+                return actions.unpark(cfg)
+            if parts == ["search"]:
+                return search.search(cfg, str(b.get("q", ""))[:2000])
+            if parts == ["thoughts"]:
+                return actions.add_thought(cfg, b.get("text", ""), b.get("dictated", ""))
+            if len(parts) == 2 and parts[0] == "source":
+                return search.source_text(cfg, parts[1], b.get("statements", []))
             if parts == ["triage"]:
                 return actions.triage(cfg, b.get("verdicts", []))
             if parts == ["decisions"]:
@@ -175,12 +188,16 @@ def make_handler(cfg, token, port):
             if len(parts) == 3 and parts[0] == "pages":
                 return actions.care(cfg, parts[1], parts[2])
             if len(parts) == 2 and parts[0] == "read":
-                return actions.read_source(cfg, parts[1], b.get("text", ""), b.get("dictated", ""))
+                return actions.read_source(cfg, parts[1], b.get("text", ""), b.get("dictated", ""), b.get("doubts", []))
+            if len(parts) == 3 and parts[0] == "doubts":
+                return actions.review_doubt(cfg, parts[1], parts[2], b.get("text", ""), b.get("dictated", ""))
             if len(parts) == 2 and parts[0] == "write":
                 word = writing.claude if b.get("engine") == "claude" else writing.prompt
                 return word(cfg, parts[1], b.get("text", ""), b.get("lang", "en"), question=b.get("question", ""), context=b.get("context", ""))
             if parts == ["claude", "connect"]:
                 return connect.connect(cfg)
+            if parts == ["claude", "switch"]:
+                return writing.switch(cfg, b.get("on"))
             if parts == ["claude", "open"]:
                 return connect.open_claude(cfg, b.get("lang", "en"), b.get("task", "inbox"))
             if parts == ["cleanup", "apply"]:

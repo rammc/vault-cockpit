@@ -5,6 +5,11 @@ Notable changes to this project, newest first.
 ## Unreleased
 
 ### New
+- **A day has an end.** Today starts with a small selection: deadlines first, then a mix of questions, unread sources and pages that fell behind. You choose the size, and everything else is one click away. After three weeks or more away, you can park the other open questions for a month.
+- **A doubt stays visible.** While reading a source you can object to a single statement. Until now, the marker for “unread” disappeared even then. The doubt now stays on the page, Claude checks it, and only you can settle it. The likely passage of the source is shown next to each statement.
+- **Waiting for.** Questions you sent to somebody are listed by person, with the number of days. An answer from somebody else is stored under their name; until now the evidence always named you.
+- **Find or note down (⌘K).** One field searches questions, decisions, pages and sources, and keeps a new thought without a title or a place. It works without Claude.
+- **What goes where.** One page says which texts leave your computer and when, lists what the cockpit sent to Claude lately, and has a switch to turn that off.
 - **Ask someone.** An open item can go to somebody else by email: the cockpit prepares a draft in your mail program, sets the item to waiting and notes whom you asked. The recipient is optional, and the Mac app lets you choose the mail program. It sends nothing itself.
 - **Dictate.** Every field for your own words has a microphone in the Mac app (macOS 26 or newer). The sound stays on the Mac. The arrow next to it chooses the microphone.
 - **Smooth and write.** “Smooth” removes filler words and adds punctuation, “Write email” turns notes into a mail. You pick who does it: the model on your Mac (macOS 26 with Apple Intelligence) or Claude. The cockpit points out when a “not”, an “only” or a number has changed, and one click brings your text back.

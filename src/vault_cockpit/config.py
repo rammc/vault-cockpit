@@ -85,6 +85,7 @@ DEFAULTS = {
         "question_timeout": 300,
     },
     "unread_marker": "",
+    "claude": True,
     "unconfirmed_trigger_marker": "",
     "commands": {
         "lint": [],

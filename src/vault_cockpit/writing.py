@@ -1,14 +1,21 @@
 """Help with wording: clean up a dictation, or turn notes into an email.
 
-Nothing here writes to the vault. The result goes back into the text field, and only what the owner
+Nothing here writes to the wiki. The result goes back into the text field, and only what the owner
 then saves counts. Claude is called without tools and outside the vault, so a text cannot make it do anything.
+
+What the cockpit itself sends to Claude is noted in `.vault-cockpit/sent.json`: when, what for and how much, never the text.
 """
+import copy
+import datetime as dt
+import json
 import shutil
 import subprocess
 import tempfile
+import threading
 
-from . import knowledge
+from . import cleanup, config, init, knowledge
 from .actions import Invalid
+from .txn import Transaction
 
 LIMIT = 12000
 MODEL = {"smooth": "haiku", "mail": "sonnet"}
@@ -41,8 +48,50 @@ SAY = {
 }
 
 
-def available():
-    return bool(shutil.which("claude"))
+def available(cfg):
+    return bool(cfg["claude"] and not cfg.readonly and shutil.which("claude"))
+
+
+def allowed(cfg):
+    if cfg.readonly:
+        raise Invalid("confirm the settings of this vault first")
+    if not cfg["claude"]:
+        raise Invalid("Claude is switched off in the cockpit")
+
+
+KEEP = 50
+_noting = threading.Lock()
+
+
+def _file(cfg):
+    return cleanup._file(cfg).with_name("sent.json")
+
+
+def sent(cfg):
+    """What went out lately, newest first: {at, task, chars, titles, questions}."""
+    try:
+        rows = json.loads(_file(cfg).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return rows if isinstance(rows, list) else []
+
+
+def note(cfg, task, **what):
+    """Noted before it is sent: what cannot be noted does not go out."""
+    with _noting:
+        cleanup.write_json(_file(cfg), [{"at": dt.datetime.now().isoformat(timespec="minutes"), "task": task, **what}, *sent(cfg)][:KEEP])
+
+
+def switch(cfg, on):
+    """Whether the cockpit itself may use Claude, kept in cockpit.json. Claude Code is not affected."""
+    file, on = cfg.vault / "cockpit.json", bool(on)
+    with Transaction(cfg, f"cockpit: Claude in the cockpit {'on' if on else 'off'}") as tx:
+        own = json.loads(file.read_text(encoding="utf-8-sig")) if file.exists() else {}
+        own["claude"] = on
+        tx.write(file, init.dump(own) + "\n")
+        tx.result = out = {}
+    cfg.data = config._merge(copy.deepcopy(cfg.data), {"claude": on})
+    return out
 
 
 def _names(cfg):
@@ -70,14 +119,17 @@ def prompt(cfg, task, text, lang="en", question="", context="", names=False):
 
 
 def claude(cfg, task, *args, **kw):
+    allowed(cfg)
     p = prompt(cfg, task, *args, names=True, **kw)
     exe = shutil.which("claude")
     if not exe:
         raise Invalid("Claude Code was not found on this computer")
+    text = f"{p['system']}\n\n{p['text']}\n"
+    note(cfg, task, chars=len(p["text"]), titles=len(_names(cfg)) if task == "smooth" else 0)
     cmd = [exe, "-p", "--model", MODEL[task], "--tools", "", "--strict-mcp-config", "--no-session-persistence"]
     with tempfile.TemporaryDirectory(prefix="vault-cockpit-") as empty:
         try:
-            r = subprocess.run(cmd, cwd=empty, input=f"{p['system']}\n\n{p['text']}\n", capture_output=True, text=True,
+            r = subprocess.run(cmd, cwd=empty, input=text, capture_output=True, text=True,
                                encoding="utf-8", errors="replace", timeout=90)
         except subprocess.TimeoutExpired:
             raise Invalid("Claude did not answer in time")

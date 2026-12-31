@@ -7,6 +7,7 @@ WebKit is the engine of the Mac app, Chrome stands for other browsers. What only
 """
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -75,9 +76,11 @@ class Page(unittest.TestCase):
         shutil.copytree(ROOT / "src/vault_cockpit/demo_vault", self.vault)
         self.prepare()
         self.cfg = self.load()
-        claude = mock.patch.object(writing, "available", return_value=True)
-        claude.start()
-        self.addCleanup(claude.stop)
+        state = {"state": "none", "add": "claude mcp add", "can_open": False, "own": True, "command": "", "detail": ""}
+        for stub in (mock.patch.object(writing, "available", return_value=True),
+                     mock.patch.object(server.connect, "status", return_value=state)):  # the real one starts Claude Code for every page
+            stub.start()
+            self.addCleanup(stub.stop)
         httpd = Quiet(("127.0.0.1", 0), None)
         port = httpd.server_address[1]
         httpd.RequestHandlerClass = server.make_handler(self.cfg, "token", port)
@@ -125,7 +128,8 @@ class Page(unittest.TestCase):
 
 class EveryPage(Page):
     ROUTES = ["", "open", "item/O-0001", "triage", "decisions", "knowledge", "changes", "reading", "structure", "tidy",
-              "inbox", "check", "help", "new", "setup"]
+              "inbox", "check", "help", "new", "setup",
+              "waiting", "privacy", "read/2026-12-01-shop-newsletter", "item/O-0001/ask"]
 
     def test_opens_without_errors_and_fits(self):
         for width in (760, 1100, 1500, 2240):
@@ -219,6 +223,167 @@ class Answering(Page):
         self.page.set_viewport_size({"width": 1000, "height": 900})
         text, form = self.page.locator(".lead").bounding_box(), self.page.locator(".side").bounding_box()
         self.assertGreaterEqual(form["y"], text["y"] + text["height"])
+
+
+class TheDay(Page):
+    def rows(self):
+        return self.page.locator(".q")
+
+    def test_a_selection_that_ends(self):
+        self.go()
+        expect(self.rows()).to_have_count(3)
+        self.assertTrue(self.page.title().startswith("(3)"))
+        kinds = self.page.evaluate("JSON.parse(localStorage.getItem(mine('vc-day'))).keys.map(k => k.split(':')[0])")
+        self.assertGreater(len(set(kinds)), 1, kinds)  # not only questions
+        self.page.evaluate("S.items.forEach(i => i.status = 'answered'); S.care = []; S.decisions = []; S.reading = S.reading.slice(0, 1); void 0")
+        self.page.evaluate("keep(mine('vc-day'), {date: S.today, keys: ['item:O-0001']}); render()")
+        expect(self.page.locator("h2")).to_have_text("That is enough for today")
+        self.button("1 more").click()
+        expect(self.rows()).to_have_count(1)
+
+    def test_everything_is_one_click_away(self):
+        self.go()
+        self.button("Show everything").click()
+        self.assertGreater(self.rows().count(), 6)
+        self.button("Only today’s selection").click()
+        expect(self.rows()).to_have_count(3)
+        self.page.select_option("#size", "0")
+        self.assertGreater(self.rows().count(), 6)
+        self.page.reload()
+        expect(self.rows().nth(6)).to_be_visible()
+
+    def test_back_after_weeks(self):
+        self.go()
+        self.assertEqual(self.page.locator("#park").count(), 0)
+        self.page.evaluate("keep(mine('vc-seen'), {date: inDays(-40), from: inDays(-50)}); render()")
+        expect(self.page.locator(".queue .hint")).to_contain_text("5 weeks")
+        chosen = self.page.evaluate("queue().keys")
+        self.button("Park them for a month").click()
+        self.saved()
+        parked = [i["id"] for i in store.items(self.cfg) if i["parked"]]
+        self.assertGreater(len(parked), 3)
+        self.assertFalse({f"item:{i}" for i in parked} & set(chosen))
+        self.assertEqual(self.page.locator("#park").count(), 0)
+        self.button("Bring them back").click()
+        expect(self.page.locator("[data-unpark]")).to_have_count(0)
+        self.assertFalse(any(i["parked"] for i in store.items(self.cfg)))
+
+
+class Doubting(Page):
+    SRC = "read/2026-12-01-shop-newsletter"
+
+    def test_doubt_check_settle(self):
+        self.go(self.SRC)
+        expect(self.page.locator(".passage").first).to_contain_text("fewer returns")
+        self.button("Doubt").first.click()
+        self.page.keyboard.type("Only two shops.")
+        self.button("Save").click()
+        self.saved()
+        d = server.knowledge.doubts(self.cfg)[0]
+        self.assertEqual((d["state"], d["why"]), ("open", ["Only two shops."]))
+        expect(self.page.locator("h1")).to_have_text("Reading")
+        expect(self.page.locator(".chip")).to_have_text("Claude’s turn")
+        server.actions.integrated(self.cfg, d["id"])
+        self.go("doubt/" + d["id"])
+        self.page.reload()
+        self.page.fill("#ag", "Still wrong.")
+        self.button("The doubt remains").click()
+        self.saved()
+        self.assertEqual(server.knowledge.doubts(self.cfg)[0]["why"], ["Only two shops.", "Still wrong."])
+        server.actions.integrated(self.cfg, d["id"])
+        self.page.evaluate("keep('vc-size', 0); location.hash = '#/'")
+        self.page.reload()
+        self.page.locator(f'[data-q="doubt:{d["id"]}"]').click()
+        self.button("Doubt settled").click()
+        self.until("!S.doubts.length")
+        self.assertEqual(server.knowledge.doubts(self.cfg), [])
+
+    def test_a_doubt_can_be_taken_out_again(self):
+        self.go(self.SRC)
+        self.button("Doubt").first.click()
+        expect(self.page.locator("#db0")).to_be_focused()
+        self.button("Doubt").first.click()
+        self.button("Read, no note").click()
+        self.saved()
+        self.assertEqual(server.knowledge.doubts(self.cfg), [])
+
+
+class WaitingFor(Page):
+    def test_ask_wait_and_enter_the_answer(self):
+        server.actions.snooze(self.cfg, "O-0002", "2099-01-01", "Sam Miller")
+        self.go("waiting")
+        expect(self.page.locator(".person h2").first).to_have_text("Sam Miller")
+        self.page.get_by_role("link", name="Ask again").click()
+        expect(self.page.locator("#m-who")).to_have_value("Sam Miller")
+        expect(self.page.locator("#m-text")).to_have_value(re.compile("remind"))
+        self.go("waiting")
+        self.page.get_by_role("link", name="Enter the answer").click()
+        expect(self.page.locator("#by")).to_have_value("Sam Miller")
+        self.page.fill("#ans", "Kitchens first.")
+        self.button("Save").click()
+        self.saved()
+        self.assertEqual(self.item("O-0002")["last_answer"]["by"], "Sam Miller")
+
+    def test_somebody_else_said_it(self):
+        self.go("item/O-0001")
+        self.page.fill("#ans", "Cards only.")
+        self.button("Somebody else said this").click()
+        self.page.keyboard.type("Kim")
+        expect(self.page.locator("#ans")).to_have_value("Cards only.")
+        self.button("Save").click()
+        self.saved()
+        self.assertEqual(self.item("O-0001")["last_answer"]["by"], "Kim")
+
+    def test_the_name_comes_from_the_address(self):
+        self.go("item/O-0002/ask")
+        self.page.fill("#m-to", "sam.miller@example.com")
+        self.page.locator("#m-to").blur()
+        expect(self.page.locator("#m-who")).to_have_value("Sam Miller")
+
+
+class Finding(Page):
+    def open(self):
+        self.page.keyboard.press("Meta+k" if self.page.evaluate("MAC") else "Control+k")
+        expect(self.page.locator("#fk")).to_be_focused()
+
+    def test_find_by_keyboard(self):
+        self.go("open")
+        self.open()
+        self.page.keyboard.type("payment launch")
+        expect(self.page.locator(".hit").first).to_contain_text("Payment")
+        self.page.keyboard.press("ArrowDown")
+        expect(self.page.locator(".hit").first).to_be_focused()
+        self.page.keyboard.press("Enter")
+        self.page.wait_for_url("**/#/item/O-0001")
+        self.assertFalse(self.page.evaluate("document.querySelector('#find').open"))
+
+    def test_keep_a_thought_and_go_on_writing(self):
+        self.go("item/O-0001")
+        self.page.fill("#ans", "Half an answer")
+        self.page.click("#ans")
+        self.open()
+        self.page.keyboard.type("Photos sell better than words do in small shops")
+        self.page.keyboard.press("Escape")
+        self.open()
+        expect(self.page.locator("#fk")).to_have_value("Photos sell better than words do in small shops")
+        self.page.keyboard.press("ControlOrMeta+Enter")
+        self.saved()
+        expect(self.page.locator("#ans")).to_have_value("Half an answer")
+        self.assertEqual([p.read_text(encoding="utf-8").strip().split("\n")[-1] for p in server.knowledge.thoughts(self.cfg)],
+                         ["Photos sell better than words do in small shops"])
+        self.go("inbox")
+        expect(self.page.locator("#app")).to_contain_text("not placed yet")
+
+
+class WhatGoesWhere(Page):
+    def test_switch_claude_off(self):
+        writing.note(self.cfg, "smooth", chars=212, titles=9)
+        self.go("privacy")
+        expect(self.page.locator("#app")).to_contain_text("212 characters, 9 page titles")
+        self.button("Switch Claude off in the cockpit").click()
+        self.saved()
+        expect(self.button("Switch Claude on in the cockpit")).to_be_visible()
+        self.assertFalse(self.cfg["claude"])
 
 
 class InABrowser(Page):

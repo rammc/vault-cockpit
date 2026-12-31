@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from vault_cockpit import actions, cleanup, cli, config, connect, fm, generate, init, knowledge, mcp, migrate, pages, questions, server, store, structure  # noqa: E402
+from vault_cockpit import actions, cleanup, cli, config, connect, fm, generate, init, knowledge, mcp, migrate, pages, questions, search, server, store, structure, writing  # noqa: E402
 from vault_cockpit.txn import CheckFailed  # noqa: E402
 
 DEMO = ROOT / "src" / "vault_cockpit" / "demo_vault"
@@ -161,7 +161,6 @@ class ItemActionsTest(VaultCase):
     @unittest.skipIf(sys.platform == "win32", "uses a shell script as claude")
     def test_wording_with_claude(self):
         from unittest import mock
-        from vault_cockpit import writing
         folder = self.vault.parent / "bin"
         folder.mkdir()
         fake = folder / "claude"
@@ -178,6 +177,60 @@ class ItemActionsTest(VaultCase):
         for task, text, error in (("smooth", " ", actions.Invalid), ("smooth", "x" * 20000, actions.Invalid), ("rm", "x", KeyError)):
             with self.assertRaises(error):
                 writing.prompt(self.cfg, task, text)
+
+    def test_waiting_for_a_person(self):
+        self.assertIsNone(self.item("O-0003")["asked"])
+        actions.snooze(self.cfg, "O-0003", "2026-01-05", "Sam Miller")
+        actions.snooze(self.cfg, "O-0003", "2026-01-09")  # more time does not end the waiting
+        actions.snooze(self.cfg, "O-0003", "2026-01-12", "")
+        a = self.item("O-0003")["asked"]
+        self.assertEqual((a["who"], a["times"], a["since"]), ("Sam Miller", 2, store.today()))
+        actions.answer(self.cfg, "O-0003", "Kitchens first.", then="wait", due="2026-02-01", said_by="Sam Miller")
+        i = self.item("O-0003")
+        self.assertIsNone(i["asked"])  # what is left is a date
+        self.assertEqual(i["last_answer"]["by"], "Sam Miller")
+        self.assertIn("said by Sam Miller", i["history"][-1])
+        data, body = fm.parse((self.vault / i["last_answer"]["path"]).read_text(encoding="utf-8"))
+        self.assertEqual((data["from"], data["recorded_by"]), ("Sam Miller", "Alex Example"))
+        self.assertIn("## Answer from Sam Miller, as noted by Alex Example", body)
+        actions.answer(self.cfg, "O-0004", "My own words.", said_by="Alex Example")
+        self.assertNotIn("by", self.item("O-0004")["last_answer"])
+        self.assertEqual(store.asked(["2026-12-01 nachgefragt per E-Mail bei Kim, wartet bis 2026-12-08", "2026-12-02 Owner gesetzt: ich"])["who"], "Kim")
+
+    def test_park_and_bring_back(self):
+        with self.assertRaises(actions.Invalid):
+            actions.park(self.cfg, ["O-0003"], store.today())
+        actions.snooze(self.cfg, "O-0012", "2099-02-01")
+        self.assertEqual(actions.park(self.cfg, ["O-0003", "O-0004", "O-0012"], "2099-01-01")["parked"], 2)  # O-0012 waits already
+        i = self.item("O-0003")
+        self.assertEqual((i["status"], i["due"], i["parked"]), ("waiting", "2099-01-01", True))
+        self.assertFalse(self.item("O-0012")["parked"])
+        self.assertEqual(actions.unpark(self.cfg)["back"], 2)
+        self.assertEqual((self.item("O-0003")["status"], self.item("O-0012")["status"]), ("open", "waiting"))
+
+    def test_claude_can_be_switched_off_and_what_went_out_is_noted(self):
+        done = unittest.mock.Mock(returncode=0, stdout="Fine.", stderr="")
+        with unittest.mock.patch.object(writing.shutil, "which", return_value="/x/claude"), \
+                unittest.mock.patch.object(writing.subprocess, "run", return_value=done) as run:
+            writing.claude(self.cfg, "smooth", "a secret sentence", "en")
+            row = writing.sent(self.cfg)[0]
+            self.assertEqual(row["task"], "smooth")
+            self.assertGreater(row["titles"], 0)
+            self.assertNotIn("secret", writing._file(self.cfg).read_text(encoding="utf-8"))
+            writing.switch(self.cfg, False)
+            self.assertFalse(writing.available(self.cfg))
+            self.assertFalse(config.load(self.vault)["claude"])
+            with self.assertRaises(actions.Invalid):
+                writing.claude(self.cfg, "smooth", "again", "en")
+            with self.assertRaises(actions.Invalid):
+                questions.Runner(self.cfg).start()
+            self.assertEqual(run.call_count, 1)
+            writing.switch(self.cfg, True)
+            self.assertTrue(writing.available(self.cfg))
+            self.cfg.readonly = True
+            with self.assertRaises(actions.Invalid):
+                writing.claude(self.cfg, "smooth", "too early", "en")
+        self.assertEqual(len(writing.sent(self.cfg)), 1)
 
     def test_snooze_discard_duplicate_owner_reopen(self):
         actions.snooze(self.cfg, "O-0003", "2026-01-01")
@@ -853,6 +906,94 @@ class KnowledgeTest(VaultCase):
         p.write_text(text + f"\nPosition (Thought: [[{e['id']}]]).\n", encoding="utf-8")
         self.assertEqual(knowledge.inbox(self.cfg), [])
         actions.care(self.cfg, "shop-trends", "verify")  # the link to the thought is not a broken link
+
+    SRC = "2026-12-01-shop-newsletter"
+
+    def doubt(self, why="Only two shops were asked."):
+        x = knowledge.unread(self.cfg)[0]["signals"][0]
+        actions.read_source(self.cfg, self.SRC, doubts=[{"page": x["page"], "text": x["text"], "why": why}])
+        return knowledge.doubts(self.cfg)[0]
+
+    def trends(self):
+        return store.wiki_pages(self.cfg).get("shop-trends")
+
+    def test_a_doubt_stays_until_the_owner_settles_it(self):
+        d = self.doubt()
+        lines = self.trends().read_text(encoding="utf-8").split("\n")
+        self.assertEqual(sum("[unread]" in l for l in lines), 0)  # read is one thing
+        self.assertEqual([l.endswith(f"[doubted: {d['raw'][0]}]") for l in lines if l.startswith("- ")], [True, False])  # true another
+        self.assertEqual((d["state"], d["why"], d["source"], d["page"]), ("open", ["Only two shops were asked."], self.SRC, "shop-trends"))
+        self.assertIn("> Only two shops were asked.", (self.vault / d["raw"][0]).read_text(encoding="utf-8"))
+        self.assertEqual([(e["kind"], e["id"]) for e in knowledge.inbox(self.cfg)], [("doubt", d["id"])])
+        p = self.trends()
+        p.write_text(p.read_text(encoding="utf-8").replace("Small shops report", "Two small shops report"), encoding="utf-8")
+        self.assertFalse(mcp.call_tool(self.cfg, "mark_integrated", {"id": d["id"]})["isError"])
+        d = knowledge.doubts(self.cfg)[0]
+        self.assertEqual(d["state"], "checked")
+        self.assertIn("Two small shops", d["text"])
+        self.assertTrue(d["was"].startswith("**Returns:** Small shops"))
+        self.assertEqual(knowledge.inbox(self.cfg), [])
+        actions.review_doubt(self.cfg, d["id"], "keep", "Which two?")
+        d = knowledge.doubts(self.cfg)[0]
+        self.assertEqual((d["state"], d["why"], len(d["raw"])), ("open", ["Only two shops were asked.", "Which two?"], 2))
+        actions.review_doubt(self.cfg, d["id"], "settle")
+        self.assertEqual((knowledge.doubts(self.cfg), knowledge.inbox(self.cfg)), ([], []))
+        self.assertIn(f"(Doubt settled: {', '.join(d['raw'])})", self.trends().read_text(encoding="utf-8"))
+        actions.care(self.cfg, "shop-trends", "verify")
+
+    def test_a_doubt_the_page_lost_comes_back(self):
+        d = self.doubt("")
+        p, mark = self.trends(), f" [doubted: {d['raw'][0]}]"
+        p.write_text(p.read_text(encoding="utf-8").replace(mark, ""), encoding="utf-8")
+        self.assertEqual(knowledge.doubts(self.cfg)[0]["state"], "lost")
+        self.assertTrue(knowledge.inbox(self.cfg)[0]["marker_missing"])
+        self.assertTrue(mcp.call_tool(self.cfg, "mark_integrated", {"id": d["id"]})["isError"])
+        actions.review_doubt(self.cfg, d["id"], "settle")
+        self.assertEqual(knowledge.doubts(self.cfg), [])
+
+    def test_a_doubt_about_a_changed_statement_writes_nothing(self):
+        before = snapshot(self.vault)
+        with self.assertRaises(actions.Invalid):
+            actions.read_source(self.cfg, self.SRC, "A thought", doubts=[{"page": "shop-trends", "text": "Something else", "why": ""}])
+        self.assertEqual(snapshot(self.vault), before)
+
+    def test_thought_without_a_source(self):
+        raw = actions.add_thought(self.cfg, "Photos sell better than words. We should test it.")["path"]
+        self.assertTrue(raw.startswith("RAW/thoughts/"))
+        e = knowledge.inbox(self.cfg)[0]
+        self.assertEqual((e["kind"], e["text"]), ("thought", "Photos sell better than words. We should test it."))
+        p = self.trends()
+        p.write_text(p.read_text(encoding="utf-8") + f"\nPosition (Thought: {raw}).\n", encoding="utf-8")
+        self.assertEqual(knowledge.inbox(self.cfg), [])  # naming the path counts as well as a link
+        with self.assertRaises(actions.Invalid):
+            actions.add_thought(self.cfg, "  ")
+
+    def test_search(self):
+        actions.add_thought(self.cfg, "Real photos before anything else")
+        kinds = lambda q: {g["kind"]: g for g in search.search(self.cfg, q)["groups"]}
+        g = kinds("real PHOTOS")
+        self.assertLessEqual({"page", "thought", "raw"}, set(g))
+        self.assertIn("real photos", g["page"]["rows"][0]["note"])
+        self.assertIn("item", kinds("O-0001"))
+        self.assertIn("decision", kinds("hosted search"))
+        self.assertEqual(kinds("photos zeppelin"), {})  # a few words all have to occur
+        self.assertIn("page", kinds("I think that real photos lead to fewer returns in shops like ours"))
+        self.assertEqual(kinds(" . "), {})
+
+    def test_source_text_and_passages(self):
+        said = [x["text"] for x in knowledge.unread(self.cfg)[0]["signals"]] + ["Completely unrelated zeppelins"]
+        r = search.source_text(self.cfg, self.SRC, said)
+        self.assertIn("Small shops report fewer returns", r["passages"][0])
+        self.assertIsNone(r["passages"][2])
+        self.assertEqual(r["files"][0]["path"], "RAW/docs/2026-12-01-shop-newsletter.md")
+        p = store.wiki_pages(self.cfg).get(self.SRC)
+        (self.tmp / "secret.md").write_text("outside", encoding="utf-8")
+        p.write_text(p.read_text(encoding="utf-8").replace("RAW/docs/2026-12-01-shop-newsletter.md", "../secret.md"), encoding="utf-8")
+        r = search.source_text(self.cfg, self.SRC)
+        self.assertTrue(r["own"])
+        self.assertNotIn("outside", r["files"][0]["text"])
+        with self.assertRaises(KeyError):
+            search.source_text(self.cfg, "shop-trends")
 
     def test_areas_changes_and_diff(self):
         import subprocess

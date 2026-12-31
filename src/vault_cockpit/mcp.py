@@ -140,7 +140,9 @@ _ALL = [
     _tool(get_inbox, "Read the inbox",
           "What the human handed over in the cockpit. item and decision: work the answer into the wiki pages; `answer` "
           "holds the exact words. page: bring it up to date from the listed sources. thought: link the human's own "
-          "note on the pages it concerns, without rewording it."),
+          "note on the pages it concerns, without rewording it. If no page fits, leave it and say so. doubt: the human objects to a "
+          "statement; check it against `sources`, then correct it, back it with a source or mark it as refuted on the page. Never delete it, "
+          "and keep the marker at the end of the line. If marker_missing is set, put the marker back first."),
     _tool(list_stale_pages, "List pages behind their sources",
           "Wiki pages that newer sources refer to but that do not mention them yet, the most important first. Read the "
           "sources, then update the page and its date. Good for a maintenance run.",
@@ -190,8 +192,9 @@ _ALL = [
            "reason": _s("One short sentence in the language of the vault that helps the human decide")},
           ["kind", "field", "reason"], writes=True),
     _tool(mark_integrated, "Report an inbox entry as worked in",
-          "Take an item, decision or page out of the inbox after the wiki is up to date. It does not close or decide anything.",
-          {"id": _s("Id of an item, decision or page from get_inbox")}, ["id"], writes=True),
+          "Take an item, decision, page or doubt out of the inbox after the wiki is up to date. It does not close or decide anything: "
+          "a doubt goes back to the human, who settles it.",
+          {"id": _s("Id of an item, decision, page or doubt from get_inbox")}, ["id"], writes=True),
 ]
 TOOLS = {name: (fn, spec) for name, fn, spec in _ALL}
 

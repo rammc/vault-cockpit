@@ -196,6 +196,19 @@ input[type=text].wide{width:100%}
 .diff{line-height:1.65;overflow-wrap:anywhere}.diff ins{background:var(--green-soft);color:var(--green);text-decoration:none}.diff del{background:var(--red-soft);color:var(--red)}
 .diff hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 progress{appearance:none;-webkit-appearance:none;display:block;width:100%;height:6px;border:0;border-radius:3px;background:var(--line2);overflow:hidden}progress::-webkit-progress-bar{background:var(--line2)}progress::-webkit-progress-value{background:var(--accent);border-radius:3px;transition:width .3s}progress::-moz-progress-bar{background:var(--accent)}
+.find{display:flex;align-items:center;gap:8px;width:100%;margin-top:-10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--muted);font-size:13.5px;cursor:pointer;text-align:left}.find:hover{border-color:var(--field);color:var(--ink)}.find span,.find kbd{white-space:nowrap}.find kbd{margin-left:auto}
+dialog{width:min(680px,calc(100vw - 32px));max-height:min(76vh,720px);margin:10vh auto auto;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:var(--shadow);overflow:hidden}dialog::backdrop{background:#0006}
+dialog form{display:flex;flex-direction:column;max-height:inherit}dialog .box{border:0;border-bottom:1px solid var(--line);border-radius:0;flex:none}dialog .box:focus-within{box-shadow:none;border-color:var(--line)}
+dialog textarea{font-size:17px;padding:16px 18px 10px!important;field-sizing:content;max-height:30vh;resize:none}
+#hits{overflow-y:auto;flex:1;padding:6px 8px}#hits:empty{display:none}#hits h3{margin:10px 10px 4px;font-size:12px;font-weight:600;color:var(--muted)}
+.hit{display:block;width:100%;padding:8px 10px;border:0;border-radius:8px;background:none;color:inherit;text-align:left;text-decoration:none;cursor:pointer;font-size:14.5px;line-height:1.4}.hit:hover,.hit:focus{background:var(--accent-soft);color:inherit;outline:0}.hit .sub{display:block;font-size:13px;overflow-wrap:anywhere}
+.keep{display:flex;align-items:center;gap:14px;padding:12px 18px;border-top:1px solid var(--line);flex:none}.keep .sub{flex:1;font-size:12.5px;line-height:1.4}.keep .btn{flex:none}
+.queue .hint{margin:0;padding:14px}.queue .hint h2{padding:0;color:var(--amber-ink);font-size:15px;display:block}.queue .hint .sub{padding:0;color:inherit;font-size:13.5px}
+.dayend{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:0 10px;font-size:13px}.dayend select{padding:3px 6px;font-size:13px}
+.person{display:flex;flex-direction:column}.person>header{all:unset;display:flex;align-items:baseline;gap:10px;padding:14px 20px;border-bottom:1px solid var(--line2)}.person ul{list-style:none;margin:0;padding:0}.person li{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line2)}.person li:last-child{border:0}.person li>div:first-child{flex:1 1 320px;min-width:0}
+.claim{border-left:3px solid var(--line);padding-left:14px}.claim.off{border-color:var(--amber)}.claim .head{display:flex;gap:14px;align-items:flex-start}.claim .head>div{flex:1;min-width:0}.passage{margin-top:8px;padding:8px 12px;border-radius:8px;background:var(--line2);font-size:14px;overflow-wrap:anywhere}.passage b{display:block;font-size:12px;font-weight:600;color:var(--muted)}
+.btn.doubt[aria-pressed=true]{background:var(--amber-soft);border-color:var(--amber);color:var(--amber-ink)}
+.whole{max-height:60vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.55}
 /* Wide windows: the text keeps its line length, what you do with it moves next to it. */
 @media (min-width:1400px){
   .entry{max-width:1600px}
@@ -224,6 +237,7 @@ progress{appearance:none;-webkit-appearance:none;display:block;width:100%;height
 <header>
   <div class="id"><div class="brand" data-t="brand"></div><div class="vault" id="vaultname"></div></div>
   <a class="btn primary" href="#/new" data-t="new" style="text-align:center"></a>
+  <button class="find" id="findbtn" type="button"></button>
   <a class="ro" id="ro" href="#/setup" hidden></a>
   <nav id="nav"></nav>
   <a class="conn" id="claude" href="#/help" hidden></a>
@@ -235,11 +249,34 @@ progress{appearance:none;-webkit-appearance:none;display:block;width:100%;height
   </div>
 </header>
 <main id="app"><div class="empty">…</div></main>
+<dialog id="find"></dialog>
 <script>
 "use strict";
 let TOKEN = "__COCKPIT_TOKEN__";
 const I18N = {
   en: {
+    waiting:"Waiting for", privacy:"What goes where", find:"Find or note down", find_s:"Find, note down", close:"Close",
+    q_doubt:"Doubts Claude has checked", dy_title:"For today", dy_size:"Per day", dy_all:"all", dy_show:"Show everything", dy_only:"Only today’s selection", dy_more:"{n} more",
+    dy_done:"That is enough for today", dy_done_t:"More will be waiting tomorrow. Nothing gets lost.", dy_inbox_1:"1 entry is ready for Claude.", dy_inbox_n:"{n} entries are ready for Claude.",
+    k_read:"unread source", k_open:"question", k_care:"page behind its sources",
+    bk_title:"Good to have you back", bk_text:"You were away for {w} weeks. {n} questions are open beyond today’s selection. You can park them for a month, they come back by themselves.", bk_keep:"Due dates stay. Pages behind their sources and unread sources stay visible, too.", bk_park:"Park them for a month", bk_no:"Leave them",
+    pk_1:"1 question parked until {d}", pk_n:"{n} questions parked until {d}", pk_back:"Bring them back",
+    wt_sub:"Whom you asked, and since when. An answer is stored under the name of the person who gave it.", wt_noname:"Asked, without a name", wt_date:"Waiting for a date only", wt_none:"You are not waiting for anybody.", wt_since:"asked on {d}", wt_days_1:"for 1 day", wt_days_n:"for {n} days", wt_today:"asked today", wt_answer:"Enter the answer", wt_again:"Ask again", wt_times:"asked {n} times", q_1:"1 question", q_n:"{n} questions",
+    by_who:"Who said this?", by_words:"The answer", by_you:"You", by_hint:"Leave it empty if these are your own words.", by_other:"Somebody else said this", asked_who:"Asked {who} on {d}", asked_open:"Asked on {d}",
+    m_who:"Whom do you ask?", m_who_ph:"Name, as it should appear in the vault", m_remind:"may I remind you of my question from {d}?",
+    db:"Doubt", db_why:"What is wrong with it?", db_why_ph:"One sentence is enough. You can also leave it empty.", db_save:"Save", db_note:"The doubt stays visible on the page, and Claude gets it as a task.",
+    db_title:"Doubts", db_open:"Claude’s turn", db_checked:"checked, your turn", db_lost:"marker missing on the page", db_now:"On the page now", db_was:"Before", db_yours:"Your objection", db_noreason:"You gave no reason.", db_ask:"Is it right now?", db_settle:"Doubt settled", db_keep:"The doubt remains", db_drop:"Take the doubt back", db_more:"What is still wrong? (optional)", db_wait:"Claude looks at this when it works through the inbox. After that you decide.", db_lost_t:"The page was rewritten and no longer carries your doubt. Claude gets the task to put it back.", db_page_1:"1 doubted statement", db_page_n:"{n} doubted statements",
+    sr_here:"Probably from this passage", sr_none:"No matching passage found. Look at the whole source below.", sr_full:"The whole source, word for word", sr_own:"The original is not stored as text. This is the source page Claude wrote.", sr_cut:"The rest is not shown.",
+    fd_ph:"Search, or write down a thought", fd_none:"Nothing found.", fd_keep:"Keep as a thought", fd_kept:"Kept", fd_hint:"No title, no place needed. Claude finds the place later. Until then the thought is listed as not placed yet.", fd_similar:"Already there", fd_item:"Questions", fd_decision:"Decisions", fd_page:"Pages", fd_thought:"Your thoughts", fd_source:"Sources", fd_raw:"Originals", fd_of:"{a} of {b}", fd_copy:"copies the path", fd_copied:"Path copied", not_placed:"not placed yet",
+    pr_sub:"Everything the cockpit does with your texts, in one place.", pr_mac:"stays on this computer", pr_out:"goes to Anthropic", pr_mail:"goes to your mail program", pr_off:"switched off",
+    pr_notes:"Your notes", pr_notes_t:"The cockpit reads and writes only in your vault folder. Search and thoughts work without Claude. If commits are switched on, they stay on this computer, too.",
+    pr_dict:"Dictation", pr_dict_t:"macOS turns speech into text on the device. The sound is not stored.", pr_local:"Smooth and write, on the Mac", pr_local_t:"The language model of macOS gets the text and does the wording.",
+    pr_smooth:"Smooth, with Claude", pr_smooth_t:"Your text and the titles of up to 150 pages, so that names are spelled right. Titles can contain names of customers.", pr_write:"Write email, with Claude", pr_write_t:"Your notes, the question with its background, and your name as the sender.",
+    pr_check:"Vault check", pr_check_t:"Runs `{c}` in your vault for each question. Claude reads the pages it needs for the answer. Starts only when you click.", pr_code:"Claude Code", pr_code_t:"Reads pages and sources while it works in your vault. Starts only when you start it. What it reads is not listed below, and the switch below does not affect it.",
+    pr_mails:"Ask someone", pr_mails_t:"The cockpit only prepares a draft. You send it yourself.",
+    pr_sent:"Last sent by the cockpit", pr_sent_t:"When and how much, never the text. The list is kept in `.vault-cockpit` in your vault.", pr_none:"Nothing so far.", pr_t_smooth:"Smoothed", pr_t_mail:"Email written", pr_t_check:"Vault check", pr_chars:"{n} characters", pr_titles:"{n} page titles", pr_qs:"{n} questions",
+    pr_turn_off:"Switch Claude off in the cockpit", pr_turn_on:"Switch Claude on in the cockpit", pr_is_off:"Claude is switched off here. The cockpit sends nothing.",
+    d_waiting:"Whom you asked, and since when.", d_privacy:"Which texts leave this computer, and when.",
     brand:"Vault Cockpit", new:"New entry", open:"Questions", decisions:"Decisions", inbox:"Inbox for Claude", triage:"Suggestions",
     today:"Today", today_n:"{n} entries need you", today_1:"1 entry needs you", q_due:"Due", q_dec:"Decisions to review", q_sugg:"Suggested by Claude", q_open:"Open, oldest first",
     more:"All {n} open questions", all_done:"Nothing needs you today", next_due:"The next follow-up is on {d}.", keys:"next and previous, ", keys2:"save",
@@ -316,7 +353,7 @@ const I18N = {
     k_inbox:"queued for Claude",
     id:"ID", item:"Item", pages:"Pages", since:"Since", days:"d",
     w_start:"Dictate", w_stop:"Stop", w_smooth:"Smooth", w_mail:"Write email", w_undo:"Back to the original", w_with:"Who does the wording", w_by_mac:"Local", w_by_claude:"Claude", w_by_mac_t:"The model on this Mac. Nothing leaves the computer.", w_by_claude_t:"Claude words it better, but the text goes to Anthropic.", w_mic:"Choose microphone", w_hears:"Listening: {m}",
-    w_wait:"One moment…", w_sends_smooth:"The text and your page titles go to Anthropic.", w_sends_mail:"The text and the question go to Anthropic.", w_check:"Please compare, these changed: {w}", w_empty:"No answer came back. Your text is unchanged.", w_notes:"Notes are enough. The question itself is sent along as background.",
+    w_wait:"One moment…", w_sends_smooth:"The text and your page titles go to Anthropic.", w_sends_mail:"The text, the question with its background and your name go to Anthropic.", w_check:"Please compare, these changed: {w}", w_empty:"No answer came back. Your text is unchanged.", w_notes:"Notes are enough. The question itself is sent along as background.",
     ask:"Ask someone", m_to:"To", m_subject:"Subject", m_text:"Message", m_due:"Back on the list on", m_go:"Save and open in mail program", m_go_in:"Save and open in {app}", m_app:"Choose mail program", m_opens:"The draft opens in {app}. If it has to start first, this takes a moment.", m_to_ph:"Optional, you can also fill it in there", m_bad:"Please enter a valid email address.",
     m_note:"Your mail program opens with a draft; you send it there. The item waits until the date, and if you name somebody here, its history notes whom you asked.",
     m_hello:"Hello,", m_ask:"could you help me with this question?", m_bye:"Thank you and best regards",
@@ -362,6 +399,28 @@ const I18N = {
     new_raw:"+ new", change:"~ changes", gen:"⟳ generates", reload:"Refresh", refreshed:"Up to date",
   },
   de: {
+    waiting:"Warten auf", privacy:"Was geht wohin", find:"Finden oder festhalten", find_s:"Suchen, notieren", close:"Schließen",
+    q_doubt:"Zweifel, von Claude geprüft", dy_title:"Für heute", dy_size:"Pro Tag", dy_all:"alle", dy_show:"Alles anzeigen", dy_only:"Nur die Auswahl für heute", dy_more:"Noch {n}",
+    dy_done:"Das reicht für heute", dy_done_t:"Morgen geht es weiter. Es geht nichts verloren.", dy_inbox_1:"1 Eintrag liegt für Claude bereit.", dy_inbox_n:"{n} Einträge liegen für Claude bereit.",
+    k_read:"ungelesene Quelle", k_open:"Frage", k_care:"Seite hinter ihren Quellen",
+    bk_title:"Schön, dass du wieder da bist", bk_text:"Du warst {w} Wochen nicht hier. Außer der Auswahl für heute sind {n} Fragen offen. Du kannst sie einen Monat parken, danach kommen sie von selbst wieder.", bk_keep:"Fristen bleiben stehen. Auch veraltete Seiten und ungelesene Quellen bleiben sichtbar.", bk_park:"Einen Monat parken", bk_no:"So lassen",
+    pk_1:"1 Frage geparkt bis {d}", pk_n:"{n} Fragen geparkt bis {d}", pk_back:"Zurückholen",
+    wt_sub:"Wen du gefragt hast, und seit wann. Eine Antwort wird unter dem Namen der Person gespeichert, die sie gegeben hat.", wt_noname:"Nachgefragt, ohne Namen", wt_date:"Wartet nur auf ein Datum", wt_none:"Du wartest auf niemanden.", wt_since:"gefragt am {d}", wt_days_1:"seit 1 Tag", wt_days_n:"seit {n} Tagen", wt_today:"heute gefragt", wt_answer:"Antwort eintragen", wt_again:"Nachfassen", wt_times:"{n}-mal gefragt", q_1:"1 Frage", q_n:"{n} Fragen",
+    by_who:"Wer hat das gesagt?", by_words:"Die Antwort", by_you:"Du", by_hint:"Leer lassen, wenn es deine eigenen Worte sind.", by_other:"Das hat jemand anderes gesagt", asked_who:"{who} am {d} gefragt", asked_open:"Am {d} nachgefragt",
+    m_who:"Wen fragst du?", m_who_ph:"Name, wie er im Vault stehen soll", m_remind:"darf ich an meine Frage vom {d} erinnern?",
+    db:"Zweifel", db_why:"Was stimmt daran nicht?", db_why_ph:"Ein Satz genügt. Du kannst es auch leer lassen.", db_save:"Speichern", db_note:"Der Zweifel bleibt auf der Seite sichtbar, und Claude bekommt ihn als Auftrag.",
+    db_title:"Zweifel", db_open:"Claude ist dran", db_checked:"geprüft, du bist dran", db_lost:"Vermerk fehlt auf der Seite", db_now:"Steht jetzt auf der Seite", db_was:"Vorher", db_yours:"Dein Einwand", db_noreason:"Du hast keinen Grund genannt.", db_ask:"Stimmt es jetzt?", db_settle:"Zweifel geklärt", db_keep:"Zweifel bleibt", db_drop:"Zweifel zurücknehmen", db_more:"Was stimmt noch nicht? (optional)", db_wait:"Claude sieht sich das an, wenn es die Inbox abarbeitet. Danach entscheidest du.", db_lost_t:"Die Seite wurde umgeschrieben und trägt deinen Zweifel nicht mehr. Claude hat den Auftrag, ihn wieder einzutragen.", db_page_1:"1 bezweifelte Aussage", db_page_n:"{n} bezweifelte Aussagen",
+    sr_here:"Vermutlich aus dieser Stelle", sr_none:"Keine passende Stelle gefunden. Unten steht die ganze Quelle.", sr_full:"Die ganze Quelle im Wortlaut", sr_own:"Das Original liegt nicht als Text vor. Das ist die Quellen-Seite, die Claude geschrieben hat.", sr_cut:"Der Rest wird nicht angezeigt.",
+    fd_ph:"Suchen oder einen Gedanken festhalten", fd_none:"Nichts gefunden.", fd_keep:"Als Gedanken festhalten", fd_kept:"Festgehalten", fd_hint:"Titel und Ort sind nicht nötig. Claude ordnet den Gedanken später ein. Bis dahin steht er als „noch nicht eingeordnet“ in der Inbox.", fd_similar:"Schon vorhanden", fd_item:"Fragen", fd_decision:"Entscheidungen", fd_page:"Seiten", fd_thought:"Deine Gedanken", fd_source:"Quellen", fd_raw:"Originale", fd_of:"{a} von {b}", fd_copy:"kopiert den Pfad", fd_copied:"Pfad kopiert", not_placed:"noch nicht eingeordnet",
+    pr_sub:"Was das Cockpit mit deinen Texten macht, an einer Stelle.", pr_mac:"bleibt auf diesem Rechner", pr_out:"geht an Anthropic", pr_mail:"geht an dein Mailprogramm", pr_off:"ausgeschaltet",
+    pr_notes:"Deine Notizen", pr_notes_t:"Das Cockpit liest und schreibt nur in deinem Vault-Ordner. Suche und Gedanken kommen ohne Claude aus. Sind Commits eingeschaltet, bleiben auch sie auf diesem Rechner.",
+    pr_dict:"Diktieren", pr_dict_t:"macOS wandelt die Sprache auf dem Gerät in Text um. Der Ton wird nicht gespeichert.", pr_local:"Glätten und Formulieren, lokal", pr_local_t:"Das Sprachmodell von macOS bekommt den Text und formuliert.",
+    pr_smooth:"Glätten, mit Claude", pr_smooth_t:"Dein Text und die Titel von bis zu 150 Seiten, damit Namen stimmen. Titel können Namen von Kunden enthalten.", pr_write:"E-Mail formulieren, mit Claude", pr_write_t:"Deine Stichworte, die Frage mit ihrem Hintergrund und dein Name als Absender.",
+    pr_check:"Vault-Test", pr_check_t:"Führt für jede Frage `{c}` in deinem Vault aus. Claude liest dafür die Seiten, die es für die Antwort braucht. Startet nur auf deinen Klick.", pr_code:"Claude Code", pr_code_t:"Liest Seiten und Quellen, während es in deinem Vault arbeitet. Startet nur, wenn du es startest. Was es liest, steht nicht in der Liste unten, und der Schalter unten gilt dafür nicht.",
+    pr_mails:"Nachfragen", pr_mails_t:"Das Cockpit bereitet nur einen Entwurf vor. Abschicken musst du ihn selbst.",
+    pr_sent:"Zuletzt vom Cockpit gesendet", pr_sent_t:"Wann und wie viel, nie der Text. Die Liste liegt unter `.vault-cockpit` in deinem Vault.", pr_none:"Bisher nichts.", pr_t_smooth:"Geglättet", pr_t_mail:"E-Mail formuliert", pr_t_check:"Vault-Test", pr_chars:"{n} Zeichen", pr_titles:"{n} Seitentitel", pr_qs:"{n} Fragen",
+    pr_turn_off:"Claude im Cockpit ausschalten", pr_turn_on:"Claude im Cockpit einschalten", pr_is_off:"Claude ist hier ausgeschaltet. Das Cockpit sendet nichts.",
+    d_waiting:"Wen du gefragt hast, und seit wann.", d_privacy:"Welche Texte diesen Rechner verlassen, und wann.",
     brand:"Vault Cockpit", new:"Neuer Eintrag", open:"Fragen", decisions:"Entscheidungen", inbox:"Inbox für Claude", triage:"Vorschläge",
     today:"Heute", today_n:"{n} Einträge brauchen dich", today_1:"1 Eintrag braucht dich", q_due:"Fällig", q_dec:"Entscheidungen prüfen", q_sugg:"Von Claude vorgeschlagen", q_open:"Offen, älteste zuerst",
     more:"Alle {n} offenen Fragen", all_done:"Heute wartet nichts auf dich", next_due:"Die nächste Wiedervorlage ist am {d}.", keys:"weiter und zurück, ", keys2:"speichern",
@@ -438,7 +497,7 @@ const I18N = {
     k_inbox:"zum Einarbeiten",
     id:"ID", item:"Punkt", pages:"Betrifft", since:"Seit", days:"T",
     w_start:"Diktieren", w_stop:"Fertig", w_smooth:"Glätten", w_mail:"Formulieren", w_undo:"Zurück zum Original", w_with:"Wer formuliert", w_by_mac:"Lokal", w_by_claude:"Claude", w_by_mac_t:"Das Modell auf diesem Mac. Nichts verlässt den Rechner.", w_by_claude_t:"Claude formuliert besser, der Text geht dafür an Anthropic.", w_mic:"Mikrofon wählen", w_hears:"Hört zu: {m}",
-    w_wait:"Einen Moment…", w_sends_smooth:"Der Text und deine Seitentitel gehen an Anthropic.", w_sends_mail:"Der Text und die Frage gehen an Anthropic.", w_check:"Bitte vergleichen, hier hat sich etwas geändert: {w}", w_empty:"Es kam keine Antwort. Dein Text ist unverändert.", w_notes:"Stichworte genügen. Die Frage selbst wird als Hintergrund mitgegeben.",
+    w_wait:"Einen Moment…", w_sends_smooth:"Der Text und deine Seitentitel gehen an Anthropic.", w_sends_mail:"Der Text, die Frage mit ihrem Hintergrund und dein Name gehen an Anthropic.", w_check:"Bitte vergleichen, hier hat sich etwas geändert: {w}", w_empty:"Es kam keine Antwort. Dein Text ist unverändert.", w_notes:"Stichworte genügen. Die Frage selbst wird als Hintergrund mitgegeben.",
     ask:"Nachfragen", m_to:"An", m_subject:"Betreff", m_text:"Nachricht", m_due:"Wieder auf der Liste am", m_go:"Speichern und im Mailprogramm öffnen", m_go_in:"Speichern und in {app} öffnen", m_app:"Mailprogramm wählen", m_opens:"Der Entwurf öffnet sich in {app}. Muss es erst starten, dauert das einen Moment.", m_to_ph:"Optional, geht auch später im Mailprogramm", m_bad:"Bitte eine gültige E-Mail-Adresse eingeben.",
     m_note:"Dein Mailprogramm öffnet sich mit einem Entwurf, abgeschickt wird er dort. Der Punkt wartet bis zum Datum, und wenn du hier jemanden einträgst, steht im Verlauf, wen du gefragt hast.",
     m_hello:"Hallo,", m_ask:"kannst du mir bei dieser Frage weiterhelfen?", m_bye:"Vielen Dank und viele Grüße",
@@ -485,7 +544,7 @@ const I18N = {
   }
 };
 let S = null, LANG = "en";
-const UI = {data:{}, tidy:{}, days:30, area:"", behind:false, all:false, cur:null, idx:0, draft:{}, raw:{}, before:{}, told:{}, filter:{q:"",status:"open",domain:"",owner:"",age:""}, decFilter:"", tri:{}};
+const UI = {doubt:{}, data:{}, tidy:{}, days:30, area:"", behind:false, all:false, cur:null, idx:0, draft:{}, raw:{}, before:{}, told:{}, filter:{q:"",status:"open",domain:"",owner:"",age:""}, decFilter:"", tri:{}};
 const $ = s => document.querySelector(s);
 const t = (k, v) => { let s = (I18N[LANG][k] ?? I18N.en[k] ?? k); if (v) for (const [a,b] of Object.entries(v)) s = s.replace("{"+a+"}", b); return s; };
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -533,8 +592,8 @@ function errBox(e){
 async function act(btn, path, body, then){
   if (S.config.readonly && path !== "setup") { keepDraft(); location.hash = "#/setup"; return toast(t("ro_first")); }
   const box = btn.closest("form, .panel, section").querySelector(".errslot");
-  const keys = [...btn.closest("form")?.querySelectorAll("[data-key]") || []].map(a => a.dataset.key), said = keys.map(k => UI.raw[k]).filter(Boolean).join(" ");
-  if (said) body = {...body, dictated: said};
+  const keys = [...btn.closest("form")?.elements || []].filter(a => a.dataset.key).map(a => a.dataset.key), said = keys.map(k => UI.raw[k]).filter(Boolean).join(" ");
+  if (said) body = {dictated: said, ...body};
   btn.disabled = true;
   try {
     const r = await post(path, body);
@@ -553,7 +612,7 @@ async function act(btn, path, body, then){
 // The Mac app listens and words texts on the Mac; Claude does the wording if the person picks it.
 const mac = m => window.webkit.messageHandlers.mac.postMessage(m);
 let NATIVE = {dictate:false, local:false}, V = {};  // V: the field that listens (on) or is being worded (busy)
-const field = key => [...document.querySelectorAll("#app [data-key]")].find(a => a.dataset.key === key);
+const field = key => [...document.querySelectorAll("[data-key]")].find(a => a.dataset.key === key);
 const engines = () => [NATIVE.local && "mac", S.claude && "claude"].filter(Boolean);
 function engine(){ let e; try { e = localStorage.getItem("vc-engine"); } catch(x){} return engines().includes(e) ? e : engines()[0]; }
 function setText(key, text){ UI.draft[key] = text; const a = field(key); if (a) a.value = text; }
@@ -637,11 +696,14 @@ document.addEventListener("click", e => {
 });
 // Saving while the Mac still listens or a text is being worded: finish the dictation first, never save half a text.
 document.addEventListener("submit", e => {
-  if (!V.key || !field(V.key)?.closest("form")?.isSameNode(e.target)) return;
+  if (!V.key || field(V.key)?.form !== e.target) return;
   e.preventDefault(); e.stopImmediatePropagation();
   if (V.on) endDictation();
 }, true);
 
+const MAC = /Mac/.test(navigator.platform);
+const recall = k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } };
+const keep = (k, v) => store(k, JSON.stringify(v));
 const isLive = i => i.status==="open" || i.status==="waiting";
 const isOpen = i => i.status==="open" || i.due_now;
 const isToday = () => !location.hash.replace(/^#\/?/, "");
@@ -651,6 +713,9 @@ const plural = (k, n) => t(n===1 ? k+"_1" : k+"_n", {n});
 const ICON = {
   today: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>',
   open: '<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12Z"/><path d="M9.9 10a2.2 2.2 0 0 1 4.2.8c0 1.4-2.1 1.7-2.1 3"/>',
+  waiting: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  privacy: '<path d="M12 3.5 5 6v5.500c0 4.300 2.900 7.400 7 9 4.100-1.600 7-4.700 7-9V6Z"/><path d="M9 12l2.200 2.200L15 10.300"/>',
+  find: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4 4"/>',
   triage: '<path d="M12 3.5l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9ZM18.5 16.5v4M16.5 18.5h4"/>',
   decisions: '<path d="M12 20.5V4M12 6h6l2.5 2.5L18 11h-6M12 11.5H6L3.5 14 6 16.5h6"/>',
   knowledge: '<circle cx="6" cy="7" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.5 6.8l7-.6M7.2 9.2l3.6 6.6M16.8 8.2l-3.6 7.6"/>',
@@ -664,9 +729,9 @@ const ICON = {
 };
 function nav(route){
   const Q = queue(), hints = S.decisions.filter(d=>d.hints.length).length;
-  const G = [["g_you", [["#/","today",Q.need], ["#/open","open",S.items.filter(isOpen).length], ["#/triage","triage",S.items.filter(i=>isLive(i)&&i.suggestion).length], ["#/decisions","decisions",hints]]],
+  const G = [["g_you", [["#/","today",Q.need], ["#/open","open",S.items.filter(isOpen).length], ["#/triage","triage",S.items.filter(i=>isLive(i)&&i.suggestion).length], ["#/waiting","waiting",S.items.filter(i=>i.asked).length], ["#/decisions","decisions",hints]]],
              ["g_wiki", [["#/knowledge","knowledge",S.stale_total], ["#/reading","reading",S.reading.length], ["#/structure","structure",S.cleanup]]],
-             ["g_claude", [["#/inbox","inbox",inboxCount()], ["#/check","check",0]]]];
+             ["g_claude", [["#/inbox","inbox",inboxCount()], ["#/check","check",0], ["#/privacy","privacy",0]]]];
   const c = S.config.readonly ? null : claude();
   $("#nav").innerHTML = G.map(([g,L]) => `<div class="group">${esc(t(g))}</div>` + L.map(([h,k,n]) => `<a href="${h}" ${route===k?'class="on" aria-current="page"':""}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg><span class="grow">${esc(t(k))}</span>${n?`<span class="n">${n}</span>`:""}</a>`).join("")).join("");
   const link = $("#claude"); link.hidden = !c || c.state === "error"; link.classList.toggle("ok", c?.state === "connected");
@@ -682,32 +747,83 @@ function nav(route){
   $("#theme").innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[th]}</svg>`;
   label("#lang", I18N[other].lang_to); label("#theme", t("th_"+th)); label("#reload", t("reload")); label("#help", t("help"));
   if (route==="help") $("#help").setAttribute("aria-current","page"); else $("#help").removeAttribute("aria-current");
+  $("#findbtn").innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">${ICON.find}</svg><span>${esc(t("find_s"))}</span><kbd>${MAC?"⌘":"Ctrl "}K</kbd>`;
   document.documentElement.lang = LANG;
   const tint = $("meta[name=theme-color]"); tint.content = getComputedStyle(document.body).getPropertyValue("--bar").trim();
   document.title = (Q.need ? `(${Q.need}) ` : "") + "Vault Cockpit";
 }
 
 // ---------- today ----------
-// What needs the human, most pressing first. Every entry appears once.
-function queue(){
+// What needs the human, most pressing first. Every entry appears once. Parked questions come back as open ones, not as overdue.
+function everything(){
   const oldest = (a, b) => (a.created||"").localeCompare(b.created||"") || a.id.localeCompare(b.id);
   const dec = S.decisions.filter(d => d.hints.length || d.status==="proposed");
   const shown = new Set(dec.map(d => d.slug));
   const live = S.items.filter(i => isLive(i) && !shown.has(i.decision));
-  const due = live.filter(i => i.due_now).sort((a,b) => a.due.localeCompare(b.due));
-  const sugg = live.filter(i => i.suggestion && !i.due_now).sort(oldest);
-  const open = live.filter(i => i.status==="open" && !i.suggestion).sort(oldest);
+  const due = live.filter(i => i.due_now && !i.parked).sort((a,b) => a.due.localeCompare(b.due));
+  const sugg = live.filter(i => i.suggestion && (!i.due_now || i.parked)).sort(oldest);
+  const open = live.filter(i => (i.status==="open" || i.parked && i.due_now) && !i.suggestion).sort(oldest);
   const it = i => ({key:"item:"+i.id, title:i.title, i});
   const age = i => { const n = ageDays(i.created); return n ? t("days_ago",{n}) : t("since_today"); };
+  const read = r => ({key:"read:"+r.slug, title:r.title, r, m:plural("signals",r.signals.length)}), checked = S.doubts.filter(d => d.state==="checked");
   const groups = [
     ["q_due", due.map(i => ({...it(i), m:t("due")+" "+fmtDate(i.due)}))],
+    ["q_doubt", checked.map(o => ({key:"doubt:"+o.id, title:o.text, o, m:o.title}))],
     ["q_dec", dec.map(d => ({key:"dec:"+d.slug, title:d.title, d, m:d.hints.length ? plural("hints",d.hints.length) : t("to_confirm")}))],
     ["q_sugg", sugg.map(i => ({...it(i), m:t("sg_"+i.suggestion)}))],
     ["q_care", S.care.map(p => ({key:"page:"+p.slug, title:p.title, p, m:plural("new_src",p.new_sources.length)}))],
-    ["q_open", open.slice(0,10).map(i => ({...it(i), m:age(i)}))],
-    ["q_think", S.reading.filter(r => r.slug===S.think).map(r => ({key:"read:"+r.slug, title:r.title, r, m:plural("signals",r.signals.length)}))],
+    ["q_open", open.map(i => ({...it(i), m:age(i)}))],
+    ["q_think", S.reading.filter(r => r.slug===S.think).map(read)],
   ].filter(g => g[1].length);
-  return {groups, flat: groups.flatMap(g => g[1]), need: due.length+dec.length+sugg.length+S.care.length+open.length, openTotal: open.length};
+  const of = k => groups.find(g => g[0]===k)?.[1] || [], say = (k, rows) => rows.map(e => ({...e, m:t(k)+", "+e.m}));
+  // For the day's selection: deadlines first, then one of each kind in turn, so that reading and care do not wait behind the questions.
+  const kinds = [[...of("q_doubt"), ...of("q_dec")], of("q_sugg"), say("k_care", of("q_care")), say("k_read", S.reading.map(read)), say("k_open", of("q_open"))], pool = [...of("q_due")];
+  for (let n = 0; kinds.some(k => k[n]); n++) for (const k of kinds) if (k[n]) pool.push(k[n]);
+  const need = due.length+checked.length+dec.length+sugg.length+S.care.length+open.length;
+  for (const g of groups) if (g[0]==="q_open") g[1] = g[1].slice(0,10);
+  return {groups, flat: groups.flatMap(g => g[1]), need, openTotal: open.length, open, pool, whole:true};
+}
+const mine = k => k + ":" + S.config.vault_name;
+const daySize = () => recall("vc-size") ?? 3;  // 0: everything
+// The selection is made once a day and does not refill, so the day has an end.
+function queue(){
+  const E = everything(), n = daySize();
+  if (!n || UI.whole) return E;
+  let D = recall(mine("vc-day"));
+  if (D?.date !== S.today || !D.keys?.length) { D = {date:S.today, keys:E.pool.slice(0,n).map(e => e.key)}; keep(mine("vc-day"), D); }
+  const flat = D.keys.map(k => E.pool.find(e => e.key === k)).filter(Boolean);
+  return {...E, groups: flat.length ? [["dy_title", flat]] : [], flat, need: flat.length, whole:false, keys:D.keys, rest:E.pool.filter(e => !D.keys.includes(e.key))};
+}
+// Days since the last visit before today.
+function away(){
+  let v = recall(mine("vc-seen"));
+  if (v?.date !== S.today) { v = {date:S.today, from:v?.date || S.today}; keep(mine("vc-seen"), v); }
+  return ageDays(v.from);
+}
+const toPark = Q => Q.open.filter(i => i.status==="open" && !(Q.keys || recall(mine("vc-day"))?.keys || []).includes("item:"+i.id));
+function backAgain(Q){
+  const d = away(), n = toPark(Q).length;
+  return d < 21 || n <= 3 || S.config.readonly ? "" : `<section class="hint"><h2>${esc(t("bk_title"))}</h2><div class="sub">${esc(t("bk_text",{w:Math.floor(d/7),n}))}</div><div class="sub">${esc(t("bk_keep"))}</div>
+    <div class="row"><button type="button" class="btn small" id="park">${esc(t("bk_park"))}</button><button type="button" class="btn small" id="nopark">${esc(t("bk_no"))}</button></div><div class="errslot"></div></section>`;
+}
+function parkedNote(){
+  const P = S.items.filter(i => i.parked && !i.due_now);
+  return P.length ? `<section class="dayend"><span class="muted">${esc(t(P.length===1?"pk_1":"pk_n",{n:P.length,d:fmtDate(P.map(i=>i.due).sort()[0])}))}</span><button type="button" class="linkish" data-unpark>${esc(t("pk_back"))}</button><div class="errslot"></div></section>` : "";
+}
+const bindParked = () => document.querySelectorAll("[data-unpark]").forEach(b => b.addEventListener("click", () => act(b, "unpark", {})));
+function dayEnd(Q){
+  const n = daySize(), size = `<label>${esc(t("dy_size"))} <select id="size">${[3,5,10,0].map(x => `<option value="${x}" ${x===n?"selected":""}>${x || esc(t("dy_all"))}</option>`).join("")}</select></label>`;
+  return `<div class="dayend">${size}${!Q.whole && Q.rest.length ? `<button type="button" class="linkish" data-whole="1">${esc(t("dy_show"))}</button>` : Q.whole && n ? `<button type="button" class="linkish" data-whole="">${esc(t("dy_only"))}</button>` : ""}</div>`;
+}
+function bindDay(){
+  const Q = queue();
+  document.querySelectorAll("[data-whole]").forEach(b => b.addEventListener("click", () => { keepDraft(); UI.whole = !!b.dataset.whole; UI.cur = null; UI.idx = 0; render(); }));
+  $("#size")?.addEventListener("change", e => { keepDraft(); keep("vc-size", +e.target.value); store(mine("vc-day")); UI.whole = false; render(); });
+  $("#daymore")?.addEventListener("click", () => { keep(mine("vc-day"), {date:S.today, keys:[...Q.keys, ...Q.rest.slice(0, daySize()).map(e => e.key)]}); render(); });
+  const settled = () => keep(mine("vc-seen"), {date:S.today, from:S.today});
+  $("#park")?.addEventListener("click", e => act(e.target, "park", {ids:toPark(Q).map(i => i.id), due:inDays(30)}, settled));
+  $("#nopark")?.addEventListener("click", () => { settled(); render(); });
+  bindParked();
 }
 function current(){
   const f = queue().flat;
@@ -720,28 +836,35 @@ function viewToday(){
   const e = current(), Q = queue();
   if (!e && !S.items.length && !S.decisions.length) return `<div style="grid-column:1/-1;padding:32px;display:flex;flex-direction:column;gap:22px">${viewHelp()}</div>`;
   const next = S.items.filter(i => i.status==="waiting" && !i.due_now && i.due).map(i => i.due).sort()[0];
+  if (!e && !Q.whole && Q.rest.length) return `<div class="calm" style="grid-column:1/-1"><h2>${esc(t("dy_done"))}</h2>${S.inbox.length?esc(plural("dy_inbox",S.inbox.length))+" ":""}${esc(t("dy_done_t"))}
+    <div class="row" style="justify-content:center;margin:20px 0"><button type="button" class="btn" id="daymore">${esc(t("dy_more",{n:Math.min(daySize(), Q.rest.length)}))}</button><button type="button" class="btn" data-whole="1">${esc(t("dy_show"))}</button></div></div>`;
   if (!e) return `<div class="calm" style="grid-column:1/-1"><h2>${esc(t("all_done"))}</h2>${next?esc(t("next_due",{d:fmtDate(next)})):""}</div>`;
   return `
   <div class="queue" id="queue">
     <div><h1>${esc(t("today"))}</h1><div class="sub">${esc(t(Q.need===1?"today_1":"today_n",{n:Q.need}))}</div></div>
+    ${backAgain(Q)}
     ${Q.groups.map(([k, rows]) => `<section><h2>${esc(t(k))}</h2><ul>${rows.map(r => `<li><button type="button" class="q ${r.key===e.key?"on":""}" ${r.key===e.key?'aria-current="true"':""} data-q="${esc(r.key)}">${esc(r.title)}<span class="m">${esc(r.m)}</span></button></li>`).join("")}</ul>${k==="q_open"&&Q.openTotal>rows.length?`<a class="more" href="#/open">${esc(t("more",{n:Q.openTotal}))}</a>`:k==="q_care"&&S.stale_total>rows.length?`<a class="more" href="#/knowledge">${esc(t("care_more",{n:S.stale_total}))}</a>`:""}</section>`).join("")}
-    <div class="keys"><kbd>J</kbd> <kbd>K</kbd> ${esc(t("keys"))}<kbd>${/Mac/.test(navigator.platform)?"⌘":"Ctrl"}</kbd> <kbd>↵</kbd> ${esc(t("keys2"))}</div>
+    ${parkedNote()}${dayEnd(Q)}
+    <div class="keys"><kbd>J</kbd> <kbd>K</kbd> ${esc(t("keys"))}<kbd>${MAC?"⌘":"Ctrl"}</kbd> <kbd>↵</kbd> ${esc(t("keys2"))}</div>
   </div>
-  <div class="detail">${e.i ? entry(e.i) : e.d ? decisionBody(e.d) : e.p ? pageBody(e.p) : readBody(e.r)}</div>`;
+  <div class="detail">${e.i ? entry(e.i) : e.d ? decisionBody(e.d) : e.p ? pageBody(e.p) : e.o ? doubtBody(e.o) : readBody(e.r)}</div>`;
 }
 function bindToday(){
+  bindDay();
   if (!current()) return bindClaude();
   const e = current(); if (!e) return;
-  if (e.i) bindItem(e.i.id); else if (e.d) bindDecision(e.d.slug); else if (e.p) bindPage(e.p.slug); else bindRead(e.r.slug);
+  if (e.i) bindItem(e.i.id); else if (e.d) bindDecision(e.d.slug); else if (e.p) bindPage(e.p.slug); else if (e.o) bindDoubt(e.o.id); else bindRead(e.r.slug);
   document.querySelectorAll("[data-q]").forEach(b => b.addEventListener("click", () => pick(b.dataset.q)));
 }
 function resetForm(){ UI.itemTab = null; UI.decAct = null; UI.then = null; }
-function keepDraft(){ document.querySelectorAll("#app [data-key]").forEach(a => { UI.draft[a.dataset.key] = a.value; }); }
+function keepDraft(){ document.querySelectorAll("[data-key]").forEach(a => { UI.draft[a.dataset.key] = a.value; }); }
 function pick(key){
   keepDraft(); resetForm(); UI.cur = key; render(); window.scrollTo(0,0);
   $(".q.on")?.focus({preventScroll:true}); $(".q.on")?.scrollIntoView({block:"nearest"});
 }
 document.addEventListener("keydown", e => {
+  if (S && e.key.toLowerCase() === "k" && (MAC ? e.metaKey : e.ctrlKey) && !e.shiftKey && !e.altKey) { e.preventDefault(); return $("#find").open ? $("#find").close() : openFind(); }
+  if ($("#find").open && !e.isComposing) return findKeys(e);
   if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { const f = e.target.closest?.("form") || $("#f"); if (f) { e.preventDefault(); f.requestSubmit(); } return; }
   if (!S || !isToday() || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.("input,textarea,select")) return;
   const step = {j:1, k:-1}[e.key.toLowerCase()]; if (!step) return;
@@ -791,8 +914,10 @@ function bindList(){
   document.querySelectorAll("[data-fs]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); F.status = a.dataset.fs; render(); }));
 }
 
-function viewItem(id){
+function viewItem(arg){
+  const [id, tab] = arg.split("/");
   const i = S.items.find(x => x.id === id);
+  if (tab && !UI.itemTab) UI.itemTab = tab;
   return `<a href="#/open" style="font-size:14px;text-decoration:none">${esc(t("back_list"))}</a>
   ${i ? `<div class="entry">${entry(i)}</div>` : `<div class="empty">${esc(t("nothing"))}</div>`}`;
 }
@@ -803,14 +928,13 @@ function entry(i){
   const ctx = md(i.text.split("\n").filter(l => !/^(Regarding|Betrifft):/.test(l)).join("\n").trim());
   const plain = i.text.replace(/[*_]/g,"").trim().startsWith(i.title.trim()) && i.text.trim().length <= i.title.trim().length + 4;
   const canAccept = i.suggestion && (i.suggestion !== "duplicate" || i.duplicate_of);
-  const asked = i.status==="waiting" && (i.history[i.history.length-1]||"").match(/^\S+ (?:asked|nachgefragt).*/);
   return cols(`
   <div><div class="row sub" style="gap:8px;margin-bottom:6px"><span class="mono">${esc(i.id)}</span>${stChip(i.status)}<span>${[i.domain, t("since")+" "+fmtDate(i.created), i.owner!==S.config.owner_default?i.owner:""].filter(Boolean).map(esc).join(" · ")}</span></div>
   <h1>${esc(i.title)}</h1></div>
   ${ctx&&!plain?`<div class="text">${ctx}</div>`:""}
   ${i.pages.length||i.decision?`<div style="font-size:14px"><span class="muted">${esc(t("regarding"))}:</span> ${i.pages.map(p=>wl(p)).join(", ")}${i.decision?` <span class="muted">${esc(t("dec"))}:</span> <a href="#/decision/${esc(i.decision)}">${esc(i.decision)}</a>`:""}</div>`:""}
-  ${i.last_answer?`<div class="panel pad"><div class="label">${esc(t("state"))} ${esc(fmtDate(i.last_answer.date))}</div><div class="text">${md(i.last_answer.text)}</div></div>`:""}
-  ${asked?`<div class="who">${esc(fmtDate(asked[0].slice(0,10)))}: ${md(asked[0].slice(11))}</div>`:""}`, `
+  ${i.last_answer?`<div class="panel pad"><div class="label">${esc(t("state"))} ${esc(fmtDate(i.last_answer.date))}${i.last_answer.by?`, ${esc(i.last_answer.by)}`:""}</div><div class="text">${md(i.last_answer.text)}</div></div>`:""}
+  ${i.asked?`<div class="who">${esc(i.asked.who ? t("asked_who",{who:i.asked.who,d:fmtDate(i.asked.last)}) : t("asked_open",{d:fmtDate(i.asked.last)}))}, ${esc(t("wait_until",{d:fmtDate(i.due)}))}</div>`:""}`, `
   ${live&&i.suggestion?`<section class="hint"><div class="label">${esc(t("suggestion"))}: ${esc(t("sg_"+i.suggestion))}${i.duplicate_of?` (<a href="#/item/${esc(i.duplicate_of)}">${esc(i.duplicate_of)}</a>)`:""}</div><div>${md(i.suggestion_reason)}</div>
     <div class="row">${canAccept?`<button type="button" class="btn" data-verdict="${esc(i.suggestion)}">${esc(t("accept_"+i.suggestion))}</button>`:""}<button type="button" class="btn" data-verdict="keep">${esc(t("keep_open"))}</button></div><div class="errslot"></div></section>`:""}
   <section class="panel pad" style="display:flex;flex-direction:column;gap:16px">
@@ -837,8 +961,10 @@ function itemTab(i, tab){
   if (tab === "answer") {
     const th = UI.then || "integrate";
     const ch = (k) => `<label class="choice ${th===k?"on":""}"><input type="radio" name="then" value="${k}" ${th===k?"checked":""}><span>${esc(t("then_"+k))}<small>${esc(t("then_"+k+"_d"))}</small></span></label>`;
+    const by = i.asked || UI.other === i.id;
     return `<form id="f" style="display:flex;flex-direction:column;gap:16px">
-      <div class="field"><label for="ans">${esc(t("your_words"))}</label><div class="box"><textarea id="ans" data-key="${esc(i.id)}" rows="4" required placeholder="${esc(t("stored_verbatim"))}">${esc(UI.draft[i.id]||"")}</textarea>${tools(i.id)}</div></div>
+      ${by?`<div class="field"><label for="by">${esc(t("by_who"))}</label><input type="text" class="wide" id="by" data-key="by:${esc(i.id)}" list="people" autocomplete="off" placeholder="${esc(t("by_you"))}" value="${esc(UI.draft["by:"+i.id] ?? i.asked?.who ?? "")}">${people()}<span class="sub">${esc(t("by_hint"))}</span></div>`:""}
+      <div class="field"><label for="ans">${esc(t(by?"by_words":"your_words"))}</label><div class="box"><textarea id="ans" data-key="${esc(i.id)}" rows="4" required placeholder="${esc(t("stored_verbatim"))}">${esc(UI.draft[i.id]||"")}</textarea>${tools(i.id)}</div>${by?"":`<div><button type="button" class="linkish" id="other" style="font-size:13px">${esc(t("by_other"))}</button></div>`}</div>
       <fieldset style="border:0;padding:0;margin:0"><legend style="font-size:14px;font-weight:500;padding:0;margin-bottom:8px">${esc(t("then"))}</legend><div class="choices">${ch("integrate")}${ch("wait")}${ch("close")}${ch("decision")}</div></fieldset>
       ${th==="wait"?`<div class="field"><label for="wdue">${esc(t("until"))}</label><div class="row"><input type="date" id="wdue" required value="${esc(i.due>S.today?i.due:"")}">${quick}</div></div>`:""}
       ${th==="decision"?`<div class="field"><label for="dt">${esc(t("d_title"))}</label><input type="text" class="wide" id="dt" value="${esc(i.title)}"></div>
@@ -851,6 +977,7 @@ function itemTab(i, tab){
   if (tab === "ask") {
     const M = mailDraft(i), fld = (k, label, attrs) => `<div class="field"><label for="m-${k}">${esc(t(label))}</label><input type="text" class="wide" id="m-${k}" data-key="mail-${k}:${esc(i.id)}" value="${esc(M[k])}" ${attrs}></div>`;
     return `<form id="f" style="display:flex;flex-direction:column;gap:16px">
+      ${fld("who", "m_who", `placeholder="${esc(t("m_who_ph"))}" list="people" autocomplete="off"`)}${people()}
       ${fld("to", "m_to", `placeholder="${esc(t("m_to_ph"))}" autocomplete="off"`)}${fld("subject", "m_subject", "required")}
       <div class="field"><label for="m-text">${esc(t("m_text"))}</label><div class="box"><textarea id="m-text" data-key="mail-text:${esc(i.id)}" rows="9" required>${esc(M.text)}</textarea>${tools("mail-text:"+i.id, "mail")}</div>${engines().length?`<span class="sub">${esc(t("w_notes"))}</span>`:""}</div>
       <div class="field"><label for="due">${esc(t("m_due"))}</label><div class="row"><input type="date" id="due" required value="${esc(M.due)}">${quick}</div></div>
@@ -872,11 +999,14 @@ function itemTab(i, tab){
       <div class="row"><button class="btn primary" type="submit">${esc(t("save"))}</button></div></form>`;
 }
 const inDays = n => { const d = new Date(S.today+"T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0,10); };
+const people = () => `<datalist id="people">${[...new Set([...S.items.map(i => i.asked?.who), ...S.config.owners])].filter(Boolean).map(p => `<option value="${esc(p)}">`).join("")}</datalist>`;
+// The vault keeps the name, not the address.
+const nameOf = to => { const n = to.split(/[,;]/)[0].trim().split("@")[0].split(/[._-]+/).filter(x => /^\p{L}{2,}$/u.test(x)); return n.map(x => x[0].toUpperCase() + x.slice(1)).join(" "); };
 // Only the title goes into the mail: the notes below it may not be meant for others.
 function mailDraft(i){
   const d = k => UI.draft[`mail-${k}:${i.id}`];
-  return {to: d("to") ?? "", subject: d("subject") ?? i.title, due: inDays(7),
-    text: d("text") ?? [t("m_hello"), t("m_ask"), i.title, t("m_bye") + (S.config.owner_name ? "\n" + S.config.owner_name : "")].join("\n\n")};
+  return {who: d("who") ?? i.asked?.who ?? "", to: d("to") ?? "", subject: d("subject") ?? i.title, due: inDays(7),
+    text: d("text") ?? [t("m_hello"), i.asked ? t("m_remind",{d:fmtDate(i.asked.last)}) : t("m_ask"), i.title, t("m_bye") + (S.config.owner_name ? "\n" + S.config.owner_name : "")].join("\n\n")};
 }
 const goMail = () => NATIVE.mail ? t("m_go_in",{app:NATIVE.mail}) : t("m_go");
 function openMail(to, subject, text){
@@ -893,9 +1023,11 @@ function bindItem(id){
   document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => { keepDraft(); UI.itemTab = b.dataset.tab; render(); $(`[data-tab="${b.dataset.tab}"]`)?.focus(); }));
   document.querySelectorAll("input[name=then]").forEach(r => r.addEventListener("change", () => { keepDraft(); UI.then = r.value; render(); $("input[name=then]:checked")?.focus(); }));
   document.querySelectorAll("[data-in]").forEach(b => b.addEventListener("click", () => { ($("#wdue")||$("#due")).value = inDays(+b.dataset.in); }));
-  const done = () => { delete UI.draft[id]; resetForm(); if (!isToday()) location.hash = "#/open"; };
+  const done = () => { delete UI.draft[id]; UI.other = null; resetForm(); if (!isToday()) location.hash = "#/open"; };
   document.querySelectorAll("[data-verdict]").forEach(b => b.addEventListener("click", () => act(b, "triage", {verdicts:[{id, verdict:b.dataset.verdict, other:i.duplicate_of}]}, b.dataset.verdict==="keep" ? () => {} : done)));
   $("#mailapp")?.addEventListener("click", async e => { const at = $("#f .duo").getBoundingClientRect(); NATIVE.mail = await mac({do:"mailapp", x:String(at.left), y:String(at.bottom + 4)}); const b = $("#f .duo [type=submit]"); if (b) b.textContent = goMail(); });
+  $("#other")?.addEventListener("click", () => { keepDraft(); UI.other = id; render(); $("#by")?.focus(); });
+  $("#m-to")?.addEventListener("change", e => { const w = $("#m-who"); if (!w.value.trim()) w.value = nameOf(e.target.value); });
   $("#more")?.addEventListener("toggle", e => { UI.more = e.target.open; });
   $("#setown")?.addEventListener("click", e => act(e.target, `items/${id}/owner`, {owner: $("#own").value}));
   $("#reopen")?.addEventListener("click", e => act(e.target, `items/${id}/reopen`, {}));
@@ -906,18 +1038,34 @@ function bindItem(id){
     const tab = UI.itemTab || "answer";
     if (tab === "answer") {
       const th = UI.then || "integrate";
-      const body = {text: $("#ans").value, then: th};
+      const body = {text: $("#ans").value, then: th, said_by: $("#by")?.value.trim() || ""};
       if (th === "decision") body.decision = {title: $("#dt").value, subject: $("#ds").value, domain: i.domain};
       if (th === "wait") body.due = $("#wdue").value;
       act(btn, `items/${id}/answer`, body, done);
     } else if (tab === "ask") {
       const [to, subject, text] = ["to","subject","text"].map(k => $("#m-"+k).value.trim());
       if (to && !/^[^\s@,;]+@[^\s@,;]+(\s*[,;]\s*[^\s@,;]+@[^\s@,;]+)*$/.test(to)) { f.querySelector(".errslot").innerHTML = errBox({error: t("m_bad")}); $("#m-to").focus(); return; }
-      act(btn, `items/${id}/snooze`, {due: $("#due").value, asked: to}, () => { openMail(to, subject, text); done(); });
+      act(btn, `items/${id}/snooze`, {due: $("#due").value, asked: $("#m-who").value.trim() || nameOf(to)}, () => { openMail(to, subject, text); done(); });
     } else if (tab === "later") act(btn, `items/${id}/snooze`, {due: $("#due").value}, done);
     else if (tab === "discard") act(btn, `items/${id}/discard`, {text: $("#why").value}, done);
     else if (tab === "dup") act(btn, `items/${id}/duplicate`, {other: $("#oth").value.trim()}, done);
   });
+}
+
+// ---------- waiting for people ----------
+function viewWaiting(){
+  const rows = S.items.filter(i => i.asked), by = new Map(), D = S.items.filter(i => i.status==="waiting" && !i.asked && !i.parked).sort((a,b) => a.due.localeCompare(b.due));
+  for (const i of [...rows].sort((a,b) => a.asked.since.localeCompare(b.asked.since))) { const k = i.asked.who.toLowerCase(); by.has(k) ? by.get(k).push(i) : by.set(k, [i]); }
+  const G = [...by.values()].sort((a,b) => !a[0].asked.who - !b[0].asked.who);
+  const where = i => [i.domain, ...i.pages.slice(0,2)].filter(Boolean).join(", ");
+  const long = i => { const n = ageDays(i.asked.since); return n ? plural("wt_days", n) : t("wt_today"); };
+  return `<div><h1>${esc(t("waiting"))}</h1><div class="sub">${esc(t("wt_sub"))}</div></div>
+  ${G.length ? G.map(L => `<section class="panel person"><header><h2>${esc(L[0].asked.who || t("wt_noname"))}</h2><span class="sub">${esc(plural("q",L.length))}</span></header><ul>${L.map(i => `<li>
+    <div><a href="#/item/${esc(i.id)}">${esc(i.title)}</a><div class="sub">${[where(i), t("wt_since",{d:fmtDate(i.asked.since)}), i.asked.times>1?t("wt_times",{n:i.asked.times}):"", t("wait_until",{d:fmtDate(i.due)})].filter(Boolean).map(esc).join(" · ")}</div></div>
+    <span class="chip ${i.due_now?"amber":"grey"}">${esc(long(i))}</span>
+    <div class="row"><a class="btn small" href="#/item/${esc(i.id)}/answer">${esc(t("wt_answer"))}</a><a class="btn small" href="#/item/${esc(i.id)}/ask">${esc(t("wt_again"))}</a></div></li>`).join("")}</ul></section>`).join("") : `<div class="panel empty">${esc(t("wt_none"))}</div>`}
+  ${D.length ? `<section class="panel person"><header><h2>${esc(t("wt_date"))}</h2><span class="sub">${esc(plural("q",D.length))}</span></header><ul>${D.map(i => `<li><div><a href="#/item/${esc(i.id)}">${esc(i.title)}</a><div class="sub">${esc(where(i))}</div></div><span class="chip ${i.due_now?"amber":"grey"}">${esc(t("wait_until",{d:fmtDate(i.due)}))}</span></li>`).join("")}</ul></section>` : ""}
+  ${parkedNote()}`;
 }
 
 // ---------- decisions ----------
@@ -1038,14 +1186,14 @@ function bindTriage(){
 
 // ---------- inbox ----------
 function viewInbox(){
-  const rows = S.inbox.map(e => ({...e, href: e.kind==="item" ? "#/item/"+e.id : e.kind==="decision" ? "#/decision/"+e.id : e.kind==="page" ? "#/page/"+encodeURIComponent(e.id) : ""}));
-  const KIND = {decision:t("dec"), page:t("page_kind"), thought:t("thought_kind")};
+  const rows = S.inbox.map(e => ({...e, href: e.kind==="item" ? "#/item/"+e.id : e.kind==="decision" ? "#/decision/"+e.id : e.kind==="page" ? "#/page/"+encodeURIComponent(e.id) : e.kind==="doubt" ? "#/doubt/"+encodeURIComponent(e.id) : ""}));
+  const KIND = {decision:t("dec"), page:t("page_kind"), thought:t("thought_kind"), doubt:t("db")};
   const c = claude(), off = c && c.state !== "connected";
   return `
   <div><h1>${esc(t("inbox_title"))}</h1><div class="sub">${esc(t("inbox_sub"))}</div></div>
 ${rows.length?`<section class="panel pad body"><div>${md(t("inbox_how"))}</div>${off?claudeStatus():startClaude()}</section>`:""}
   <div class="panel scroll">${rows.length?`<table class="table"><tbody>${rows.map(r=>`<tr ${r.href?`class="click" data-go="${esc(r.href)}"`:""}>
-    <td class="mono">${r.kind==="item"?esc(r.id):`<span class="chip violet">${esc(KIND[r.kind])}</span>`}</td><td>${r.href?`<a href="${esc(r.href)}">${esc(r.title)}</a>`:esc(r.title)}</td><td class="mono sub hide-s" style="font-size:12px">${esc(r.path)}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">${esc(t("nothing"))}</div>`}</div>`;
+    <td class="mono">${r.kind==="item"?esc(r.id):`<span class="chip violet">${esc(KIND[r.kind])}</span>`}</td><td>${r.href?`<a href="${esc(r.href)}">${esc(r.title)}</a>`:esc(r.title)}${r.kind==="thought"?`<div class="sub">${esc(t("not_placed"))}</div>`:""}</td><td class="mono sub hide-s" style="font-size:12px">${esc(r.path)}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">${esc(t("nothing"))}</div>`}</div>`;
 }
 
 // ---------- Claude Code ----------
@@ -1123,7 +1271,7 @@ function viewHelp(){
   <h2>${esc(t("h_more"))}</h2>
   <div class="panel"><ol class="steps">${more.map(([ok,k,v,x])=>`<li class="${ok?"ok":""}"><span class="mark">${ok?"✓":""}</span><div class="body"><b>${esc(t(k))}</b><div class="sub">${md(t(ok?k+"_y":k+"_n",v))}</div>${ok?"":x}</div></li>`).join("")}</ol></div>
   <h2>${esc(t("h_daily"))}</h2>
-  <div class="panel scroll"><table class="table"><tbody>${[["#/","today"],["#/inbox","inbox"],["#/decisions","decisions"],["#/triage","triage"],["#/knowledge","knowledge"],["#/reading","reading"],["#/structure","structure"],["#/check","check"]].map(([h,k])=>`<tr class="click" data-go="${h}"><td class="nowrap"><a href="${h}">${esc(t(k))}</a></td><td>${esc(t("d_"+k))}</td></tr>`).join("")}</tbody></table></div>
+  <div class="panel scroll"><table class="table"><tbody>${[["#/","today"],["#/waiting","waiting"],["#/inbox","inbox"],["#/decisions","decisions"],["#/triage","triage"],["#/knowledge","knowledge"],["#/reading","reading"],["#/structure","structure"],["#/check","check"],["#/privacy","privacy"]].map(([h,k])=>`<tr class="click" data-go="${h}"><td class="nowrap"><a href="${h}">${esc(t(k))}</a></td><td>${esc(t("d_"+k))}</td></tr>`).join("")}</tbody></table></div>
   <h2>${esc(t("h_rules"))}</h2>
   <div class="panel pad"><ul class="plain">${[1,2,3].map(n=>`<li>${esc(t("r"+n))}</li>`).join("")}</ul></div>`;
 }
@@ -1148,10 +1296,10 @@ function bindSetup(){ $("#sugo")?.addEventListener("click", e => act(e.target, "
 
 // ---------- knowledge ----------
 // Larger answers are loaded when a view needs them and dropped after every change.
-function need(key, url){
+function need(key, url, body){
   if (!(key in UI.data)) {
     const box = UI.data; box[key] = null;
-    fetch(url, {cache:"no-store"}).then(async r => { const j = await r.json(); if (!r.ok) throw j; return j; })
+    (body ? post(url, body) : fetch(url, {cache:"no-store"}).then(async r => { const j = await r.json(); if (!r.ok) throw j; return j; }))
       .catch(e => ({error: e.error || String(e)})).then(j => { if (UI.data === box) { box[key] = j; keepDraft(); render(); } });
   }
   return UI.data[key];
@@ -1162,7 +1310,7 @@ function pageBody(p){
   const src = p.new_sources || [], btn = (a, main) => `<button type="button" class="btn ${main?"primary":""}" data-care="${a}">${esc(t("c_"+a))}</button>`;
   const checked = p.verified > p.updated ? p.verified : p.updated, by = checked===p.updated && {git:"by_git",file:"by_file"}[p.dated];
   return cols(`
-  <div><div class="sub" style="margin-bottom:6px">${[p.area, t(by||"checked_on",{d:fmtDate(checked)}), plural("linked",p.inbound)].map(esc).join(" · ")}</div><h1>${esc(p.title)}</h1></div>
+  <div><div class="sub" style="margin-bottom:6px">${[p.area, t(by||"checked_on",{d:fmtDate(checked)}), plural("linked",p.inbound), p.doubts?plural("db_page",p.doubts):""].filter(Boolean).map(esc).join(" · ")}</div><h1>${esc(p.title)}</h1></div>
   ${p.summary?`<div class="text">${md(p.summary)}</div>`:""}`, `
   <section class="panel pad" style="display:flex;flex-direction:column;gap:16px">
     ${p.requested?`<div>${esc(t("c_requested",{d:fmtDate(p.requested)}))}</div><div class="row">${btn("clear")}</div>`:p.rest_until>S.today?`<div>${esc(t("c_resting",{d:fmtDate(p.rest_until)}))}</div><div class="row">${btn("request",1)}${btn("clear")}</div>`:`
@@ -1197,7 +1345,7 @@ function viewKnowledge(){
     ${UI.area?`<button type="button" class="btn small" id="noarea">${esc(t("all_areas"))}</button>`:""}
     <label class="row" style="font-size:14px;gap:6px"><input type="checkbox" id="behind" ${UI.behind?"checked":""}> ${esc(t("only_behind"))}</label></div>
   <div class="panel scroll">${rows.length?`<table class="table"><thead><tr><th>${esc(t("page"))}</th><th class="hide-s">${esc(t("area"))}</th><th class="num">${esc(t("col_last"))}</th><th class="num">${esc(t("col_behind"))}</th><th class="num hide-s">${esc(t("col_links"))}</th></tr></thead>
-    <tbody>${shown.map(p=>`<tr class="click" data-go="${esc(pageHref(p.slug))}"><td><a href="${esc(pageHref(p.slug))}">${esc(p.title)}</a>${p.requested?` <span class="chip">${esc(t("k_inbox"))}</span>`:""}</td><td class="hide-s sub">${esc(p.area)}</td><td class="num">${esc(fmtDate(p.updated))}</td><td class="num">${p.behind||""}</td><td class="num hide-s">${p.inbound}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">${esc(t("nothing"))}</div>`}</div>
+    <tbody>${shown.map(p=>`<tr class="click" data-go="${esc(pageHref(p.slug))}"><td><a href="${esc(pageHref(p.slug))}">${esc(p.title)}</a>${p.requested?` <span class="chip">${esc(t("k_inbox"))}</span>`:""}${p.doubts?` <span class="chip amber">${esc(plural("db_page",p.doubts))}</span>`:""}</td><td class="hide-s sub">${esc(p.area)}</td><td class="num">${esc(fmtDate(p.updated))}</td><td class="num">${p.behind||""}</td><td class="num hide-s">${p.inbound}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">${esc(t("nothing"))}</div>`}</div>
   ${rows.length>shown.length?`<div><button type="button" class="btn" id="showall">${esc(t("show_all",{n:rows.length}))}</button></div>`:""}`;
 }
 function bindKnowledge(){
@@ -1229,21 +1377,57 @@ function viewDiff(slug){
 }
 
 // ---------- reading ----------
+const doubtKey = (slug, x) => `doubt:${slug}:${x.page}:${x.text}`;
 function readBody(r){
+  const O = need("source:"+r.slug, "source/"+encodeURIComponent(r.slug), {statements:r.signals.map(x => x.text)}), any = r.signals.some(x => UI.doubt[doubtKey(r.slug, x)]);
+  const passage = n => !O || O.error ? "" : O.passages[n] ? `<div class="passage"><b>${esc(t("sr_here"))}</b>${md(firstLines(O.passages[n], 420))}</div>` : `<div class="sub" style="margin-top:6px">${esc(t("sr_none"))}</div>`;
+  const claim = (x, n) => { const k = doubtKey(r.slug, x), on = !!UI.doubt[k];
+    return `<li class="claim ${on?"off":""}"><div class="head"><div>${md(x.text)}<div class="sub">${wl(x.page)}</div></div><button type="button" class="btn small doubt" aria-pressed="${on}" data-doubt="${n}">${esc(t("db"))}</button></div>${passage(n)}
+      ${on?`<div class="field" style="margin-top:10px"><label for="db${n}">${esc(t("db_why"))}</label><div class="box"><textarea id="db${n}" form="f" data-key="${esc(k)}" rows="2" placeholder="${esc(t("db_why_ph"))}">${esc(UI.draft[k]||"")}</textarea>${tools(k)}</div></div>`:""}</li>`; };
   return cols(`
   <div><div class="sub" style="margin-bottom:6px">${esc(t("source"))} · ${esc(fmtDate(r.date))}</div><h1>${esc(r.title)}</h1></div>
   ${r.summary?`<div class="text">${md(r.summary)}</div>`:""}
-  <div><h2 style="font-size:15px;margin-bottom:8px">${esc(t("signals"))}</h2><ul class="srcs">${r.signals.map(x=>`<li>${md(x.text)}<div class="sub">${wl(x.page)}</div></li>`).join("")}</ul></div>`, `
+  <div><h2 style="font-size:15px;margin-bottom:12px">${esc(t("signals"))}</h2><ul class="srcs" style="gap:20px">${r.signals.map(claim).join("")}</ul></div>`, `
   <section class="panel pad"><form id="f" style="display:flex;flex-direction:column;gap:14px">
-    <div class="field"><label for="th">${esc(t("thought"))}</label><div class="box"><textarea id="th" data-key="read:${esc(r.slug)}" rows="4" required placeholder="${esc(t("thought_ph"))}">${esc(UI.draft["read:"+r.slug]||"")}</textarea>${tools("read:"+r.slug)}</div></div>
+    <div class="field"><label for="th">${esc(t("thought"))}</label><div class="box"><textarea id="th" data-key="read:${esc(r.slug)}" rows="4" ${any?"":"required"} placeholder="${esc(t("thought_ph"))}">${esc(UI.draft["read:"+r.slug]||"")}</textarea>${tools("read:"+r.slug)}</div></div>
+    ${any?`<div class="sub">${esc(t("db_note"))}</div>`:""}
     <div class="errslot"></div>
-    <div class="row"><button class="btn primary" type="submit">${esc(t("thought_save"))}</button><button class="btn" type="button" id="readonly">${esc(t("read_only"))}</button></div>
-  </form></section>`, `<div style="font-size:14px">${wl(r.slug, r.path)}</div>`);
+    <div class="row"><button class="btn primary" type="submit">${esc(t(any?"db_save":"thought_save"))}</button>${any?"":`<button class="btn" type="button" id="readonly">${esc(t("read_only"))}</button>`}</div>
+  </form></section>`, `<div style="font-size:14px">${wl(r.slug, r.path)}</div>
+  ${O && !O.error ? `<details style="margin-top:14px"><summary>${esc(t("sr_full"))}</summary>${O.own?`<div class="sub" style="margin-bottom:8px">${esc(t("sr_own"))}</div>`:""}${O.files.map(f=>`<div class="panel pad" style="margin-bottom:10px"><div class="mono sub" style="font-size:12px;margin-bottom:8px;overflow-wrap:anywhere">${esc(f.path)}</div><div class="whole" tabindex="0">${esc(f.text)}${f.cut?`\n\n${esc(t("sr_cut"))}`:""}</div></div>`).join("")}</details>` : O?.error ? `<div class="err">${esc(O.error)}</div>` : ""}`);
 }
 function bindRead(slug){
-  const go = (b, text) => act(b, "read/"+encodeURIComponent(slug), {text}, () => { delete UI.draft["read:"+slug]; if (!isToday()) location.hash = "#/reading"; });
+  const r = S.reading.find(x => x.slug === slug); if (!r) return;
+  const go = (b, text) => { const D = r.signals.filter(x => UI.doubt[doubtKey(slug, x)]);
+    act(b, "read/"+encodeURIComponent(slug), {text, dictated: UI.raw["read:"+slug] || "", doubts: D.map(x => { const k = doubtKey(slug, x); return {page:x.page, text:x.text, why:field(k)?.value || "", dictated:UI.raw[k] || ""}; })},
+      () => { delete UI.draft["read:"+slug]; for (const x of D) delete UI.doubt[doubtKey(slug, x)]; if (!isToday()) location.hash = "#/reading"; }); };
   $("#f")?.addEventListener("submit", e => { e.preventDefault(); go(e.target.querySelector("[type=submit]"), $("#th").value); });
   $("#readonly")?.addEventListener("click", e => go(e.target, ""));
+  document.querySelectorAll("[data-doubt]").forEach(b => b.addEventListener("click", () => { const n = b.dataset.doubt, k = doubtKey(slug, r.signals[n]); keepDraft(); UI.doubt[k] = !UI.doubt[k]; render(); ($("#db"+n) || $(`[data-doubt="${n}"]`))?.focus(); }));
+}
+const dbChip = d => `<span class="chip ${{open:"",checked:"green",lost:"red"}[d.state]}">${esc(t("db_"+d.state))}</span>`;
+function doubtBody(d){
+  const mine = d.state === "checked", k = "again:"+d.id;
+  return cols(`
+  <div><div class="row sub" style="gap:8px;margin-bottom:6px">${dbChip(d)}<span>${esc(fmtDate(d.date))}</span>${wl(d.page, d.title)}</div><h1>${esc(t(mine?"db_ask":"db_title"))}</h1></div>
+  <div class="panel pad"><div class="label">${esc(t(d.state==="lost"?"db_was":"db_now"))}</div><div class="text">${md(d.text)}</div></div>
+  ${d.was && d.was !== d.text ? `<div><div class="label">${esc(t("db_was"))}</div><div class="text muted">${md(d.was)}</div></div>` : ""}
+  <div><div class="label">${esc(t("db_yours"))}</div>${d.why.length ? d.why.map(w => `<div class="text">${md(w)}</div>`).join("") : `<div class="muted">${esc(t("db_noreason"))}</div>`}</div>
+  ${d.source?`<div style="font-size:14px"><span class="muted">${esc(t("source"))}:</span> ${wl(d.source)}</div>`:""}`, `
+  <section class="panel pad"><form id="f" style="display:flex;flex-direction:column;gap:14px">
+    ${mine ? `<div class="field"><label for="ag">${esc(t("db_more"))}</label><div class="box"><textarea id="ag" data-key="${esc(k)}" rows="3">${esc(UI.draft[k]||"")}</textarea>${tools(k)}</div></div>` : `<div>${esc(t(d.state==="lost"?"db_lost_t":"db_wait"))}</div>`}
+    <div class="errslot"></div>
+    <div class="row">${mine ? `<button type="button" class="btn primary" data-settle="settle">${esc(t("db_settle"))}</button><button type="submit" class="btn">${esc(t("db_keep"))}</button>` : `<button type="button" class="btn" data-settle="settle">${esc(t("db_drop"))}</button>`}</div>
+  </form></section>`, "");
+}
+function bindDoubt(id){
+  const go = (b, what) => act(b, `doubts/${encodeURIComponent(id)}/${what}`, {text: what==="keep" ? $("#ag").value : ""}, () => { if (!isToday()) location.hash = "#/reading"; });
+  document.querySelectorAll("[data-settle]").forEach(b => b.addEventListener("click", () => go(b, "settle")));
+  $("#f")?.addEventListener("submit", e => { e.preventDefault(); const b = e.target.querySelector("[type=submit]"); if (b) go(b, "keep"); });
+}
+function viewDoubt(id){
+  const d = S.doubts.find(x => x.id === id);
+  return `<a href="#/reading" style="font-size:14px;text-decoration:none">${esc(t("back_read"))}</a>${d?`<div class="entry">${doubtBody(d)}</div>`:`<div class="empty">${esc(t("nothing"))}</div>`}`;
 }
 // ---------- structure ----------
 const structHead = (tab, sub) => `<div><h1>${esc(t("x_title"))}</h1><div class="sub">${esc(sub)}</div></div>
@@ -1336,7 +1520,8 @@ function bindTidy(){
 
 function viewReading(){
   return `<div><h1>${esc(t("rd_title"))}</h1><div class="sub">${esc(t("rd_sub"))}</div></div>
-  <div class="panel scroll">${S.reading.length?`<table class="table"><tbody>${S.reading.map(r=>`<tr class="click" data-go="#/read/${esc(encodeURIComponent(r.slug))}"><td class="mono nowrap">${esc(fmtDate(r.date))}</td><td><a href="#/read/${esc(encodeURIComponent(r.slug))}">${esc(r.title)}</a><div class="sub">${esc(firstLines(r.signals[0].text.replace(/[*_\[\]]/g,""),150))}</div></td><td class="num sub">${esc(plural("signals",r.signals.length))}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">${md(t(S.config.unread?"rd_none":"rd_setup"))}</div>`}</div>`;
+  <div class="panel scroll">${S.reading.length?`<table class="table"><tbody>${S.reading.map(r=>`<tr class="click" data-go="#/read/${esc(encodeURIComponent(r.slug))}"><td class="mono nowrap">${esc(fmtDate(r.date))}</td><td><a href="#/read/${esc(encodeURIComponent(r.slug))}">${esc(r.title)}</a><div class="sub">${esc(firstLines(r.signals[0].text.replace(/[*_\[\]]/g,""),150))}</div></td><td class="num sub">${esc(plural("signals",r.signals.length))}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">${md(t(S.config.unread?"rd_none":"rd_setup"))}</div>`}</div>
+  ${S.doubts.length?`<h2>${esc(t("db_title"))}</h2><div class="panel scroll"><table class="table"><tbody>${S.doubts.map(d=>`<tr class="click" data-go="#/doubt/${esc(encodeURIComponent(d.id))}"><td class="mono nowrap">${esc(fmtDate(d.date))}</td><td><a href="#/doubt/${esc(encodeURIComponent(d.id))}">${esc(firstLines(d.text.replace(/[*_\[\]]/g,""),150))}</a><div class="sub">${esc(d.title)}</div></td><td>${dbChip(d)}</td></tr>`).join("")}</tbody></table></div>`:""}`;
 }
 function viewRead(slug){
   const r = S.reading.find(x => x.slug === slug);
@@ -1381,6 +1566,71 @@ function bindCheck(){
     if (j && UI.data === box) { box.check = j; if (location.hash === "#/check") render(); }
   }, 2500);
 }
+
+// ---------- what goes where ----------
+function viewPrivacy(){
+  const L = need("sent", "/api/sent"), off = !S.claude_on, C = S.config.ask_command;
+  const row = (k, to, v) => `<tr><td style="width:240px"><strong>${esc(t("pr_"+k))}</strong></td><td>${md(t("pr_"+k+"_t", v))}</td><td class="nowrap"><span class="chip ${{mac:"green",out:"amber",mail:"",off:"grey"}[to]}">${esc(t("pr_"+to))}</span></td></tr>`;
+  const what = r => [r.chars && t("pr_chars",{n:r.chars}), r.titles && t("pr_titles",{n:r.titles}), r.questions && t("pr_qs",{n:r.questions})].filter(Boolean).join(", ");
+  return `<div><h1>${esc(t("privacy"))}</h1><div class="sub">${esc(t("pr_sub"))}</div></div>
+  <div class="panel scroll"><table class="table"><tbody>${row("notes","mac")}${NATIVE.dictate?row("dict","mac"):""}${NATIVE.local?row("local","mac"):""}${row("mails","mail")}
+    ${row("smooth",off?"off":"out")}${row("write",off?"off":"out")}${row("check",off?"off":"out",{c:C || "claude -p"})}${row("code","out")}</tbody></table></div>
+  <section class="panel pad body"><h2>${esc(t("pr_sent"))}</h2><div class="sub">${md(t("pr_sent_t"))}</div>
+    ${waiting(L) || (L.rows.length ? `<table class="table"><tbody>${L.rows.slice(0,20).map(r=>`<tr><td class="mono nowrap" style="width:170px">${esc(fmtDate(r.at.slice(0,10)))} ${esc(r.at.slice(11,16))}</td><td>${esc(t("pr_t_"+r.task))}</td><td class="sub">${esc(what(r))}</td></tr>`).join("")}</tbody></table>` : `<div>${esc(t("pr_none"))}</div>`)}
+    ${off?`<div>${esc(t("pr_is_off"))}</div>`:""}<div class="row"><button type="button" class="btn" id="claudeswitch">${esc(t(off?"pr_turn_on":"pr_turn_off"))}</button></div><div class="errslot"></div></section>`;
+}
+function bindPrivacy(){ $("#claudeswitch")?.addEventListener("click", e => act(e.target, "claude/switch", {on:!S.claude_on})); }
+
+// ---------- find and note down ----------
+// One field for both: while a thought is written, what is already there shows up below it.
+function openFind(){
+  const D = $("#find"), focus = V.key;
+  if (focus) endDictation();
+  D.setAttribute("aria-label", t("find"));
+  D.innerHTML = `<form id="ff"><div class="box"><textarea id="fk" data-key="capture" rows="1" required aria-label="${esc(t("fd_ph"))}" placeholder="${esc(t("fd_ph"))}">${esc(UI.draft.capture||"")}</textarea>${NATIVE.dictate?tools("capture"):""}</div>
+    <div id="hits" aria-live="polite"></div><div class="errslot" style="padding:0 18px"></div>
+    <div class="keep"><span class="sub">${esc(t("fd_hint"))}</span><button type="submit" class="btn primary">${esc(t("fd_keep"))} ${MAC?"⌘":"Ctrl "}↵</button></div></form>`;
+  $("#fk").addEventListener("input", lookUp);
+  $("#ff").addEventListener("submit", e => { e.preventDefault(); const b = e.target.querySelector("[type=submit]"), text = $("#fk").value;
+    if (S.config.readonly) D.close();
+    act(b, "thoughts", {text}, () => { $("#fk").value = ""; delete UI.draft.capture; D.close(); }); });
+  D.showModal(); $("#fk").select(); lookUp();
+}
+let asking = 0;
+function lookUp(){
+  const q = UI.draft.capture = $("#fk").value, n = ++asking;
+  clearTimeout(UI.look);
+  if (q.trim().length < 2) { $("#hits").innerHTML = ""; return; }
+  UI.look = setTimeout(async () => {
+    const r = await post("search", {q}).catch(e => ({error:e.error || String(e)}));
+    if (n === asking && $("#hits")) $("#hits").innerHTML = r.error ? `<div class="err">${esc(r.error)}</div>` : hits(r.groups, q);
+  }, 200);
+}
+function hits(G, q){
+  const v = S.config.obsidian_vault, K = {item:"st_", decision:"ds_"};
+  const one = (k, x) => {
+    const sub = [K[k] && x.status ? t(K[k]+x.status) : "", x.date ? fmtDate(x.date) : "", x.note].filter(Boolean).join(" · "), inner = `${esc(x.title)}<span class="sub">${esc(sub)}</span>`;
+    const href = k==="item" ? "#/item/"+x.id : k==="decision" ? "#/decision/"+x.id : v ? `obsidian://open?vault=${encodeURIComponent(v)}&file=${encodeURIComponent(x.path.replace(/\.md$/,""))}` : k==="page" ? pageHref(x.id) : "";
+    return href ? `<a class="hit" href="${esc(href)}">${inner}</a>` : `<button type="button" class="hit" data-path="${esc(x.path)}">${inner}<span class="sr">${esc(t("fd_copy"))}</span></button>`; };
+  const long = q.trim().split(/\s+/).length > 4;
+  return G.length ? (long ? `<h3>${esc(t("fd_similar"))}</h3>` : "") + G.map(g => `<h3>${esc(t("fd_"+g.kind))}${g.total>g.rows.length?` <span style="font-weight:400">${esc(t("fd_of",{a:g.rows.length,b:g.total}))}</span>`:""}</h3>${g.rows.map(x => one(g.kind, x)).join("")}`).join("") : `<div class="sub" style="padding:10px">${esc(t("fd_none"))}</div>`;
+}
+function findKeys(e){
+  const L = [...document.querySelectorAll(".hit")], at = L.indexOf(document.activeElement), typing = e.target.id === "fk";
+  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); return $("#ff").requestSubmit(); }
+  if (e.key === "Enter" && typing && !e.shiftKey && L.length && !/\n/.test(e.target.value) && e.target.value.trim().split(/\s+/).length <= 4) { e.preventDefault(); return L[0].click(); }
+  const step = {ArrowDown:1, ArrowUp:-1}[e.key]; if (!step) return;
+  if (typing && (step < 0 || !L.length || /\n/.test(e.target.value.slice(e.target.selectionEnd)))) return;
+  e.preventDefault(); (at + step < 0 ? $("#fk") : L[Math.min(L.length - 1, at + step)])?.focus();
+}
+$("#findbtn").addEventListener("click", openFind);
+$("#find").addEventListener("click", e => {
+  if (e.target === e.currentTarget) return e.currentTarget.close();  // beside the window
+  const b = e.target.closest(".hit"); if (!b) return;
+  if (b.dataset.path) navigator.clipboard.writeText(b.dataset.path).then(() => toast(t("fd_copied")));
+  $("#find").close();
+});
+$("#find").addEventListener("close", () => { if (V.key === "capture" && !$("#find").open) { if (V.on) mac({do:"cancel"}); V = {}; } });
 
 // ---------- new ----------
 function viewNew(){
@@ -1427,8 +1677,9 @@ function render(){
   const h = location.hash.replace(/^#\/?/, "");
   const [r, arg] = [h.split("/")[0], decodeURIComponent(h.split("/").slice(1).join("/"))];
   const routes = {
-    "": ["today", viewToday, bindToday], open: ["open", viewList, bindList], item: ["open", () => viewItem(arg), () => bindItem(arg)],
+    "": ["today", viewToday, bindToday], open: ["open", viewList, bindList], item: ["open", () => viewItem(arg), () => bindItem(arg.split("/")[0])],
     decisions: ["decisions", viewDecisions, bindDecisions], decision: ["decisions", () => viewDecision(arg), () => bindDecision(arg)],
+    waiting: ["waiting", viewWaiting, bindParked], privacy: ["privacy", viewPrivacy, bindPrivacy], doubt: ["reading", () => viewDoubt(arg), () => bindDoubt(arg)],
     triage: ["triage", viewTriage, bindTriage], inbox: ["inbox", viewInbox, bindClaude],
     knowledge: ["knowledge", viewKnowledge, bindKnowledge], page: ["knowledge", () => viewPage(arg), () => bindPage(arg)],
     changes: ["knowledge", viewChanges, bindChanges], diff: ["knowledge", () => viewDiff(arg), () => {}],
@@ -1463,7 +1714,7 @@ try { const l = localStorage.getItem("vc-lang"); if (l in I18N) LANG = l; const 
 // but never wipe what is being typed
 let missed = false;  // something changed while a person was typing
 async function refresh(force){
-  const typing = () => V.key || [...document.querySelectorAll("#app textarea, #app input[type=text]")].some(x => x.dataset.text ? x === document.activeElement : x.value.trim() && x !== document.querySelector("#fq") && x.id !== "own");
+  const typing = () => V.key || [...document.querySelectorAll("#app textarea, #app input[type=text]")].some(x => x.dataset.text ? x === document.activeElement : x.value.trim() && x !== document.querySelector("#fq") && x.id !== "own" && x.id !== "by");
   if (!force && typing()) return;
   const before = JSON.stringify(S);
   await load();

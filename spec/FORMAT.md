@@ -58,6 +58,7 @@ open ──answer──▶ answered (integrate: true) ──agent: done──▶
   │  ──answer, still open──▶ waiting (due, integrate: true) ──due date──▶ back on the open list
   │  ──later───▶ waiting ──due date──▶ back on the open list
   │  ──ask─────▶ waiting (history: whom, by email) ──due date──▶ back on the open list
+  │  ──park────▶ waiting (history: parked until) ──due date──▶ back as an open question
   │  ──discard─▶ discarded
   └  ──dup─────▶ duplicate (duplicate_of)
 ```
@@ -93,11 +94,27 @@ Review actions: `confirm` (proposed → valid), `keep` (acknowledge a review hin
 ## RAW evidence
 
 Answers: `RAW/chat/<date>-<id>.md` with `title`, `date`, `from`, `channel`,
-`regarding` and the answer as a block quote. Decisions:
+`regarding` and the answer as a block quote. If somebody else gave the answer, `from` names
+them and `recorded_by` the owner. Decisions:
 `RAW/decisions/<date>-<slug>.md` with `title`, `date`, `decided_by`, `channel`,
 `note` and the statement as a block quote. Triage: one RAW note per batch.
 Own thoughts: `RAW/thoughts/<date>-<source>.md` with `title`, `date`, `from`,
-`channel`, `about` and the text as written. Wiki pages link them as `[[<file name>]]`.
+`channel`, `about` (if it belongs to a source) and the text as written. Wiki pages link them as `[[<file name>]]`
+or name their path.
+
+## Doubts
+
+The owner can object to a statement taken from a source. The words go to
+`RAW/thoughts/<date>-doubt-<source>.md` (`kind: doubt`, `about` the source, `regarding` the page, then the
+statement and the objection as block quotes). The line on the page carries a marker with the path:
+
+```
+Small shops report fewer returns (Source: [[newsletter]]). [doubted: RAW/thoughts/2026-12-31-doubt-shop-newsletter.md]
+```
+
+`doubted` becomes `doubted, checked` when the agent is done, and `(Doubt settled: RAW/…)` when the owner agrees.
+Only the owner settles. A doubt whose file no page names any more is reported as missing. Vaults in German use
+`bezweifelt`, `bezweifelt, geprüft` and `Zweifel geklärt`.
 
 ## Care fields on wiki pages
 

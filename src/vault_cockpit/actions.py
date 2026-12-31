@@ -62,30 +62,35 @@ def _dictated(cfg, dictated, statement):
     return f"\n## {T(cfg)['raw_dictated']}\n\n{said.lstrip('> ')}\n" if said and said != " ".join(statement.split()) else ""
 
 
-def raw_answer(tx, cfg, item, statement, title=None, dictated=""):
-    t = T(cfg)
+def raw_answer(tx, cfg, item, statement, title=None, dictated="", said_by=""):
+    t, me = T(cfg), _speaker(cfg)
     data = {
         "title": title or t["raw_answer_title"].format(id=item["id"], title=item["title"]),
         "date": today(),
-        t["raw_from"]: _speaker(cfg),
+        t["raw_from"]: said_by or me,
         "channel": cfg["channel"],
         t["raw_regarding"]: item["path"],
     }
+    if said_by:
+        data[t["raw_recorded_by"]] = me
+    head = t["raw_answer_by"].format(who=said_by, me=me) if said_by else t["raw_answer"]
     body = (f"\n## {t['raw_question'].format(id=item['id'])}\n\n{item['title']}\n\n"
-            f"## {t['raw_answer']}\n\n{_quote_block(statement)}\n{_dictated(cfg, dictated, statement)}")
+            f"## {head}\n\n{_quote_block(statement)}\n{_dictated(cfg, dictated, statement)}")
     name = f"{today()}-{item['id'].lower()}.md"
     return tx.rel(tx.create(cfg.path("raw_answers") / name, fm.render(data, body, set())))
 
 
-def raw_decision(tx, cfg, slug, title, statement, occasion="", dictated=""):
-    t = T(cfg)
+def raw_decision(tx, cfg, slug, title, statement, occasion="", dictated="", decided_by=""):
+    t, me = T(cfg), _speaker(cfg)
     data = {
         "title": title,
         "date": today(),
-        "decided_by": _speaker(cfg),
+        "decided_by": decided_by or me,
         "channel": cfg["channel"],
         "note": t["raw_note"],
     }
+    if decided_by and decided_by != me:
+        data[t["raw_recorded_by"]] = me
     body = ""
     if occasion.strip():
         body += f"\n## {t['raw_occasion']}\n\n{occasion.strip()}\n"
@@ -163,16 +168,19 @@ def create_item(cfg, title, text="", domain="", pages=(), owner="", decision="",
         return _result(tx, id=item_id)
 
 
-def answer(cfg, item_id, statement, then="integrate", decision=None, due="", dictated=""):
+def answer(cfg, item_id, statement, then="integrate", decision=None, due="", dictated="", said_by=""):
     """then: integrate (Claude works it in) | close | decision (record as decision)
-    | wait (still open: keep the answer as the current state, back on the list on `due`)."""
-    t = T(cfg)
+    | wait (still open: keep the answer as the current state, back on the list on `due`).
+    said_by: who gave the answer, if it was not the owner."""
+    t, said_by = T(cfg), " ".join(str(said_by or "").split())
+    if said_by == _speaker(cfg):
+        said_by = ""
     statement = _need(statement, "answer")
     if then == "wait" and not re.match(r"^\d{4}-\d{2}-\d{2}$", due or ""):
         raise Invalid("a follow-up date (YYYY-MM-DD) is required")
     item = store.parse_item(cfg, store.item_path(cfg, item_id))
     with Transaction(cfg, f"cockpit: answer {item_id}") as tx:
-        raw = raw_answer(tx, cfg, item, statement, dictated=dictated)
+        raw = raw_answer(tx, cfg, item, statement, dictated=dictated, said_by=said_by)
         extra = {}
         if then == "wait":
             line = t["answered_wait"].format(raw=raw, due=due)
@@ -180,12 +188,14 @@ def answer(cfg, item_id, statement, then="integrate", decision=None, due="", dic
         else:
             line = t["answered_integrate" if then == "integrate" else "answered"].format(raw=raw)
             fields = {"status": cfg.ist("answered"), "integrate": then == "integrate"}
+        if said_by:
+            line += "; " + t["said_by"].format(who=said_by)
         if then == "decision":
             d = decision or {}
             slug = _create_decision(tx, cfg, title=_need(d.get("title"), "decision title"),
                                     subject=_need(d.get("subject"), "subject"), statement=statement,
                                     domain=d.get("domain") or item["domain"],
-                                    decided_by=d.get("decided_by") or _speaker(cfg),
+                                    decided_by=d.get("decided_by") or said_by or _speaker(cfg),
                                     occasion=item["title"], refs=[item_id])
             line += "; " + t["decision_created"].format(slug=slug)
             extra["decision"] = slug
@@ -211,6 +221,31 @@ def reopen(cfg, item_id):
     with Transaction(cfg, f"cockpit: reopen {item_id}") as tx:
         _update_item(tx, cfg, item_id, T(cfg)["reopened"], status=cfg.ist("open"), due=None)
         return _result(tx)
+
+
+def park(cfg, ids, due):
+    """Put many open items aside at once. They come back by themselves, as open questions and not as overdue ones."""
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", due or "") or due <= today():
+        raise Invalid("a date in the future (YYYY-MM-DD) is required")
+    line = T(cfg)["parked"].format(due=due)
+    with Transaction(cfg, f"cockpit: {len(ids)} items parked until {due}") as tx:
+        done = [i for i in dict.fromkeys(ids) if store.parse_item(cfg, store.item_path(cfg, i))["status"] == "open"]
+        if not done:
+            raise Invalid("none of these items is open")
+        for i in done:
+            _update_item(tx, cfg, i, line, status=cfg.ist("waiting"), due=due)
+        return _result(tx, parked=len(done))
+
+
+def unpark(cfg):
+    """Take back everything that is parked, whatever the date."""
+    with Transaction(cfg, "cockpit: parked items are back") as tx:
+        rows = [i["id"] for i in store.items(cfg) if i["parked"]]
+        if not rows:
+            raise Invalid("nothing is parked")
+        for i in rows:
+            _update_item(tx, cfg, i, T(cfg)["reopened"], status=cfg.ist("open"), due=None)
+        return _result(tx, back=len(rows))
 
 
 def discard(cfg, item_id, reason="", dictated=""):
@@ -247,6 +282,8 @@ def integrated(cfg, target):
     with Transaction(cfg, f"cockpit: integrated {target}") as tx:
         if store.ID_RE.match(target):
             _update_item(tx, cfg, target, T(cfg)["integrated"], integrate=False)
+        elif _doubt_line(cfg, target):
+            _mark_doubt(tx, cfg, target, "doubt_checked")
         elif any((d / f"{target}.md").exists() for d in cfg.decision_dirs()):
             p = store.decision_path(cfg, target)
             tx.write(p, fm.set_fields(p.read_text(encoding="utf-8"), **{cfg.ifield("integrate"): False}))
@@ -346,30 +383,113 @@ def care(cfg, slug, action):
         return _result(tx)
 
 
-def read_source(cfg, slug, thought="", dictated=""):
+def read_source(cfg, slug, thought="", dictated="", doubts=()):
     """The human has read a source, with or without a thought of their own. The thought is stored
-    verbatim; the unread marker goes from the lines that belong to the source."""
+    verbatim; the unread marker goes from the lines that belong to the source. Having read something does
+    not make it true: a line named in `doubts` ({page, text, why, dictated}) gets the doubt as its marker."""
     from . import knowledge
     t, marker, pages = T(cfg), cfg["unread_marker"], knowledge.scan(cfg)
     src = pages.get(slug)
     if not marker or src is None or not src["is_source"]:
         raise KeyError(slug)
+    left = {(d.get("page"), d.get("text")): d for d in doubts}
     with Transaction(cfg, f"cockpit: read {slug}") as tx:
         for page in pages.values():
             if page["is_source"] or not page["unread"]:
                 continue
             p = cfg.vault / page["path"]
             lines = p.read_text(encoding="utf-8").split("\n")
-            new = [re.sub(r"[ \t]*" + re.escape(marker), "", l)
-                   if marker in l and knowledge.signal_source(pages, l) == slug else l for l in lines]
+            new = []
+            for l in lines:
+                if marker in l and knowledge.signal_source(pages, l) == slug:
+                    said, l = knowledge.signal_text(cfg, l), re.sub(r"[ \t]*" + re.escape(marker), "", l)
+                    d = left.pop((page["slug"], said), None)
+                    if d:
+                        raw = _raw_doubt(tx, cfg, src, page, said, d.get("why", ""), d.get("dictated", ""))
+                        l = f"{l.rstrip()} [{t['doubted']}: {raw}]"
+                        log(tx, cfg, page["path"], t["doubt_log"].format(source=slug, raw=raw))
+                new.append(l)
             if new != lines:
                 tx.write(p, "\n".join(new))
+        if left:
+            raise Invalid("a doubted statement is no longer on its page; reload and look again")
         if thought.strip():
-            data = {"title": t["thought_title"].format(title=src["title"]), "date": today(), t["raw_from"]: _speaker(cfg),
-                    "channel": cfg["channel"], t["thought_on"]: src["path"]}
-            name = re.sub(r"^\d{4}-\d{2}-\d{2}-", "", slug.rsplit("/", 1)[-1])
-            tx.create(cfg.path("raw_thoughts") / f"{today()}-{name}.md", fm.render(data, "\n" + thought.strip() + "\n" + _dictated(cfg, dictated, thought), set()))
+            _raw_thought(tx, cfg, t["thought_title"].format(title=src["title"]), re.sub(r"^\d{4}-\d{2}-\d{2}-", "", slug.rsplit("/", 1)[-1]),
+                         thought, dictated, src["path"])
         log(tx, cfg, src["path"], t["thought_log"].format(source=slug) if thought.strip() else t["read_log"])
+        return _result(tx)
+
+
+def _raw_thought(tx, cfg, title, name, thought, dictated="", about=""):
+    t = T(cfg)
+    data = {"title": title, "date": today(), t["raw_from"]: _speaker(cfg), "channel": cfg["channel"]}
+    if about:
+        data[t["thought_on"]] = about
+    return tx.rel(tx.create(cfg.path("raw_thoughts") / f"{today()}-{name}.md",
+                            fm.render(data, "\n" + thought.strip() + "\n" + _dictated(cfg, dictated, thought), set())))
+
+
+def add_thought(cfg, thought, dictated=""):
+    """A thought of its own, without a source, title or place. The agent finds the place later."""
+    thought = _need(thought, "thought")
+    first = " ".join(re.sub(r"^[#>*+\-\s]+", "", thought).split())
+    title = first if len(first) <= 80 else first[:80].rsplit(" ", 1)[0] + "…"
+    with Transaction(cfg, "cockpit: thought") as tx:
+        raw = _raw_thought(tx, cfg, title or thought[:80], slugify(title, 40), thought, dictated)
+        log(tx, cfg, raw, T(cfg)["thought_new"])
+        return _result(tx, path=raw)
+
+
+# -- doubts ------------------------------------------------------------------
+# A doubt lives in two places: the words in RAW, and a marker with the path of that file on the line it is about.
+
+def _raw_doubt(tx, cfg, src, page, statement, why, dictated=""):
+    t, why = T(cfg), str(why or "").strip()
+    data = {"title": t["doubt_title"].format(title=src["title"]), "date": today(), t["raw_from"]: _speaker(cfg), "channel": cfg["channel"],
+            "kind": "doubt", t["thought_on"]: src["path"], t["raw_regarding"]: page["path"]}
+    name = slugify(re.sub(r"^\d{4}-\d{2}-\d{2}-", "", src["slug"].rsplit("/", 1)[-1]))
+    body = f"\n## {t['doubt_statement']}\n\n{_quote_block(statement)}\n\n## {t['doubt_why']}\n\n"
+    body += (_quote_block(why) if why else t["doubt_no_why"]) + "\n" + _dictated(cfg, dictated, why)
+    return tx.rel(tx.create(cfg.path("raw_thoughts") / f"{today()}-{t['doubt_name']}-{name}.md", fm.render(data, body, set())))
+
+
+def _doubt_line(cfg, doubt_id):
+    from . import knowledge
+    return next((d for d in knowledge.doubts(cfg) if d["id"] == doubt_id), None)
+
+
+def _mark_doubt(tx, cfg, doubt_id, state, more=""):
+    """Give the marker on the page another state. Settled: a plain reference stays, so the trail is not lost."""
+    from . import knowledge
+    t, d = T(cfg), _doubt_line(cfg, doubt_id)
+    p, raw = cfg.vault / d["path"], ", ".join([*d["raw"], *([more] if more else [])])
+    text = p.read_text(encoding="utf-8")
+    mark = f"({t[state]}: {raw})" if state == "doubt_settled" else f"[{t[state]}: {raw}]"
+    if d["state"] != "lost":
+        text = knowledge.doubt_mark(cfg).sub(lambda m: mark if d["raw"][0] in m.group(2) else m.group(0), text)
+    elif state == "doubt_settled":
+        text = text.rstrip("\n") + f"\n\n{mark}\n"
+    else:
+        raise Invalid("the page no longer carries this doubt: put its marker back on the statement first")
+    tx.write(p, text)
+    log(tx, cfg, d["path"], t[{"doubted": "doubt_log_kept"}.get(state, "doubt_log_" + state.split("_")[-1])].format(raw=raw))
+
+
+def review_doubt(cfg, doubt_id, action, why="", dictated=""):
+    """settle: the statement holds, or is marked as refuted | keep: the doubt remains, with a new reason if there is one"""
+    from . import knowledge
+    if action not in ("settle", "keep"):
+        raise Invalid(f"unknown action {action}")
+    d = _doubt_line(cfg, doubt_id)
+    if d is None:
+        raise KeyError(doubt_id)
+    with Transaction(cfg, f"cockpit: doubt {doubt_id} {action}") as tx:
+        more = ""
+        if action == "keep" and str(why).strip():
+            pages = knowledge.scan(cfg)
+            src = pages.get(d["source"]) or {"title": d["source"], "path": d["source"], "slug": d["source"] or d["page"]}
+            more = _raw_doubt(tx, cfg, src, pages[d["page"]], d["text"], why, dictated)
+        _mark_doubt(tx, cfg, doubt_id, "doubt_settled" if action == "settle" else "doubted", more)
         return _result(tx)
 
 
@@ -378,7 +498,7 @@ def read_source(cfg, slug, thought="", dictated=""):
 def _create_decision(tx, cfg, title, subject, statement, domain, decided_by, occasion="", refs=(), supersedes=None, dictated=""):
     t = T(cfg)
     slug = f"{today()}-{slugify(title)}"
-    raw = raw_decision(tx, cfg, slug, t["raw_decision_title"].format(title=title), statement, occasion, dictated)
+    raw = raw_decision(tx, cfg, slug, t["raw_decision_title"].format(title=title), statement, occasion, dictated, decided_by)
     f = cfg.dfield
     data = {
         "title": title,
