@@ -41,7 +41,7 @@ Out of scope: ingest and wiki page authoring, which stay with the agent, and rea
 
 Search was out of scope until 0.7. It came in with the field for own thoughts: whoever writes a thought should see
 what is already there. It compares words, keeps no index on disk, calls no model, and leads to the place
-instead of showing the page.
+instead of showing the page. Only a vault without Obsidian gets the plain text of a file, read only.
 
 ## 2. Architecture principles
 
@@ -310,7 +310,8 @@ stateDiagram-v2
 | `GET /api/state` | Web UI | `{config, today, items[], decisions[], care[], reading[], inbox[]}` |
 | `GET /api/{knowledge,changes,diff,check}` | Web UI | loaded when a view needs them |
 | `POST /api/pages/{name}/{request,verify,rest,clear}` | Web UI | care for a page |
-| `POST /api/read/{source}` | Web UI | `{text, doubts: [{page, text, why}]}`, empty for read without a note |
+| `POST /api/read/{source}` | Web UI | `{text, doubts: [{page, text, why}], rest}`, empty for read without a note; without `rest` only the doubted statements count as read |
+| `POST /api/text` | Web UI | `{path}` of a wiki or RAW file, answered with its plain text |
 | `POST /api/doubts/{id}/{settle,keep}` | Web UI | `{text}`; settle or renew a doubt |
 | `POST /api/{search,thoughts,source/{source}}` | Web UI | `{q}`; `{text}`; `{statements}`, answered with the original and the likely passages |
 | `POST /api/{park,unpark}` | Web UI | `{ids, due}`; everything that is parked |

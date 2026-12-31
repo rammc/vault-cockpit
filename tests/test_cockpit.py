@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from vault_cockpit import actions, cleanup, cli, config, connect, fm, generate, init, knowledge, mcp, migrate, pages, questions, search, server, store, structure, writing  # noqa: E402
+from vault_cockpit import actions, cleanup, cli, config, connect, fm, generate, init, knowledge, mcp, migrate, pages, questions, search, server, store, structure, texts, writing  # noqa: E402
 from vault_cockpit.txn import CheckFailed  # noqa: E402
 
 DEMO = ROOT / "src" / "vault_cockpit" / "demo_vault"
@@ -941,6 +941,25 @@ class KnowledgeTest(VaultCase):
         self.assertIn(f"(Doubt settled: {', '.join(d['raw'])})", self.trends().read_text(encoding="utf-8"))
         actions.care(self.cfg, "shop-trends", "verify")
 
+    def test_two_doubts_on_one_source_keep_both_texts(self):
+        x = knowledge.unread(self.cfg)[0]["signals"]
+        actions.read_source(self.cfg, self.SRC, doubts=[{"page": s["page"], "text": s["text"], "why": w} for s, w in zip(x, ("First", "Second"))])
+        a, b = sorted(knowledge.doubts(self.cfg), key=lambda d: d["why"])
+        self.assertEqual((a["why"], b["why"]), (["First"], ["Second"]))
+        self.assertNotEqual(a["raw"], b["raw"])
+        self.assertEqual([d["was"] for d in (a, b)], [s["text"] for s in x])
+        actions.review_doubt(self.cfg, a["id"], "settle")
+        self.assertEqual([d["why"] for d in knowledge.doubts(self.cfg)], [["Second"]])
+
+    def test_a_doubt_leaves_the_neighbour_unread(self):
+        x = knowledge.unread(self.cfg)[0]["signals"]
+        actions.read_source(self.cfg, self.SRC, doubts=[{"page": x[0]["page"], "text": x[0]["text"], "why": ""}], rest=False)
+        self.assertEqual([s["text"] for s in knowledge.unread(self.cfg)[0]["signals"]], [x[1]["text"]])
+        self.assertNotIn(texts.TEXTS["en"]["read_log"], (self.vault / self.cfg["paths"]["log"]).read_text(encoding="utf-8"))
+        actions.read_source(self.cfg, self.SRC)
+        self.assertEqual(knowledge.unread(self.cfg), [])
+        self.assertEqual(len(knowledge.doubts(self.cfg)), 1)
+
     def test_a_doubt_the_page_lost_comes_back(self):
         d = self.doubt("")
         p, mark = self.trends(), f" [doubted: {d['raw'][0]}]"
@@ -979,6 +998,21 @@ class KnowledgeTest(VaultCase):
         self.assertEqual(kinds("photos zeppelin"), {})  # a few words all have to occur
         self.assertIn("page", kinds("I think that real photos lead to fewer returns in shops like ours"))
         self.assertEqual(kinds(" . "), {})
+        self.assertIn("thought", kinds("réal phótos"))  # accents do not matter
+        actions.snooze(self.cfg, "O-0003", "2099-01-05", "Sam Miller")
+        row = kinds("sam miller")["item"]["rows"][0]
+        self.assertEqual((row["id"], row["who"]), ("O-0003", "Sam Miller"))
+        g = kinds("work")["item"]
+        self.assertGreater(g["total"], len(g["rows"]))
+        self.assertEqual(len(next(x for x in search.search(self.cfg, "work", "item")["groups"] if x["kind"] == "item")["rows"]), g["total"])
+
+    def test_file_text_stays_in_the_vault(self):
+        raw = actions.add_thought(self.cfg, "My own words.")["path"]
+        self.assertEqual(search.file_text(self.cfg, raw)["text"], "My own words.")
+        (self.tmp / "secret.md").write_text("outside", encoding="utf-8")
+        for bad in ("../secret.md", "/etc/hosts", "cockpit.json", ".git/config", "RAW/nothing.md", ""):
+            with self.assertRaises(KeyError):
+                search.file_text(self.cfg, bad)
 
     def test_source_text_and_passages(self):
         said = [x["text"] for x in knowledge.unread(self.cfg)[0]["signals"]] + ["Completely unrelated zeppelins"]

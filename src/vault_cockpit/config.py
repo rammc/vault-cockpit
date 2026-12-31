@@ -166,6 +166,7 @@ class Config:
             "owners": d["owners"],
             "domains": d["domains"],
             "obsidian_vault": d["obsidian_vault"],
+            "raw_thoughts": d["paths"]["raw_thoughts"],
             "vault_name": self.vault.name,
             "readonly": self.readonly,
             "lint": bool(d["commands"]["lint"]),

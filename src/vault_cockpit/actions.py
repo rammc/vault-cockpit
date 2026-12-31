@@ -383,16 +383,18 @@ def care(cfg, slug, action):
         return _result(tx)
 
 
-def read_source(cfg, slug, thought="", dictated="", doubts=()):
+def read_source(cfg, slug, thought="", dictated="", doubts=(), rest=True):
     """The human has read a source, with or without a thought of their own. The thought is stored
     verbatim; the unread marker goes from the lines that belong to the source. Having read something does
-    not make it true: a line named in `doubts` ({page, text, why, dictated}) gets the doubt as its marker."""
+    not make it true: a line named in `doubts` ({page, text, why, dictated}) gets the doubt as its marker.
+    Without `rest` only those lines count as read, the others stay unread."""
     from . import knowledge
     t, marker, pages = T(cfg), cfg["unread_marker"], knowledge.scan(cfg)
     src = pages.get(slug)
     if not marker or src is None or not src["is_source"]:
         raise KeyError(slug)
     left = {(d.get("page"), d.get("text")): d for d in doubts}
+    rest = rest or not left
     with Transaction(cfg, f"cockpit: read {slug}") as tx:
         for page in pages.values():
             if page["is_source"] or not page["unread"]:
@@ -402,8 +404,10 @@ def read_source(cfg, slug, thought="", dictated="", doubts=()):
             new = []
             for l in lines:
                 if marker in l and knowledge.signal_source(pages, l) == slug:
-                    said, l = knowledge.signal_text(cfg, l), re.sub(r"[ \t]*" + re.escape(marker), "", l)
+                    said = knowledge.signal_text(cfg, l)
                     d = left.pop((page["slug"], said), None)
+                    if d or rest:
+                        l = re.sub(r"[ \t]*" + re.escape(marker), "", l)
                     if d:
                         raw = _raw_doubt(tx, cfg, src, page, said, d.get("why", ""), d.get("dictated", ""))
                         l = f"{l.rstrip()} [{t['doubted']}: {raw}]"
@@ -416,7 +420,8 @@ def read_source(cfg, slug, thought="", dictated="", doubts=()):
         if thought.strip():
             _raw_thought(tx, cfg, t["thought_title"].format(title=src["title"]), re.sub(r"^\d{4}-\d{2}-\d{2}-", "", slug.rsplit("/", 1)[-1]),
                          thought, dictated, src["path"])
-        log(tx, cfg, src["path"], t["thought_log"].format(source=slug) if thought.strip() else t["read_log"])
+        if thought.strip() or rest:
+            log(tx, cfg, src["path"], t["thought_log"].format(source=slug) if thought.strip() else t["read_log"])
         return _result(tx)
 
 

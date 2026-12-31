@@ -172,7 +172,9 @@ def make_handler(cfg, token, port):
             if parts == ["unpark"]:
                 return actions.unpark(cfg)
             if parts == ["search"]:
-                return search.search(cfg, str(b.get("q", ""))[:2000])
+                return search.search(cfg, str(b.get("q", ""))[:2000], str(b.get("all", "")))
+            if parts == ["text"]:
+                return search.file_text(cfg, str(b.get("path", "")))
             if parts == ["thoughts"]:
                 return actions.add_thought(cfg, b.get("text", ""), b.get("dictated", ""))
             if len(parts) == 2 and parts[0] == "source":
@@ -188,7 +190,7 @@ def make_handler(cfg, token, port):
             if len(parts) == 3 and parts[0] == "pages":
                 return actions.care(cfg, parts[1], parts[2])
             if len(parts) == 2 and parts[0] == "read":
-                return actions.read_source(cfg, parts[1], b.get("text", ""), b.get("dictated", ""), b.get("doubts", []))
+                return actions.read_source(cfg, parts[1], b.get("text", ""), b.get("dictated", ""), b.get("doubts", []), b.get("rest", True) is not False)
             if len(parts) == 3 and parts[0] == "doubts":
                 return actions.review_doubt(cfg, parts[1], parts[2], b.get("text", ""), b.get("dictated", ""))
             if len(parts) == 2 and parts[0] == "write":

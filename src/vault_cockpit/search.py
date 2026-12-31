@@ -1,8 +1,10 @@
 """Finding things again: questions, decisions, pages, the owner's thoughts and the sources themselves.
 
-Plain words, no index on disk and no model. It leads to a place; reading happens in the vault's own editor.
+Plain words, no index on disk and no model. It leads to a place; reading happens in the vault's own editor. Only without
+one (no `obsidian_vault`) the page shows the plain text of a file, or a find would end at a path.
 """
 import re
+import unicodedata
 
 from . import fm, knowledge, pages as reader, store
 
@@ -12,7 +14,8 @@ _texts = {}  # path -> (stamp, title, folded title, folded text as bytes)
 
 
 def _fold(s):
-    return reader.nfc(s).lower()
+    """Without case and accents: whoever types "koln" finds "Köln"."""
+    return "".join(c for c in unicodedata.normalize("NFD", s.lower()) if not unicodedata.combining(c))
 
 
 def _text(p):
@@ -61,9 +64,9 @@ def _snippet(text, words, size=150):
     return ("…" if start else "") + best[start:start + size] + ("…" if len(best) > start + size else "")
 
 
-def search(cfg, query, limit=LIMIT):
+def search(cfg, query, every=""):
     """{groups: [{kind, total, rows: [{id, title, path, note}]}]}. A few words all have to occur; of a longer text
-    half of them, so that writing a thought shows what is already there."""
+    half of them, so that writing a thought shows what is already there. All rows of the kind named in `every`."""
     words = list(dict.fromkeys(w for w in re.findall(r"[\w'’.-]*\w", _fold(query)) if len(w) > 1))
     if not words:
         return {"groups": []}
@@ -81,9 +84,10 @@ def search(cfg, query, limit=LIMIT):
             found.setdefault(kind, []).append((-n, -in_title, make))
 
     for i in store.items(cfg):
-        said = (i["last_answer"] or {}).get("text", "")
-        look("item", _fold(i["title"]), _fold(" ".join([i["id"], i["title"], i["text"], i["origin"], *i["pages"], said])).encode("utf-8"),
-             dict(id=i["id"], title=i["title"], path=i["path"], status=i["status"], note="", date=i["created"]))
+        said, who = i["last_answer"] or {}, (i["asked"] or {}).get("who", "")
+        look("item", _fold(i["title"]), _fold(" ".join([i["id"], i["title"], i["text"], i["origin"], i["domain"], *i["pages"], who, said.get("text", ""), said.get("by", "")])).encode("utf-8"),
+             dict(id=i["id"], title=i["title"], path=i["path"], status="parked" if i["parked"] else i["status"], who=who,
+                  note=", ".join(x for x in [i["domain"], *i["pages"][:2]] if x), date=i["created"]))
     for d in store.decisions(cfg, with_hints=False):
         look("decision", _fold(d["title"]), _fold(" ".join([d["title"], d["subject"], *(s["text"] for s in d["sections"])])).encode("utf-8"),
              dict(id=d["slug"], title=d["title"], path=d["path"], status=d["status"], note="", date=d["decided_on"]))
@@ -102,7 +106,7 @@ def search(cfg, query, limit=LIMIT):
         rows = sorted(found.get(kind, []), key=lambda r: r[2]["date"], reverse=True)  # newest first among equals
         rows.sort(key=lambda r: r[:2])
         top = []
-        for _, _, r in rows[:limit]:
+        for _, _, r in rows if kind == every else rows[:LIMIT]:
             f = r.pop("file", None)
             if f:
                 r["note"] = _snippet(fm.parse(f.read_text(encoding="utf-8", errors="replace"))[1], words)
@@ -112,8 +116,19 @@ def search(cfg, query, limit=LIMIT):
     return {"groups": out}
 
 
+def file_text(cfg, path):
+    """One file of the wiki or the evidence as plain text."""
+    f = (cfg.vault / path).resolve()
+    if f not in {p["file"].resolve() for p in knowledge.scan(cfg).values()} | {p.resolve() for p in raw_files(cfg)} or cfg.vault not in f.parents:
+        raise KeyError(path)
+    raw = f.read_text(encoding="utf-8", errors="replace")
+    text = (fm.parse(raw)[1] if f.suffix.lower() == ".md" else raw).strip()
+    return {"path": store.rel(cfg, f), "title": _text(f)[1], "date": reader.date(f.stem), "text": text[:CUT], "cut": len(text) > CUT}
+
+
 # -- the source next to a statement ---------------------------------------------
 
+CUT = 60000  # characters of one file on the page
 _COMMON = set("aber alle auch dass denn dies diese dieser doch durch eine einen einer eines haben hier ihre kann mehr nach nicht noch oder "
               "quelle sein sich sind über unter wenn werden wird wurde zwischen about been from have into more only other source since than "
               "that their them then there they this were what when which will with your".split())
@@ -146,7 +161,6 @@ def source_text(cfg, slug, statements=()):
         want = _terms(statement)
         best = max(((len(want & have), -len(p), p) for p, have in terms), default=(0, 0, ""))
         return best[2][:900] if best[0] >= 2 and best[0] >= len(want) * .3 else None
-    cut = 60000
     for x in texts:
-        x["cut"], x["text"] = len(x["text"]) > cut, x["text"][:cut]
+        x["cut"], x["text"] = len(x["text"]) > CUT, x["text"][:CUT]
     return {"own": own, "files": texts, "passages": [passage(s) for s in statements]}

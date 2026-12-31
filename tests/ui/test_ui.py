@@ -129,7 +129,7 @@ class Page(unittest.TestCase):
 class EveryPage(Page):
     ROUTES = ["", "open", "item/O-0001", "triage", "decisions", "knowledge", "changes", "reading", "structure", "tidy",
               "inbox", "check", "help", "new", "setup",
-              "waiting", "privacy", "read/2026-12-01-shop-newsletter", "item/O-0001/ask"]
+              "waiting", "privacy", "read/2026-12-01-shop-newsletter", "item/O-0001/ask", "text/RAW/docs/2026-12-01-shop-newsletter.md"]
 
     def test_opens_without_errors_and_fits(self):
         for width in (760, 1100, 1500, 2240):
@@ -277,7 +277,7 @@ class Doubting(Page):
         expect(self.page.locator(".passage").first).to_contain_text("fewer returns")
         self.button("Doubt").first.click()
         self.page.keyboard.type("Only two shops.")
-        self.button("Save").click()
+        self.button("Save, and mark the rest as read").click()
         self.saved()
         d = server.knowledge.doubts(self.cfg)[0]
         self.assertEqual((d["state"], d["why"]), ("open", ["Only two shops."]))
@@ -286,6 +286,7 @@ class Doubting(Page):
         server.actions.integrated(self.cfg, d["id"])
         self.go("doubt/" + d["id"])
         self.page.reload()
+        expect(self.page.locator(".passage")).to_contain_text("fewer returns")  # the evidence next to the verdict
         self.page.fill("#ag", "Still wrong.")
         self.button("The doubt remains").click()
         self.saved()
@@ -297,6 +298,19 @@ class Doubting(Page):
         self.button("Doubt settled").click()
         self.until("!S.doubts.length")
         self.assertEqual(server.knowledge.doubts(self.cfg), [])
+
+    def test_the_rest_of_the_source_stays_unread(self):
+        self.go(self.SRC)
+        self.page.locator("summary", has_text="The whole source").click()
+        self.button("Doubt").first.click()
+        expect(self.page.locator(".whole")).to_be_visible()  # still open to quote from
+        self.button("Save").first.click()
+        self.saved()
+        expect(self.page.locator(".claim")).to_have_count(1)
+        self.button("Read, no note").click()
+        self.until("!S.reading.length")
+        self.page.evaluate("location.hash = '#/read/2026-12-01-shop-newsletter'")
+        expect(self.page.locator(".whole")).to_contain_text("One shop dropped its app")
 
     def test_a_doubt_can_be_taken_out_again(self):
         self.go(self.SRC)
@@ -322,6 +336,7 @@ class WaitingFor(Page):
         self.page.fill("#ans", "Kitchens first.")
         self.button("Save").click()
         self.saved()
+        expect(self.page.locator("h1")).to_have_text("Waiting for")  # the next question to the same person is here
         self.assertEqual(self.item("O-0002")["last_answer"]["by"], "Sam Miller")
 
     def test_somebody_else_said_it(self):
@@ -375,15 +390,43 @@ class Finding(Page):
         expect(self.page.locator("#app")).to_contain_text("not placed yet")
 
 
+    def test_a_thought_can_be_read_again(self):
+        path = server.actions.add_thought(self.cfg, "Innocent words of my own.")["path"]
+        self.go("waiting")
+        self.open()
+        self.page.keyboard.type("innocent")
+        expect(self.page.locator(".hit").first).to_be_visible()
+        self.page.keyboard.press("Enter")
+        expect(self.page.locator(".whole")).to_have_text("Innocent words of my own.")
+        expect(self.page.locator("#app")).to_contain_text(path)
+        self.page.keyboard.press("Escape")
+        expect(self.page.locator("h1")).to_have_text("Waiting for")
+
+    def test_escape_leaves_the_field(self):
+        self.go()
+        self.page.evaluate("keep('vc-size', 0); render()")
+        self.page.locator('[data-q="item:O-0001"]').click()
+        self.page.click("#ans")
+        self.page.keyboard.type("My answer")
+        self.page.keyboard.press("Escape")
+        self.page.keyboard.press("j")
+        self.assertNotEqual(self.page.evaluate("UI.cur"), "item:O-0001")
+        self.assertEqual(self.page.evaluate("UI.draft['O-0001']"), "My answer")
+
+
 class WhatGoesWhere(Page):
     def test_switch_claude_off(self):
         writing.note(self.cfg, "smooth", chars=212, titles=9)
+        server.questions.setup(self.cfg)
         self.go("privacy")
         expect(self.page.locator("#app")).to_contain_text("212 characters, 9 page titles")
         self.button("Switch Claude off in the cockpit").click()
         self.saved()
         expect(self.button("Switch Claude on in the cockpit")).to_be_visible()
         self.assertFalse(self.cfg["claude"])
+        self.go("check")
+        expect(self.page.locator("#app")).to_contain_text("the check cannot run")
+        self.assertEqual(self.page.locator("#ckask, #ckgo").count(), 0)
 
 
 class InABrowser(Page):
