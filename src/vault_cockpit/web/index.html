@@ -317,7 +317,7 @@ const I18N = {
     id:"ID", item:"Item", pages:"Pages", since:"Since", days:"d",
     w_start:"Dictate", w_stop:"Stop", w_smooth:"Smooth", w_mail:"Write email", w_undo:"Back to the original", w_with:"Who does the wording", w_by_mac:"Local", w_by_claude:"Claude", w_by_mac_t:"The model on this Mac. Nothing leaves the computer.", w_by_claude_t:"Claude words it better, but the text goes to Anthropic.", w_mic:"Choose microphone", w_hears:"Listening: {m}",
     w_wait:"One moment…", w_sends_smooth:"The text and your page titles go to Anthropic.", w_sends_mail:"The text and the question go to Anthropic.", w_check:"Please compare, these changed: {w}", w_empty:"No answer came back. Your text is unchanged.", w_notes:"Notes are enough. The question itself is sent along as background.",
-    ask:"Ask someone", m_to:"To", m_subject:"Subject", m_text:"Message", m_due:"Back on the list on", m_go:"Save and open in mail program", m_go_in:"Save and open in {app}", m_app:"Choose mail program", m_to_ph:"Optional, you can also fill it in there", m_bad:"Please enter a valid email address.",
+    ask:"Ask someone", m_to:"To", m_subject:"Subject", m_text:"Message", m_due:"Back on the list on", m_go:"Save and open in mail program", m_go_in:"Save and open in {app}", m_app:"Choose mail program", m_opens:"The draft opens in {app}. If it has to start first, this takes a moment.", m_to_ph:"Optional, you can also fill it in there", m_bad:"Please enter a valid email address.",
     m_note:"Your mail program opens with a draft; you send it there. The item waits until the date, and if you name somebody here, its history notes whom you asked.",
     m_hello:"Hello,", m_ask:"could you help me with this question?", m_bye:"Thank you and best regards",
     answer:"Answer", later:"Later", discard:"Discard", dup:"Duplicate", reopen:"Reopen",
@@ -439,7 +439,7 @@ const I18N = {
     id:"ID", item:"Punkt", pages:"Betrifft", since:"Seit", days:"T",
     w_start:"Diktieren", w_stop:"Fertig", w_smooth:"Glätten", w_mail:"Formulieren", w_undo:"Zurück zum Original", w_with:"Wer formuliert", w_by_mac:"Lokal", w_by_claude:"Claude", w_by_mac_t:"Das Modell auf diesem Mac. Nichts verlässt den Rechner.", w_by_claude_t:"Claude formuliert besser, der Text geht dafür an Anthropic.", w_mic:"Mikrofon wählen", w_hears:"Hört zu: {m}",
     w_wait:"Einen Moment…", w_sends_smooth:"Der Text und deine Seitentitel gehen an Anthropic.", w_sends_mail:"Der Text und die Frage gehen an Anthropic.", w_check:"Bitte vergleichen, hier hat sich etwas geändert: {w}", w_empty:"Es kam keine Antwort. Dein Text ist unverändert.", w_notes:"Stichworte genügen. Die Frage selbst wird als Hintergrund mitgegeben.",
-    ask:"Nachfragen", m_to:"An", m_subject:"Betreff", m_text:"Nachricht", m_due:"Wieder auf der Liste am", m_go:"Speichern und im Mailprogramm öffnen", m_go_in:"Speichern und in {app} öffnen", m_app:"Mailprogramm wählen", m_to_ph:"Optional, geht auch später im Mailprogramm", m_bad:"Bitte eine gültige E-Mail-Adresse eingeben.",
+    ask:"Nachfragen", m_to:"An", m_subject:"Betreff", m_text:"Nachricht", m_due:"Wieder auf der Liste am", m_go:"Speichern und im Mailprogramm öffnen", m_go_in:"Speichern und in {app} öffnen", m_app:"Mailprogramm wählen", m_opens:"Der Entwurf öffnet sich in {app}. Muss es erst starten, dauert das einen Moment.", m_to_ph:"Optional, geht auch später im Mailprogramm", m_bad:"Bitte eine gültige E-Mail-Adresse eingeben.",
     m_note:"Dein Mailprogramm öffnet sich mit einem Entwurf, abgeschickt wird er dort. Der Punkt wartet bis zum Datum, und wenn du hier jemanden einträgst, steht im Verlauf, wen du gefragt hast.",
     m_hello:"Hallo,", m_ask:"kannst du mir bei dieser Frage weiterhelfen?", m_bye:"Vielen Dank und viele Grüße",
     answer:"Antworten", later:"Später", discard:"Verwerfen", dup:"Doppelt", reopen:"Wieder öffnen",
@@ -882,7 +882,10 @@ const goMail = () => NATIVE.mail ? t("m_go_in",{app:NATIVE.mail}) : t("m_go");
 function openMail(to, subject, text){
   const a = document.createElement("a"), q = s => encodeURIComponent(s.replace(/\r?\n/g, "\r\n"));
   a.href = `mailto:${to.split(/[,;]/).map(s => encodeURIComponent(s.trim()).replace(/%40/g, "@")).filter(Boolean).join(",")}?subject=${q(subject)}&body=${q(text)}`;
-  if (NATIVE.mail !== undefined) return mac({do:"mail", url:a.href}).catch(e => toast(e.message || String(e)));
+  if (NATIVE.mail !== undefined) {
+    const slow = setTimeout(() => toast(t("m_opens",{app:NATIVE.mail})), 2700);
+    return mac({do:"mail", url:a.href}).catch(e => toast(e.message || String(e))).finally(() => clearTimeout(slow));
+  }
   document.body.appendChild(a); a.click(); a.remove();
 }
 function bindItem(id){

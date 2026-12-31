@@ -17,7 +17,28 @@ enum Mail {
         guard let app = chosen ?? usual else {
             throw VoiceError(tr("No mail program found.", "Kein Mailprogramm gefunden."))
         }
+        if id(app) == "com.microsoft.Outlook" { try await wake(app) }
         _ = try await NSWorkspace.shared.open([url], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
+    }
+
+    /// Outlook freezes if a draft is what starts it. So start it on its own, and wait for its window to settle.
+    private static func wake(_ app: URL) async throws {
+        let running = NSRunningApplication.runningApplications(withBundleIdentifier: id(app) ?? "").first { !$0.isTerminated }
+        let mail: NSRunningApplication
+        if let running { mail = running } else {
+            mail = try await NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration())
+        }
+        let ready = { mail.isFinishedLaunching && -(mail.launchDate ?? .distantPast).timeIntervalSinceNow > 8 }
+        for _ in 0..<60 where !(ready() && hasWindow(mail)) {
+            if mail.isTerminated { throw VoiceError(tr("Outlook was closed.", "Outlook wurde beendet.")) }
+            if running != nil, ready() { return }  // open for a while, only without a window
+            try await Task.sleep(for: .milliseconds(500))
+        }
+    }
+
+    private static func hasWindow(_ app: NSRunningApplication) -> Bool {
+        let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        return all.contains { $0[kCGWindowOwnerPID as String] as? pid_t == app.processIdentifier && $0[kCGWindowLayer as String] as? Int == 0 }
     }
 
     static func menu() -> NSMenu {
