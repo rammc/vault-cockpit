@@ -101,9 +101,20 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--field);border-
 .cols,.lead,.side{display:flex;flex-direction:column;gap:18px;min-width:0}
 .detail .split{gap:18px}.detail .split>section{flex-basis:100%}
 .entry{display:flex;flex-direction:column;gap:18px;max-width:800px;min-width:0}
-.tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.tools select{padding:4px 8px;font-size:13px}.tools .sub{font-size:13px}
-.tools .warn{color:var(--amber-ink)}.tools .rec{border-color:var(--red);color:var(--red)}.tools .rec::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:7px}
-textarea[readonly]{opacity:.75}
+.box{background:var(--panel);border:1px solid var(--field);border-radius:10px;overflow:hidden;transition:border-color .15s}.box:focus-within{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.box textarea{display:block;border:0;border-radius:0;background:none;padding:10px 12px;outline:0}.box textarea[readonly]{opacity:.75}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px;border-top:1px solid var(--line2)}
+.tool{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 9px;border:0;border-radius:7px;background:none;color:var(--ink2);font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+.tool:hover:not(:disabled){background:var(--line2);color:var(--ink)}.tool:disabled{opacity:.45;cursor:default}.tool:focus-visible,.seg button:focus-visible{outline-offset:-2px}
+.tool svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tool.more{padding:0 3px;margin-left:-6px}.tool.more svg{width:13px;height:13px}
+.tool.rec{background:var(--red-soft);color:var(--red)}.tool.rec:hover:not(:disabled){background:var(--red-soft);color:var(--red)}.tool.rec svg{fill:currentColor}
+.tool.busy svg{animation:pulse 1s ease-in-out infinite alternate}@keyframes pulse{to{opacity:.25}}
+.seg{display:inline-flex;gap:2px;margin-left:auto;padding:2px;border-radius:8px;background:var(--line2)}
+.seg button{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border:0;border-radius:6px;background:none;color:var(--muted);font-size:12.5px;font-weight:500;cursor:pointer}
+.seg button:hover:not(:disabled){color:var(--ink)}.seg [aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px #0003}
+.told{flex-basis:100%;padding:0 7px 2px;font-size:12.5px;color:var(--muted)}.told:empty{display:none}.told.warn{color:var(--amber-ink)}
+@media (prefers-reduced-motion:reduce){.tool.busy svg{animation:none}}
 .who{font-size:14px;color:var(--amber-ink)}
 .calm{padding:15vh 24px;text-align:center;color:var(--muted)}.calm h2{color:var(--ink);margin-bottom:6px}
 details>summary{cursor:pointer;font-size:14px;color:var(--ink2)}
@@ -187,13 +198,13 @@ progress{appearance:none;-webkit-appearance:none;display:block;width:100%;height
 /* Wide windows: the text keeps its line length, what you do with it moves next to it. */
 @media (min-width:1400px){
   .entry{max-width:1600px}
-  .entry .cols{display:grid;grid-template:"lead side" auto "tail side" 1fr / minmax(0,820px) minmax(380px,1fr);gap:18px 48px;align-items:start}
+  .entry .cols{display:grid;grid-template:"lead side" auto "tail side" 1fr / minmax(0,820px) minmax(420px,1fr);gap:18px 48px;align-items:start}
   .cols .lead{grid-area:lead}.cols .side{grid-area:side;position:sticky;top:28px}.cols .tail{grid-area:tail}
 }
 @media (min-width:1700px){
   main.today{grid-template-columns:400px minmax(0,1fr)}
   .detail{max-width:1672px}
-  .detail .cols{display:grid;grid-template:"lead side" auto "tail side" 1fr / minmax(0,820px) minmax(380px,1fr);gap:18px 48px;align-items:start}
+  .detail .cols{display:grid;grid-template:"lead side" auto "tail side" 1fr / minmax(0,820px) minmax(420px,1fr);gap:18px 48px;align-items:start}
   .detail .split{gap:24px}.detail .split>section{flex-basis:440px}
   .lead .text,.lead .srcs{font-size:16px}
 }
@@ -303,7 +314,7 @@ const I18N = {
     st_open:"open", st_waiting:"waiting", st_answered:"answered", st_discarded:"discarded", st_duplicate:"duplicate",
     k_inbox:"queued for Claude",
     id:"ID", item:"Item", pages:"Pages", since:"Since", days:"d",
-    w_start:"Dictate", w_stop:"Stop", w_smooth:"Smooth", w_mail:"Write email", w_undo:"Back to the original", w_with:"Who does the wording", w_by_mac:"on this Mac", w_by_claude:"with Claude",
+    w_start:"Dictate", w_stop:"Stop", w_smooth:"Smooth", w_mail:"Write email", w_undo:"Back to the original", w_with:"Who does the wording", w_by_mac:"Local", w_by_claude:"Claude", w_by_mac_t:"The model on this Mac. Nothing leaves the computer.", w_by_claude_t:"Claude words it better, but the text goes to Anthropic.", w_mic:"Choose microphone", w_hears:"Listening: {m}",
     w_wait:"One moment…", w_sends_smooth:"The text and your page titles go to Anthropic.", w_sends_mail:"The text and the question go to Anthropic.", w_check:"Please compare, these changed: {w}", w_empty:"No answer came back. Your text is unchanged.", w_notes:"Notes are enough. The question itself is sent along as background.",
     ask:"Ask someone", m_to:"To", m_subject:"Subject", m_text:"Message", m_due:"Back on the list on", m_go:"Save and open in mail program", m_bad:"Please enter a valid email address.",
     m_note:"Your mail program opens with a draft; you send it there. The item waits until the date, and its history notes whom you asked.",
@@ -425,7 +436,7 @@ const I18N = {
     st_open:"offen", st_waiting:"wartet", st_answered:"beantwortet", st_discarded:"verworfen", st_duplicate:"doppelt",
     k_inbox:"zum Einarbeiten",
     id:"ID", item:"Punkt", pages:"Betrifft", since:"Seit", days:"T",
-    w_start:"Diktieren", w_stop:"Fertig", w_smooth:"Glätten", w_mail:"E-Mail formulieren", w_undo:"Zurück zum Original", w_with:"Wer formuliert", w_by_mac:"auf diesem Mac", w_by_claude:"mit Claude",
+    w_start:"Diktieren", w_stop:"Fertig", w_smooth:"Glätten", w_mail:"Formulieren", w_undo:"Zurück zum Original", w_with:"Wer formuliert", w_by_mac:"Lokal", w_by_claude:"Claude", w_by_mac_t:"Das Modell auf diesem Mac. Nichts verlässt den Rechner.", w_by_claude_t:"Claude formuliert besser, der Text geht dafür an Anthropic.", w_mic:"Mikrofon wählen", w_hears:"Hört zu: {m}",
     w_wait:"Einen Moment…", w_sends_smooth:"Der Text und deine Seitentitel gehen an Anthropic.", w_sends_mail:"Der Text und die Frage gehen an Anthropic.", w_check:"Bitte vergleichen, hier hat sich etwas geändert: {w}", w_empty:"Es kam keine Antwort. Dein Text ist unverändert.", w_notes:"Stichworte genügen. Die Frage selbst wird als Hintergrund mitgegeben.",
     ask:"Nachfragen", m_to:"An", m_subject:"Betreff", m_text:"Nachricht", m_due:"Wieder auf der Liste am", m_go:"Speichern und im Mailprogramm öffnen", m_bad:"Bitte eine gültige E-Mail-Adresse eingeben.",
     m_note:"Dein Mailprogramm öffnet sich mit einem Entwurf, abgeschickt wird er dort. Der Punkt wartet bis zum Datum, im Verlauf steht, wen du gefragt hast.",
@@ -545,22 +556,33 @@ const field = key => [...document.querySelectorAll("#app [data-key]")].find(a =>
 const engines = () => [NATIVE.local && "mac", S.claude && "claude"].filter(Boolean);
 function engine(){ let e; try { e = localStorage.getItem("vc-engine"); } catch(x){} return engines().includes(e) ? e : engines()[0]; }
 function setText(key, text){ UI.draft[key] = text; const a = field(key); if (a) a.value = text; }
+const PIC = {
+  start: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>',
+  stop: '<rect x="7" y="7" width="10" height="10" rx="2"/>',
+  mic: '<path d="M6 9.500l6 6 6-6"/>',
+  write: '<path d="M11 4l1.800 5.200L18 11l-5.200 1.800L11 18l-1.800-5.200L4 11l5.200-1.800ZM18.500 15.500v5M16 18h5"/>',
+  undo: '<path d="M8 5 4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-4"/>',
+};
+const pic = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${PIC[k]}</svg>`;
 function tools(key, kind = "smooth"){
   const E = engines(), here = V.key === key, off = V.key ? "disabled" : "";
   if (!NATIVE.dictate && !E.length) return "";
-  const b = (what, label, cls, dis) => `<button type="button" class="btn small ${cls||""}" data-tool="${what}" ${dis}>${esc(t(label))}</button>`;
+  const b = (what, label, cls, dis) => `<button type="button" class="tool ${cls||""}" data-tool="${what}" ${dis}>${pic(what)}${esc(t(label))}</button>`;
+  const small = (what, label, cls) => `<button type="button" class="tool ${cls||""}" data-tool="${what}" title="${esc(t(label))}" aria-label="${esc(t(label))}" ${off}>${pic(what)}</button>`;
+  const say = here && V.wait ? t("w_wait") : here && V.on ? t("w_hears",{m:V.mic}) : UI.told[key] || (engine()==="claude" ? t("w_sends_"+kind) : "");
   return `<div class="tools" data-tools="${esc(key)}" data-kind="${kind}">
-    ${NATIVE.dictate ? here && V.on ? b("stop", "w_stop", "rec", "") : b("start", "w_start", "", off) : ""}
-    ${E.length ? b("write", "w_"+kind, "", off) + `<select data-engine aria-label="${esc(t("w_with"))}" ${off}>${E.map(e => `<option value="${e}" ${e===engine()?"selected":""}>${esc(t("w_by_"+e))}</option>`).join("")}</select>` : ""}
-    ${key in UI.before ? b("undo", "w_undo", "", off) : ""}
-    <span class="sub ${UI.told[key]?"warn":""}" role="status">${esc(here && V.wait ? t("w_wait") : UI.told[key] || (engine()==="claude" ? t("w_sends_"+kind) : ""))}</span></div>`;
+    ${NATIVE.dictate ? here && V.on ? b("stop", "w_stop", "rec", V.wait ? "disabled" : "") : b("start", "w_start", "", off) + small("mic", "w_mic", "more") : ""}
+    ${E.length ? b("write", "w_"+kind, here && !V.on ? "busy" : "", off) : ""}
+    ${key in UI.before ? small("undo", "w_undo") : ""}
+    ${E.length > 1 ? `<div class="seg" role="group" aria-label="${esc(t("w_with"))}">${E.map(e => `<button type="button" data-engine="${e}" aria-pressed="${e===engine()}" title="${esc(t("w_by_"+e+"_t"))}" ${off}>${esc(t("w_by_"+e))}</button>`).join("")}</div>` : ""}
+    <div class="told ${UI.told[key] && !here?"warn":""}" role="status">${esc(say)}</div></div>`;
 }
 function paint(){
   document.querySelectorAll("[data-tools]").forEach(d => {
     const key = d.dataset.tools, a = field(key); if (a) a.readOnly = V.key === key;
-    const at = document.activeElement?.dataset?.tool && d.contains(document.activeElement);
+    const on = d.contains(document.activeElement) && document.activeElement, at = on && (on.dataset.engine ? `[data-engine="${on.dataset.engine}"]` : "button:not(:disabled)");
     d.outerHTML = tools(key, d.dataset.kind);
-    if (at) [...document.querySelectorAll("[data-tools]")].find(x => x.dataset.tools === key)?.querySelector("button:not(:disabled)")?.focus();
+    if (at) [...document.querySelectorAll("[data-tools]")].find(x => x.dataset.tools === key)?.querySelector(at)?.focus();
   });
 }
 function heard(text){ if (V.on) setText(V.key, V.head + text + V.tail); }
@@ -570,7 +592,7 @@ async function dictate(key){
   if (!a.value.trim()) delete UI.raw[key];
   const v = V = {key, on:true, wait:true, head: head + gap(head, "x"), tail: tail && !/^\s/.test(tail) ? " " + tail : tail};
   delete UI.told[key]; paint();
-  try { await mac({do:"start", lang:LANG}); v.wait = false; }
+  try { v.mic = await mac({do:"start", lang:LANG}); v.wait = false; }
   catch(e) { if (V === v) V = {}; UI.told[key] = e.message || String(e); }
   paint();
 }
@@ -605,12 +627,13 @@ async function word(key, kind){
   V = {}; paint();
 }
 document.addEventListener("click", e => {
+  const by = e.target.closest?.("[data-engine]"); if (by) { store("vc-engine", by.dataset.engine); return paint(); }
   const b = e.target.closest?.("[data-tool]"); if (!b) return;
   const d = b.closest("[data-tools]"), key = d.dataset.tools, what = b.dataset.tool;
   if (what === "start") dictate(key); else if (what === "stop") endDictation(); else if (what === "write") word(key, d.dataset.kind);
+  else if (what === "mic") { const at = b.getBoundingClientRect(); mac({do:"mic", x:String(at.left), y:String(at.bottom + 4)}).catch(x => { UI.told[key] = x.message || String(x); paint(); }); }
   else { const o = UI.before[key]; setText(key, o.text); if (o.subject !== undefined) setText(key.replace("mail-text:", "mail-subject:"), o.subject); delete UI.before[key]; delete UI.told[key]; paint(); }
 });
-document.addEventListener("change", e => { if (e.target.matches?.("[data-engine]")) { store("vc-engine", e.target.value); paint(); } });
 // Saving while the Mac still listens or a text is being worded: finish the dictation first, never save half a text.
 document.addEventListener("submit", e => {
   if (!V.key || !field(V.key)?.closest("form")?.isSameNode(e.target)) return;
@@ -814,7 +837,7 @@ function itemTab(i, tab){
     const th = UI.then || "integrate";
     const ch = (k) => `<label class="choice ${th===k?"on":""}"><input type="radio" name="then" value="${k}" ${th===k?"checked":""}><span>${esc(t("then_"+k))}<small>${esc(t("then_"+k+"_d"))}</small></span></label>`;
     return `<form id="f" style="display:flex;flex-direction:column;gap:16px">
-      <div class="field"><label for="ans">${esc(t("your_words"))}</label><textarea id="ans" data-key="${esc(i.id)}" rows="4" required placeholder="${esc(t("stored_verbatim"))}">${esc(UI.draft[i.id]||"")}</textarea>${tools(i.id)}</div>
+      <div class="field"><label for="ans">${esc(t("your_words"))}</label><div class="box"><textarea id="ans" data-key="${esc(i.id)}" rows="4" required placeholder="${esc(t("stored_verbatim"))}">${esc(UI.draft[i.id]||"")}</textarea>${tools(i.id)}</div></div>
       <fieldset style="border:0;padding:0;margin:0"><legend style="font-size:14px;font-weight:500;padding:0;margin-bottom:8px">${esc(t("then"))}</legend><div class="choices">${ch("integrate")}${ch("wait")}${ch("close")}${ch("decision")}</div></fieldset>
       ${th==="wait"?`<div class="field"><label for="wdue">${esc(t("until"))}</label><div class="row"><input type="date" id="wdue" required value="${esc(i.due>S.today?i.due:"")}">${quick}</div></div>`:""}
       ${th==="decision"?`<div class="field"><label for="dt">${esc(t("d_title"))}</label><input type="text" class="wide" id="dt" value="${esc(i.title)}"></div>
@@ -828,7 +851,7 @@ function itemTab(i, tab){
     const M = mailDraft(i), fld = (k, label, attrs) => `<div class="field"><label for="m-${k}">${esc(t(label))}</label><input type="text" class="wide" id="m-${k}" data-key="mail-${k}:${esc(i.id)}" value="${esc(M[k])}" ${attrs}></div>`;
     return `<form id="f" style="display:flex;flex-direction:column;gap:16px">
       ${fld("to", "m_to", `required placeholder="name@example.com" autocomplete="off"`)}${fld("subject", "m_subject", "required")}
-      <div class="field"><label for="m-text">${esc(t("m_text"))}</label><textarea id="m-text" data-key="mail-text:${esc(i.id)}" rows="9" required>${esc(M.text)}</textarea>${tools("mail-text:"+i.id, "mail")}${engines().length?`<span class="sub">${esc(t("w_notes"))}</span>`:""}</div>
+      <div class="field"><label for="m-text">${esc(t("m_text"))}</label><div class="box"><textarea id="m-text" data-key="mail-text:${esc(i.id)}" rows="9" required>${esc(M.text)}</textarea>${tools("mail-text:"+i.id, "mail")}</div>${engines().length?`<span class="sub">${esc(t("w_notes"))}</span>`:""}</div>
       <div class="field"><label for="due">${esc(t("m_due"))}</label><div class="row"><input type="date" id="due" required value="${esc(M.due)}">${quick}</div></div>
       <div class="sub">${esc(t("m_note"))}</div>
       ${writes(chg + tail)}<div class="errslot"></div>
@@ -839,7 +862,7 @@ function itemTab(i, tab){
       ${writes(chg + tail)}<div class="errslot"></div>
       <div class="row"><button class="btn primary" type="submit">${esc(t("save"))}</button></div></form>`;
   if (tab === "discard") return `<form id="f" style="display:flex;flex-direction:column;gap:16px">
-      <div class="field"><label for="why">${esc(t("reason"))}</label><textarea id="why" data-key="why:${esc(i.id)}" rows="3">${esc(UI.draft["why:"+i.id]||"")}</textarea>${tools("why:"+i.id)}</div>
+      <div class="field"><label for="why">${esc(t("reason"))}</label><div class="box"><textarea id="why" data-key="why:${esc(i.id)}" rows="3">${esc(UI.draft["why:"+i.id]||"")}</textarea>${tools("why:"+i.id)}</div></div>
       ${writes(raw + chg + tail)}<div class="errslot"></div>
       <div class="row"><button class="btn primary" type="submit">${esc(t("discard"))}</button></div></form>`;
   if (tab === "dup") return `<form id="f" style="display:flex;flex-direction:column;gap:16px">
@@ -939,7 +962,7 @@ function decisionBody(d){
         <h2>${esc(t("what_holds"))}</h2>
         <div class="choices">${opts.map(k=>`<label class="choice ${a===k?"on":""}"><input type="radio" name="da" value="${k}" ${a===k?"checked":""}><span>${esc(t("a_"+k))}<small>${esc(t("a_"+k+"_d"))}</small></span></label>`).join("")}</div>
         ${a==="supersede"?`<div class="field"><label for="nt">${esc(t("new_title"))}</label><input type="text" id="nt" class="wide" value="${esc(d.title)}"></div>`:""}
-        <div class="field"><label for="dw">${esc(t("your_words"))}</label><textarea id="dw" data-key="${esc(slug)}" rows="4" ${a==="supersede"||a==="withdraw"?"required":""}>${esc(UI.draft[slug]||"")}</textarea>${tools(slug)}<span class="sub">${esc(t("stored_verbatim"))}</span></div>
+        <div class="field"><label for="dw">${esc(t("your_words"))}</label><div class="box"><textarea id="dw" data-key="${esc(slug)}" rows="4" ${a==="supersede"||a==="withdraw"?"required":""}>${esc(UI.draft[slug]||"")}</textarea>${tools(slug)}</div><span class="sub">${esc(t("stored_verbatim"))}</span></div>
         ${d.unconfirmed_triggers?`<label class="row" style="font-size:14px"><input type="checkbox" id="ct" ${a==="confirm"?"checked":""}> ${esc(t("confirm_triggers"))}</label>`:""}
         <details class="writes"><summary>${esc(t("writes"))}</summary><div class="files">
           <div><span class="add">${esc(t("new_raw"))}</span>  RAW/…/${esc(S.today)}-${esc(slug)}-${a}.md</div>
@@ -1205,7 +1228,7 @@ function readBody(r){
   ${r.summary?`<div class="text">${md(r.summary)}</div>`:""}
   <div><h2 style="font-size:15px;margin-bottom:8px">${esc(t("signals"))}</h2><ul class="srcs">${r.signals.map(x=>`<li>${md(x.text)}<div class="sub">${wl(x.page)}</div></li>`).join("")}</ul></div>`, `
   <section class="panel pad"><form id="f" style="display:flex;flex-direction:column;gap:14px">
-    <div class="field"><label for="th">${esc(t("thought"))}</label><textarea id="th" data-key="read:${esc(r.slug)}" rows="4" required placeholder="${esc(t("thought_ph"))}">${esc(UI.draft["read:"+r.slug]||"")}</textarea>${tools("read:"+r.slug)}</div>
+    <div class="field"><label for="th">${esc(t("thought"))}</label><div class="box"><textarea id="th" data-key="read:${esc(r.slug)}" rows="4" required placeholder="${esc(t("thought_ph"))}">${esc(UI.draft["read:"+r.slug]||"")}</textarea>${tools("read:"+r.slug)}</div></div>
     <div class="errslot"></div>
     <div class="row"><button class="btn primary" type="submit">${esc(t("thought_save"))}</button><button class="btn" type="button" id="readonly">${esc(t("read_only"))}</button></div>
   </form></section>`, `<div style="font-size:14px">${wl(r.slug, r.path)}</div>`);
@@ -1362,7 +1385,7 @@ function viewNew(){
       <form id="fi" style="display:flex;flex-direction:column;gap:14px">
         <h2>${esc(t("new_item"))}</h2>
         <div class="field"><label for="ni">${esc(t("title"))}</label><input type="text" class="wide" id="ni" required></div>
-        <div class="field"><label for="nx">${esc(t("text"))}</label><textarea id="nx" data-key="new:item" rows="4">${esc(UI.draft["new:item"]||"")}</textarea>${tools("new:item")}</div>
+        <div class="field"><label for="nx">${esc(t("text"))}</label><div class="box"><textarea id="nx" data-key="new:item" rows="4">${esc(UI.draft["new:item"]||"")}</textarea>${tools("new:item")}</div></div>
         <div class="field"><label for="np">${esc(t("pages_h"))}</label><input type="text" class="wide mono" id="np"></div>
         ${doms.length?`<div class="field"><label for="nd">${esc(t("domain"))}</label>${dsel("nd")}</div>`:""}
         <div class="errslot"></div>
@@ -1374,7 +1397,7 @@ function viewNew(){
         <h2>${esc(t("new_decision"))}</h2>
         <div class="field"><label for="dt2">${esc(t("title"))}</label><input type="text" class="wide" id="dt2" required></div>
         <div class="field"><label for="ds2">${esc(t("d_subject"))}</label><input type="text" class="wide mono" id="ds2" required placeholder="${esc(t("d_subject_h"))}"></div>
-        <div class="field"><label for="dw2">${esc(t("statement"))}</label><textarea id="dw2" data-key="new:decision" rows="4" required>${esc(UI.draft["new:decision"]||"")}</textarea>${tools("new:decision")}<span class="sub">${esc(t("stored_verbatim"))}</span></div>
+        <div class="field"><label for="dw2">${esc(t("statement"))}</label><div class="box"><textarea id="dw2" data-key="new:decision" rows="4" required>${esc(UI.draft["new:decision"]||"")}</textarea>${tools("new:decision")}</div><span class="sub">${esc(t("stored_verbatim"))}</span></div>
         <div class="field"><label for="db2">${esc(t("decided_by"))}</label><input type="text" class="wide" id="db2"></div>
         ${doms.length?`<div class="field"><label for="dd2">${esc(t("domain"))}</label>${dsel("dd2")}</div>`:""}
         <div class="errslot"></div>

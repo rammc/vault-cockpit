@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreAudio
 import FoundationModels
 import Speech
 import WebKit
@@ -26,6 +27,10 @@ final class Voice: NSObject, WKScriptMessageHandlerWithReply {
                     if session as? Dictation === new { session = nil }
                     throw error
                 }
+                return (Microphone.current?.localizedName ?? "", nil)
+            case "mic":
+                let at = NSPoint(x: Double(body["x"] ?? "") ?? 0, y: Double(body["y"] ?? "") ?? 0)
+                if let view { Microphone.menu().popUp(positioning: nil, at: at, in: view) }
                 return (true, nil)
             case "stop":
                 guard let now = session as? Dictation else { return ("", nil) }
@@ -56,6 +61,54 @@ final class Voice: NSObject, WKScriptMessageHandlerWithReply {
     }
 }
 
+/// The microphone to listen with. Without a choice, or if it is not connected, the one set in macOS.
+@MainActor
+enum Microphone {
+    private static let key = "microphone"
+
+    static var all: [AVCaptureDevice] {
+        AVCaptureDevice.DiscoverySession(deviceTypes: [.microphone, .external], mediaType: .audio, position: .unspecified).devices
+    }
+    static var chosen: AVCaptureDevice? {
+        guard let id = UserDefaults.standard.string(forKey: key) else { return nil }
+        return all.first { $0.uniqueID == id }
+    }
+    static var current: AVCaptureDevice? { chosen ?? AVCaptureDevice.default(for: .audio) }
+
+    static func menu() -> NSMenu {
+        let menu = NSMenu(), chosen = chosen?.uniqueID
+        menu.addItem(.sectionHeader(title: tr("Microphone", "Mikrofon")))
+        let usual = AVCaptureDevice.default(for: .audio)?.localizedName
+        let standard = tr("As in macOS", "Wie in macOS") + (usual.map { " (\($0))" } ?? "")
+        for (title, id) in [(standard, nil)] + all.map({ ($0.localizedName, Optional($0.uniqueID)) }) {
+            let item = NSMenuItem(title: title, action: #selector(Picker.pick(_:)), keyEquivalent: "")
+            item.target = Picker.shared
+            item.representedObject = id
+            item.state = id == chosen ? .on : .off
+            menu.addItem(item)
+        }
+        return menu
+    }
+
+    /// Has the audio engine use the chosen microphone. Must come before asking for its format.
+    static func use(in engine: AVAudioEngine) throws {
+        guard let chosen else { return }
+        var uid = chosen.uniqueID as CFString, id = AudioDeviceID(0), size = UInt32(MemoryLayout<AudioDeviceID>.size)
+        var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyTranslateUIDToDevice,
+                                                 mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        let found = withUnsafeMutablePointer(to: &uid) {
+            AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, UInt32(MemoryLayout<CFString>.size), $0, &size, &id)
+        }
+        guard found == noErr, id != 0 else { return }
+        try engine.inputNode.auAudioUnit.setDeviceID(id)
+    }
+
+    private final class Picker: NSObject {
+        static let shared = Picker()
+        @MainActor @objc func pick(_ item: NSMenuItem) { UserDefaults.standard.set(item.representedObject as? String, forKey: key) }
+    }
+}
+
 struct VoiceError: LocalizedError {
     let errorDescription: String?
     init(_ text: String) { errorDescription = text }
@@ -79,6 +132,7 @@ final class Dictation {
             throw VoiceError(tr("The microphone is not allowed. You can change this in System Settings under Privacy & Security.",
                                 "Das Mikrofon ist nicht erlaubt. Du kannst das in den Systemeinstellungen unter Datenschutz & Sicherheit ändern."))
         }
+        try Microphone.use(in: engine)
         let source = engine.inputNode.outputFormat(forBus: 0)
         guard source.sampleRate > 0, source.channelCount > 0 else { throw VoiceError(tr("No microphone found.", "Kein Mikrofon gefunden.")) }
         let format = try await prepare(language: language, source: source)
