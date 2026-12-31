@@ -13,6 +13,9 @@ Notable changes to this project, newest first.
 ### Changed
 - **Wide windows are used.** The form now sits next to the text instead of below it, and lists use more of the width. The text keeps a readable line length.
 
+### Fixed
+- Mac app: folders that no longer exist are not offered any more, and a window for one lets you choose another vault.
+
 ## 0.6.0 (2026-12-27)
 
 ### New
