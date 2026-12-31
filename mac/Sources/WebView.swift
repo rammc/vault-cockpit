@@ -50,7 +50,8 @@ struct WebView: NSViewRepresentable {
         func webView(_ view: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
             guard let target = action.request.url else { return .cancel }
             if target.host() == "127.0.0.1" || target.scheme == "about" { return .allow }
-            if action.navigationType == .linkActivated, ["obsidian", "https", "http"].contains(target.scheme) {
+            // The page opens a mail draft itself, after it has saved the item.
+            if target.scheme == "mailto" || action.navigationType == .linkActivated && ["obsidian", "https", "http"].contains(target.scheme) {
                 NSWorkspace.shared.open(target)
             }
             return .cancel

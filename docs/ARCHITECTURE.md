@@ -239,7 +239,7 @@ stateDiagram-v2
     direction LR
     state "Open item" as I {
         [*] --> open
-        open --> waiting: later
+        open --> waiting: later / ask someone
         waiting --> open: reopen
         open --> answered: answer
         open --> discarded: discard / triage stale

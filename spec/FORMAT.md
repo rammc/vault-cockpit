@@ -57,6 +57,7 @@ Lifecycle:
 open ──answer──▶ answered (integrate: true) ──agent: done──▶ answered
   │  ──answer, still open──▶ waiting (due, integrate: true) ──due date──▶ back on the open list
   │  ──later───▶ waiting ──due date──▶ back on the open list
+  │  ──ask─────▶ waiting (history: whom, by email) ──due date──▶ back on the open list
   │  ──discard─▶ discarded
   └  ──dup─────▶ duplicate (duplicate_of)
 ```

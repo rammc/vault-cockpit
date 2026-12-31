@@ -188,13 +188,16 @@ def answer(cfg, item_id, statement, then="integrate", decision=None, due=""):
         return _result(tx, **extra)
 
 
-def snooze(cfg, item_id, due):
+def snooze(cfg, item_id, due, asked=""):
+    """asked: whom the owner wrote to about it; noted in the history."""
     t = T(cfg)
+    asked = " ".join(str(asked or "").split())
     due = _need(due, "date")
     if not re.match(r"^\d{4}-\d{2}-\d{2}$", due):
         raise Invalid("date must be YYYY-MM-DD")
+    line = t["asked"].format(who=asked, due=due) if asked else t["snoozed"].format(due=due)
     with Transaction(cfg, f"cockpit: {item_id} waiting until {due}") as tx:
-        _update_item(tx, cfg, item_id, t["snoozed"].format(due=due), status=cfg.ist("waiting"), due=due)
+        _update_item(tx, cfg, item_id, line, status=cfg.ist("waiting"), due=due)
         return _result(tx)
 
 

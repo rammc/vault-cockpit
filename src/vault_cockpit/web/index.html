@@ -82,8 +82,8 @@ header .foot{display:flex;gap:4px;padding:12px 2px 0;border-top:1px solid var(--
 .bar2{position:sticky;bottom:16px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;box-shadow:var(--shadow)}
 .note{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:var(--green-soft);color:var(--green);border-radius:10px;padding:10px 16px;font-size:14px}
 .cmd{display:flex;gap:10px;align-items:center;margin-top:8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 8px 8px 12px}.cmd code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:12.5px}
-main{min-width:0;padding:28px 32px 56px;display:flex;flex-direction:column;gap:18px}
-main>*{width:100%;max-width:1180px}
+main{min-width:0;padding:28px max(32px,calc((100% - 1600px)/2)) 56px;display:flex;flex-direction:column;gap:18px}
+main>*{width:100%;max-width:1600px}
 main>h2{margin-top:14px}.errslot:empty{display:none}
 main.today{padding:0;display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);align-items:start;gap:0}
 .queue{position:sticky;top:0;height:100vh;overflow-y:auto;border-right:1px solid var(--line);padding:24px 14px;display:flex;flex-direction:column;gap:18px}
@@ -98,8 +98,10 @@ main.today{padding:0;display:grid;grid-template-columns:minmax(300px,380px) minm
 .keys{margin-top:auto;font-size:12px;color:var(--muted);padding:0 10px}
 kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--field);border-radius:4px;padding:0 4px}
 .detail{padding:28px 36px 56px;display:flex;flex-direction:column;gap:18px;max-width:860px;min-width:0}
+.cols,.lead,.side{display:flex;flex-direction:column;gap:18px;min-width:0}
 .detail .split{gap:18px}.detail .split>section{flex-basis:100%}
 .entry{display:flex;flex-direction:column;gap:18px;max-width:800px;min-width:0}
+.who{font-size:14px;color:var(--amber-ink)}
 .calm{padding:15vh 24px;text-align:center;color:var(--muted)}.calm h2{color:var(--ink);margin-bottom:6px}
 details>summary{cursor:pointer;font-size:14px;color:var(--ink2)}
 details[open]>summary{margin-bottom:10px}
@@ -179,6 +181,19 @@ input[type=text].wide{width:100%}
 .diff{line-height:1.65;overflow-wrap:anywhere}.diff ins{background:var(--green-soft);color:var(--green);text-decoration:none}.diff del{background:var(--red-soft);color:var(--red)}
 .diff hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 progress{appearance:none;-webkit-appearance:none;display:block;width:100%;height:6px;border:0;border-radius:3px;background:var(--line2);overflow:hidden}progress::-webkit-progress-bar{background:var(--line2)}progress::-webkit-progress-value{background:var(--accent);border-radius:3px;transition:width .3s}progress::-moz-progress-bar{background:var(--accent)}
+/* Wide windows: the text keeps its line length, what you do with it moves next to it. */
+@media (min-width:1400px){
+  .entry{max-width:1600px}
+  .entry .cols{display:grid;grid-template:"lead side" auto "tail side" 1fr / minmax(0,820px) minmax(380px,1fr);gap:18px 48px;align-items:start}
+  .cols .lead{grid-area:lead}.cols .side{grid-area:side;position:sticky;top:28px}.cols .tail{grid-area:tail}
+}
+@media (min-width:1700px){
+  main.today{grid-template-columns:400px minmax(0,1fr)}
+  .detail{max-width:1672px}
+  .detail .cols{display:grid;grid-template:"lead side" auto "tail side" 1fr / minmax(0,820px) minmax(380px,1fr);gap:18px 48px;align-items:start}
+  .detail .split{gap:24px}.detail .split>section{flex-basis:440px}
+  .lead .text,.lead .srcs{font-size:16px}
+}
 @media (max-width:900px){
   body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
   header{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;border-right:0;border-bottom:1px solid var(--line);padding:12px;gap:10px}
@@ -285,6 +300,9 @@ const I18N = {
     st_open:"open", st_waiting:"waiting", st_answered:"answered", st_discarded:"discarded", st_duplicate:"duplicate",
     k_inbox:"queued for Claude",
     id:"ID", item:"Item", pages:"Pages", since:"Since", days:"d",
+    ask:"Ask someone", m_to:"To", m_subject:"Subject", m_text:"Message", m_due:"Back on the list on", m_go:"Save and open in mail program", m_bad:"Please enter a valid email address.",
+    m_note:"Your mail program opens with a draft; you send it there. The item waits until the date, and its history notes whom you asked.",
+    m_hello:"Hello,", m_ask:"could you help me with this question?", m_bye:"Thank you and best regards",
     answer:"Answer", later:"Later", discard:"Discard", dup:"Duplicate", reopen:"Reopen",
     back_list:"← Back to the list", back_reg:"← Back to the register",
     origin:"From", history:"History", regarding:"Pages",
@@ -402,6 +420,9 @@ const I18N = {
     st_open:"offen", st_waiting:"wartet", st_answered:"beantwortet", st_discarded:"verworfen", st_duplicate:"doppelt",
     k_inbox:"zum Einarbeiten",
     id:"ID", item:"Punkt", pages:"Betrifft", since:"Seit", days:"T",
+    ask:"Nachfragen", m_to:"An", m_subject:"Betreff", m_text:"Nachricht", m_due:"Wieder auf der Liste am", m_go:"Speichern und im Mailprogramm öffnen", m_bad:"Bitte eine gültige E-Mail-Adresse eingeben.",
+    m_note:"Dein Mailprogramm öffnet sich mit einem Entwurf, abgeschickt wird er dort. Der Punkt wartet bis zum Datum, im Verlauf steht, wen du gefragt hast.",
+    m_hello:"Hallo,", m_ask:"kannst du mir bei dieser Frage weiterhelfen?", m_bye:"Vielen Dank und viele Grüße",
     answer:"Antworten", later:"Später", discard:"Verwerfen", dup:"Doppelt", reopen:"Wieder öffnen",
     back_list:"← Zurück zur Liste", back_reg:"← Zurück zum Register",
     origin:"Entstanden aus", history:"Verlauf", regarding:"Betroffene Seiten",
@@ -601,7 +622,7 @@ function bindToday(){
   document.querySelectorAll("[data-q]").forEach(b => b.addEventListener("click", () => pick(b.dataset.q)));
 }
 function resetForm(){ UI.itemTab = null; UI.decAct = null; UI.then = null; }
-function keepDraft(){ const a = $("#ans") || $("#dw") || $("#th"); if (a) UI.draft[a.dataset.key] = a.value; }
+function keepDraft(){ document.querySelectorAll("#app [data-key]").forEach(a => { UI.draft[a.dataset.key] = a.value; }); }
 function pick(key){
   keepDraft(); resetForm(); UI.cur = key; render(); window.scrollTo(0,0);
   $(".q.on")?.focus({preventScroll:true}); $(".q.on")?.scrollIntoView({block:"nearest"});
@@ -661,24 +682,27 @@ function viewItem(id){
   return `<a href="#/open" style="font-size:14px;text-decoration:none">${esc(t("back_list"))}</a>
   ${i ? `<div class="entry">${entry(i)}</div>` : `<div class="empty">${esc(t("nothing"))}</div>`}`;
 }
+const cols = (lead, side, tail) => `<div class="cols"><div class="lead">${lead}</div><div class="side">${side}</div><div class="tail">${tail}</div></div>`;
 function entry(i){
   const live = isLive(i), tab = UI.itemTab || "answer";
-  const tabs = ["answer","later","discard","dup"].map(k => `<button type="button" class="${tab===k?"on":""}" aria-pressed="${tab===k}" data-tab="${k}">${esc(t(k))}</button>`).join("");
+  const tabs = ["answer","ask","later","discard","dup"].map(k => `<button type="button" class="${tab===k?"on":""}" aria-pressed="${tab===k}" data-tab="${k}">${esc(t(k))}</button>`).join("");
   const ctx = md(i.text.split("\n").filter(l => !/^(Regarding|Betrifft):/.test(l)).join("\n").trim());
   const plain = i.text.replace(/[*_]/g,"").trim().startsWith(i.title.trim()) && i.text.trim().length <= i.title.trim().length + 4;
   const canAccept = i.suggestion && (i.suggestion !== "duplicate" || i.duplicate_of);
-  return `
+  const asked = i.status==="waiting" && (i.history[i.history.length-1]||"").match(/^\S+ (?:asked|nachgefragt).*/);
+  return cols(`
   <div><div class="row sub" style="gap:8px;margin-bottom:6px"><span class="mono">${esc(i.id)}</span>${stChip(i.status)}<span>${[i.domain, t("since")+" "+fmtDate(i.created), i.owner!==S.config.owner_default?i.owner:""].filter(Boolean).map(esc).join(" · ")}</span></div>
   <h1>${esc(i.title)}</h1></div>
   ${ctx&&!plain?`<div class="text">${ctx}</div>`:""}
   ${i.pages.length||i.decision?`<div style="font-size:14px"><span class="muted">${esc(t("regarding"))}:</span> ${i.pages.map(p=>wl(p)).join(", ")}${i.decision?` <span class="muted">${esc(t("dec"))}:</span> <a href="#/decision/${esc(i.decision)}">${esc(i.decision)}</a>`:""}</div>`:""}
   ${i.last_answer?`<div class="panel pad"><div class="label">${esc(t("state"))} ${esc(fmtDate(i.last_answer.date))}</div><div class="text">${md(i.last_answer.text)}</div></div>`:""}
+  ${asked?`<div class="who">${esc(fmtDate(asked[0].slice(0,10)))}: ${md(asked[0].slice(11))}</div>`:""}`, `
   ${live&&i.suggestion?`<section class="hint"><div class="label">${esc(t("suggestion"))}: ${esc(t("sg_"+i.suggestion))}${i.duplicate_of?` (<a href="#/item/${esc(i.duplicate_of)}">${esc(i.duplicate_of)}</a>)`:""}</div><div>${md(i.suggestion_reason)}</div>
     <div class="row">${canAccept?`<button type="button" class="btn" data-verdict="${esc(i.suggestion)}">${esc(t("accept_"+i.suggestion))}</button>`:""}<button type="button" class="btn" data-verdict="keep">${esc(t("keep_open"))}</button></div><div class="errslot"></div></section>`:""}
   <section class="panel pad" style="display:flex;flex-direction:column;gap:16px">
     ${live ? `<div class="chips">${tabs}</div><div id="tabbody">${itemTab(i, tab)}</div>` :
       `<div class="row">${stChip(i.status)}<button class="btn" type="button" id="reopen">${esc(t("reopen"))}</button></div><div class="errslot"></div>`}
-  </section>
+  </section>`, `
   <details id="more" ${UI.more?"open":""}><summary>${esc(t("more_info"))}</summary>
     <section style="display:flex;flex-direction:column;gap:12px">
       <div class="history" style="display:flex;flex-direction:column;gap:6px">${i.history.map(h => { const m = h.match(/^(\d{4}-\d{2}-\d{2})\s+(.*)$/); return `<div><span class="d">${esc(m?fmtDate(m[1]):"")}</span><span style="overflow-wrap:anywhere">${md(m?m[2]:h)}</span></div>`; }).join("")}</div>
@@ -688,7 +712,7 @@ function entry(i){
         <datalist id="owners">${[S.config.owner_default,...S.config.owners].map(o=>`<option value="${esc(o)}">`).join("")}</datalist>
         <button class="btn small" type="button" id="setown">${esc(t("set_owner"))}</button></div>
       <div class="errslot"></div>
-    </section></details>`;
+    </section></details>`);
 }
 function itemTab(i, tab){
   const raw = `<div><span class="add">${esc(t("new_raw"))}</span>  RAW/…/${esc(S.today)}-${esc(i.id.toLowerCase())}.md</div>`;
@@ -710,6 +734,16 @@ function itemTab(i, tab){
       <div class="row"><button class="btn primary" type="submit">${esc(t("save"))}</button></div>
     </form>`;
   }
+  if (tab === "ask") {
+    const M = mailDraft(i), fld = (k, label, attrs) => `<div class="field"><label for="m-${k}">${esc(t(label))}</label><input type="text" class="wide" id="m-${k}" data-key="mail-${k}:${esc(i.id)}" value="${esc(M[k])}" ${attrs}></div>`;
+    return `<form id="f" style="display:flex;flex-direction:column;gap:16px">
+      ${fld("to", "m_to", `required placeholder="name@example.com" autocomplete="off"`)}${fld("subject", "m_subject", "required")}
+      <div class="field"><label for="m-text">${esc(t("m_text"))}</label><textarea id="m-text" data-key="mail-text:${esc(i.id)}" rows="9" required>${esc(M.text)}</textarea></div>
+      <div class="field"><label for="due">${esc(t("m_due"))}</label><div class="row"><input type="date" id="due" required value="${esc(M.due)}">${quick}</div></div>
+      <div class="sub">${esc(t("m_note"))}</div>
+      ${writes(chg + tail)}<div class="errslot"></div>
+      <div class="row"><button class="btn primary" type="submit">${esc(t("m_go"))}</button></div></form>`;
+  }
   if (tab === "later") return `<form id="f" style="display:flex;flex-direction:column;gap:16px">
       <div class="field"><label for="due">${esc(t("until"))}</label><div class="row"><input type="date" id="due" required value="${esc(i.due>S.today?i.due:"")}">${quick}</div></div>
       ${writes(chg + tail)}<div class="errslot"></div>
@@ -723,11 +757,23 @@ function itemTab(i, tab){
       ${writes(chg + tail)}<div class="errslot"></div>
       <div class="row"><button class="btn primary" type="submit">${esc(t("save"))}</button></div></form>`;
 }
+const inDays = n => { const d = new Date(S.today+"T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0,10); };
+// Only the title goes into the mail: the notes below it may not be meant for others.
+function mailDraft(i){
+  const d = k => UI.draft[`mail-${k}:${i.id}`];
+  return {to: d("to") ?? "", subject: d("subject") ?? i.title, due: inDays(7),
+    text: d("text") ?? [t("m_hello"), t("m_ask"), i.title, t("m_bye") + (S.config.owner_name ? "\n" + S.config.owner_name : "")].join("\n\n")};
+}
+function openMail(to, subject, text){
+  const a = document.createElement("a"), q = s => encodeURIComponent(s.replace(/\r?\n/g, "\r\n"));
+  a.href = `mailto:${to.split(/[,;]/).map(s => encodeURIComponent(s.trim()).replace(/%40/g, "@")).filter(Boolean).join(",")}?subject=${q(subject)}&body=${q(text)}`;
+  document.body.appendChild(a); a.click(); a.remove();
+}
 function bindItem(id){
   const i = S.items.find(x => x.id === id); if (!i) return;
   document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => { keepDraft(); UI.itemTab = b.dataset.tab; render(); $(`[data-tab="${b.dataset.tab}"]`)?.focus(); }));
   document.querySelectorAll("input[name=then]").forEach(r => r.addEventListener("change", () => { keepDraft(); UI.then = r.value; render(); $("input[name=then]:checked")?.focus(); }));
-  document.querySelectorAll("[data-in]").forEach(b => b.addEventListener("click", () => { const d = new Date(S.today+"T12:00:00Z"); d.setUTCDate(d.getUTCDate() + +b.dataset.in); ($("#wdue")||$("#due")).value = d.toISOString().slice(0,10); }));
+  document.querySelectorAll("[data-in]").forEach(b => b.addEventListener("click", () => { ($("#wdue")||$("#due")).value = inDays(+b.dataset.in); }));
   const done = () => { delete UI.draft[id]; resetForm(); if (!isToday()) location.hash = "#/open"; };
   document.querySelectorAll("[data-verdict]").forEach(b => b.addEventListener("click", () => act(b, "triage", {verdicts:[{id, verdict:b.dataset.verdict, other:i.duplicate_of}]}, b.dataset.verdict==="keep" ? () => {} : done)));
   $("#more")?.addEventListener("toggle", e => { UI.more = e.target.open; });
@@ -744,6 +790,10 @@ function bindItem(id){
       if (th === "decision") body.decision = {title: $("#dt").value, subject: $("#ds").value, domain: i.domain};
       if (th === "wait") body.due = $("#wdue").value;
       act(btn, `items/${id}/answer`, body, done);
+    } else if (tab === "ask") {
+      const [to, subject, text] = ["to","subject","text"].map(k => $("#m-"+k).value.trim());
+      if (!/^[^\s@,;]+@[^\s@,;]+(\s*[,;]\s*[^\s@,;]+@[^\s@,;]+)*$/.test(to)) { f.querySelector(".errslot").innerHTML = errBox({error: t("m_bad")}); $("#m-to").focus(); return; }
+      act(btn, `items/${id}/snooze`, {due: $("#due").value, asked: to}, () => { for (const k of ["to","subject","text"]) delete UI.draft[`mail-${k}:${id}`]; openMail(to, subject, text); done(); });
     } else if (tab === "later") act(btn, `items/${id}/snooze`, {due: $("#due").value}, done);
     else if (tab === "discard") act(btn, `items/${id}/discard`, {text: $("#why").value}, done);
     else if (tab === "dup") act(btn, `items/${id}/duplicate`, {other: $("#oth").value.trim()}, done);
@@ -991,16 +1041,15 @@ const pageHref = s => "#/page/" + encodeURIComponent(s);
 function pageBody(p){
   const src = p.new_sources || [], btn = (a, main) => `<button type="button" class="btn ${main?"primary":""}" data-care="${a}">${esc(t("c_"+a))}</button>`;
   const checked = p.verified > p.updated ? p.verified : p.updated, by = checked===p.updated && {git:"by_git",file:"by_file"}[p.dated];
-  return `
+  return cols(`
   <div><div class="sub" style="margin-bottom:6px">${[p.area, t(by||"checked_on",{d:fmtDate(checked)}), plural("linked",p.inbound)].map(esc).join(" · ")}</div><h1>${esc(p.title)}</h1></div>
-  ${p.summary?`<div class="text">${md(p.summary)}</div>`:""}
+  ${p.summary?`<div class="text">${md(p.summary)}</div>`:""}`, `
   <section class="panel pad" style="display:flex;flex-direction:column;gap:16px">
     ${p.requested?`<div>${esc(t("c_requested",{d:fmtDate(p.requested)}))}</div><div class="row">${btn("clear")}</div>`:p.rest_until>S.today?`<div>${esc(t("c_resting",{d:fmtDate(p.rest_until)}))}</div><div class="row">${btn("request",1)}${btn("clear")}</div>`:`
     ${src.length?`<div>${esc(t("care_why"))}</div><ul class="srcs">${src.map(s=>`<li><span class="mono sub">${esc(fmtDate(s.date))}</span> ${wl(s.slug, s.title)}${s.summary?`<div class="sub">${md(firstLines(s.summary,260))}</div>`:""}</li>`).join("")}</ul>`:`<div class="muted">${esc(t("c_fresh"))}</div>`}
     <div class="row">${btn("request",1)}${btn("verify")}${btn("rest")}</div>`}
     <div class="errslot"></div>
-  </section>
-  <div class="row" style="font-size:14px;gap:18px">${wl(p.slug, p.path)}<a href="#/diff/${esc(encodeURIComponent(p.slug))}">${esc(t("show_changes"))}</a></div>`;
+  </section>`, `<div class="row" style="font-size:14px;gap:18px">${wl(p.slug, p.path)}<a href="#/diff/${esc(encodeURIComponent(p.slug))}">${esc(t("show_changes"))}</a></div>`);
 }
 function bindPage(slug){
   document.querySelectorAll("[data-care]").forEach(b => b.addEventListener("click", () => act(b, `pages/${encodeURIComponent(slug)}/${b.dataset.care}`, {}, () => { if (!isToday()) location.hash = "#/knowledge"; })));
@@ -1061,16 +1110,15 @@ function viewDiff(slug){
 
 // ---------- reading ----------
 function readBody(r){
-  return `
+  return cols(`
   <div><div class="sub" style="margin-bottom:6px">${esc(t("source"))} · ${esc(fmtDate(r.date))}</div><h1>${esc(r.title)}</h1></div>
   ${r.summary?`<div class="text">${md(r.summary)}</div>`:""}
-  <div><h2 style="font-size:15px;margin-bottom:8px">${esc(t("signals"))}</h2><ul class="srcs">${r.signals.map(x=>`<li>${md(x.text)}<div class="sub">${wl(x.page)}</div></li>`).join("")}</ul></div>
+  <div><h2 style="font-size:15px;margin-bottom:8px">${esc(t("signals"))}</h2><ul class="srcs">${r.signals.map(x=>`<li>${md(x.text)}<div class="sub">${wl(x.page)}</div></li>`).join("")}</ul></div>`, `
   <section class="panel pad"><form id="f" style="display:flex;flex-direction:column;gap:14px">
     <div class="field"><label for="th">${esc(t("thought"))}</label><textarea id="th" data-key="read:${esc(r.slug)}" rows="4" required placeholder="${esc(t("thought_ph"))}">${esc(UI.draft["read:"+r.slug]||"")}</textarea></div>
     <div class="errslot"></div>
     <div class="row"><button class="btn primary" type="submit">${esc(t("thought_save"))}</button><button class="btn" type="button" id="readonly">${esc(t("read_only"))}</button></div>
-  </form></section>
-  <div style="font-size:14px">${wl(r.slug, r.path)}</div>`;
+  </form></section>`, `<div style="font-size:14px">${wl(r.slug, r.path)}</div>`);
 }
 function bindRead(slug){
   const go = (b, text) => act(b, "read/"+encodeURIComponent(slug), {text}, () => { delete UI.draft["read:"+slug]; if (!isToday()) location.hash = "#/reading"; });

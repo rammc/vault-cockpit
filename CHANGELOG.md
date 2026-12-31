@@ -2,6 +2,14 @@
 
 Notable changes to this project, newest first.
 
+## Unreleased
+
+### New
+- **Ask someone.** An open item can go to somebody else by email: the cockpit prepares a draft in your mail program, sets the item to waiting and notes whom you asked. It sends nothing itself.
+
+### Changed
+- **Wide windows are used.** The form now sits next to the text instead of below it, and lists use more of the width. The text keeps a readable line length.
+
 ## 0.6.0 (2026-12-27)
 
 ### New

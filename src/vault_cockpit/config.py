@@ -161,6 +161,7 @@ class Config:
         return {
             "ui_language": d["ui_language"],
             "owner_default": d["owner_default"],
+            "owner_name": d["owner_name"],
             "owners": d["owners"],
             "domains": d["domains"],
             "obsidian_vault": d["obsidian_vault"],
