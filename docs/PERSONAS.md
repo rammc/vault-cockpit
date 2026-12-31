@@ -27,4 +27,6 @@ Use them to find weak spots, not to prove demand.
 1. Give each persona a copy of the sample vault and one that has grown for months (about 60 questions, 30 unread sources).
 2. Three tasks each, in the real page, judged by what is on the screen.
 3. Check every finding against the code before it counts. A flaw of the test vault is not a flaw of the cockpit.
-4. Bugs are fixed with a test. Wishes become proposals, and the owner of the project decides.
+4. Play the way back, too: what Claude returns, what comes up after six weeks, what lies on disk in the end. The second round
+   found its worst bug there, a second doubt that overwrote the first.
+5. Bugs are fixed with a test. Wishes become proposals, and the owner of the project decides.

@@ -162,6 +162,58 @@ class EveryPage(Page):
         expect(self.page.locator("h1")).to_have_text("Fragen")
 
 
+class Fits(Page):
+    """Every screen at the sizes people use: a phone, the smallest Mac window, the edge to the sidebar, the first start, full screen."""
+    OUTSIDE = """[...document.querySelectorAll('header *, #app *')].filter(e => { const r = e.getBoundingClientRect();
+        return r.width > 1 && r.height > 1 && (r.right > innerWidth + 1 || r.left < -1) && !e.closest('.strip, #nav, svg'); }).map(e => e.outerHTML.slice(0, 120))"""
+
+    def box(self, where):
+        return self.page.locator(where).first.bounding_box()
+
+    def show(self, width, height, where=""):
+        self.page.set_viewport_size({"width": width, "height": height})
+        self.go(where)
+
+    def test_nothing_sticks_out(self):
+        server.questions.setup(self.cfg)
+        self.go()
+        for width, height in ((390, 844), (720, 480), (1000, 700), (1280, 860), (1920, 1080)):
+            self.page.set_viewport_size({"width": width, "height": height})
+            for r in EveryPage.ROUTES:
+                with self.subTest(route=r, width=width):
+                    self.page.evaluate("r => { location.hash = '#/' + r; }", r)
+                    self.until("Object.values(UI.data).every(x => x)")
+                    self.assertFalse(self.page.evaluate("document.documentElement.scrollWidth > innerWidth"), "scrolls sideways")
+                    self.assertEqual(self.page.evaluate(self.OUTSIDE), [])
+                    self.assertFalse(self.page.evaluate("[...document.querySelectorAll('.scroll')].some(x => x.scrollWidth > x.clientWidth + 1)"), "a table is cut off")
+
+    def test_narrow_windows_keep_the_sections_in_one_line(self):
+        for width in (390, 720, 1000):
+            with self.subTest(width=width):
+                self.show(width, 560, "privacy")  # the last section
+                self.assertLess(self.box("header")["height"], 110)
+                a = self.box("#nav .on")
+                self.assertTrue(a["x"] >= 0 and a["x"] + a["width"] <= width, a)
+
+    def test_the_entry_stays_in_sight(self):
+        self.show(720, 480)
+        self.assertGreaterEqual(self.box(".detail")["x"], self.box(".queue")["x"] + self.box(".queue")["width"])
+        self.show(390, 844)
+        self.button("Show everything").click()
+        self.assertLess(self.box(".detail h1")["y"], 844 * .75)
+
+    def test_low_windows_keep_the_foot(self):
+        self.show(1100, 480)
+        for b in ("#help", "#lang"):
+            self.assertLessEqual(self.box(b)["y"] + self.box(b)["height"], 480)
+
+    def test_an_answer_fits_the_first_window(self):
+        self.show(1280, 860, "item/O-0001")
+        save = self.button("Save").bounding_box()
+        self.assertLessEqual(save["y"] + save["height"], 860)
+        self.assertGreater(self.box(".side")["x"], self.box(".lead")["x"] + self.box(".lead")["width"])
+
+
 class Answering(Page):
     def test_answer(self):
         self.go("item/O-0001")

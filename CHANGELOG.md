@@ -17,6 +17,7 @@ Notable changes to this project, newest first.
 
 ### Changed
 - **Wide windows are used.** The form now sits next to the text instead of below it, and lists use more of the width. The text keeps a readable line length.
+- **Small windows work, too.** In a narrow window the sections stand in one line instead of taking half the height, and the list for today stays beside the entry. In a low window the sidebar moves closer together and its buttons stay in reach. On a phone, table rows fold instead of scrolling sideways.
 
 ### Fixed
 - Typing is no longer interrupted when the page loads something in the background. Until now the field could lose the focus in the first two seconds, and what was typed after that was missing from the answer.
