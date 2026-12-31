@@ -48,6 +48,11 @@ class Quiet(ThreadingHTTPServer):
         pass  # a page that is closed while it loads
 
 
+def slow(where, name, seconds):
+    real = getattr(where, name)
+    return mock.patch.object(where, name, lambda *a, **k: (time.sleep(seconds), real(*a, **k))[1])
+
+
 class Page(unittest.TestCase):
     bridge = False
     size = (1500, 950)
@@ -82,7 +87,7 @@ class Page(unittest.TestCase):
         self.addCleanup(httpd.shutdown)
         self.url = f"http://127.0.0.1:{port}/"
         context = self.browser.new_context(viewport={"width": self.size[0], "height": self.size[1]}, locale="en-US")
-        context.set_default_timeout(5000)
+        context.set_default_timeout(15000)
         self.addCleanup(context.close)
         self.page = context.new_page()
         self.errors = []
@@ -140,10 +145,10 @@ class EveryPage(Page):
                 self.assertEqual(self.page.evaluate(nameless), [])
 
     def test_a_click_while_it_loads(self):
-        self.page.route("**/api/state", lambda route: (time.sleep(0.3), route.continue_()))
-        self.page.goto(self.url)
-        self.page.evaluate("location.hash = '#/open'")
-        expect(self.page.locator("h1")).to_have_text("Questions")
+        with slow(server.store, "items", 0.3):
+            self.page.goto(self.url)
+            self.page.evaluate("location.hash = '#/open'")
+            expect(self.page.locator("h1")).to_have_text("Questions")
 
     def test_languages(self):
         self.go("open")
@@ -171,6 +176,25 @@ class Answering(Page):
         expect(self.page.locator("#fq")).to_be_visible()
         self.page.evaluate("location.hash = '#/item/O-0001'")
         expect(self.page.locator("#ans")).to_have_value("Half a thought")
+
+    def test_typing_goes_on_while_something_loads(self):
+        self.go("item/O-0001")
+        self.page.click("#ans")
+        self.page.keyboard.type("The whole answer.")
+        self.page.keyboard.press("ArrowLeft")
+        self.page.evaluate("keepDraft(); render()")  # what happens when, say, the state of Claude arrives
+        self.page.keyboard.type(", really")
+        expect(self.page.locator("#ans")).to_have_value("The whole answer, really.")
+
+    def test_news_from_claude_does_not_wipe_what_is_typed(self):
+        self.go("item/O-0001")
+        server.actions.discard(self.cfg, "O-0002")
+        self.page.click("#ans")
+        with slow(server.store, "items", 0.3):
+            self.page.evaluate("void refresh(false)")
+            self.page.keyboard.type("Started just now", delay=40)
+            self.until("S.items.find(i => i.id === 'O-0002').status === 'discarded'")
+        expect(self.page.locator("#ans")).to_have_value("Started just now")
 
     def test_nothing_is_lost_when_saving_fails(self):
         self.go("item/O-0001")

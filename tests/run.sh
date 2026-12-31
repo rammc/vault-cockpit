@@ -12,7 +12,8 @@ for c in $(sed -n 's/^class \([A-Za-z]*Test\)(.*/\1/p' tests/test_cockpit.py); d
 if "$python" -c 'import playwright' 2>/dev/null; then
   for b in webkit chrome; do
     start "ui-$b-pages" env BROWSER=$b "$python" tests/ui/test_ui.py EveryPage
-    start "ui-$b-use" env BROWSER=$b "$python" tests/ui/test_ui.py Answering InABrowser InTheMacApp LookFirst
+    start "ui-$b-use" env BROWSER=$b "$python" tests/ui/test_ui.py Answering InABrowser LookFirst
+    start "ui-$b-mac" env BROWSER=$b "$python" tests/ui/test_ui.py InTheMacApp
   done
 else echo "skipped: the page in a browser (see docs/TESTING.md)"; fi
 if [ "$(uname)" = Darwin ] && command -v swift > /dev/null; then start mac swift test --package-path mac; else echo "skipped: the Mac app"; fi

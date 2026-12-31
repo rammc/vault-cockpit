@@ -14,6 +14,7 @@ Notable changes to this project, newest first.
 - **Wide windows are used.** The form now sits next to the text instead of below it, and lists use more of the width. The text keeps a readable line length.
 
 ### Fixed
+- Typing is no longer interrupted when the page loads something in the background. Until now the field could lose the focus in the first two seconds, and what was typed after that was missing from the answer.
 - Mac app: folders that no longer exist are not offered any more, and a window for one lets you choose another vault.
 
 ## 0.6.0 (2026-12-27)

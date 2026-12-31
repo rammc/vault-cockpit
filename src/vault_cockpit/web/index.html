@@ -1436,12 +1436,15 @@ function render(){
   };
   const [key, view, bind] = routes[r] || routes[""];
   const top = $("#queue")?.scrollTop || 0, y = window.scrollY;
+  const a = document.activeElement, at = a?.dataset.key && [a.dataset.key, a.selectionStart, a.selectionEnd];
   nav(key);
   $("#app").className = key === "today" ? "today" : "";
   $("#app").innerHTML = view();
   if (V.key && !field(V.key)) { if (V.on) mac({do:"cancel"}); V = {}; } else if (V.key) paint();
   bind();
   if ($("#queue")) $("#queue").scrollTop = top;
+  const same = at && field(at[0]);  // drawn again while somebody types: they go on where they were
+  if (same) { same.focus({preventScroll:true}); same.setSelectionRange(at[1], at[2]); }
   window.scrollTo(0, y);
   document.querySelectorAll("[data-go]").forEach(tr => tr.addEventListener("click", e => { if (!e.target.closest("a,button,input,select")) location.hash = tr.dataset.go; }));
 }
@@ -1458,13 +1461,17 @@ $("#theme").addEventListener("click", () => {
 try { const l = localStorage.getItem("vc-lang"); if (l in I18N) LANG = l; const th = localStorage.getItem("vc-theme") || ""; theme(th); } catch(e){}
 // pick up changes Claude made meanwhile (on focus, every 30 s, or via the button),
 // but never wipe what is being typed
+let missed = false;  // something changed while a person was typing
 async function refresh(force){
-  const typing = [...document.querySelectorAll("#app textarea, #app input[type=text]")].some(x => x.dataset.text ? x === document.activeElement : x.value.trim() && x !== document.querySelector("#fq") && x.id !== "own");
-  if ((typing || V.key) && !force) return;
+  const typing = () => V.key || [...document.querySelectorAll("#app textarea, #app input[type=text]")].some(x => x.dataset.text ? x === document.activeElement : x.value.trim() && x !== document.querySelector("#fq") && x.id !== "own");
+  if (!force && typing()) return;
   const before = JSON.stringify(S);
   await load();
+  const news = missed || JSON.stringify(S) !== before;
+  missed = !force && !!typing() && news;  // they may have started while it loaded
+  if (missed) return;
   if (force) { keepDraft(); delete UI.claude; }
-  if (force || JSON.stringify(S) !== before) { UI.data = {}; render(); }
+  if (force || news) { UI.data = {}; render(); }
   if (force) toast(t("refreshed"));
 }
 window.addEventListener("focus", () => { if (UI.claude && UI.claude.state !== "connected") delete UI.claude; refresh(false); });
