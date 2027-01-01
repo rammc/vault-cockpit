@@ -58,7 +58,8 @@ The most important ones:
 | `page_fields` | The vault's field names for `updated`, `source_date`, `verified`, `requested`, `rest_until` |
 | `knowledge` | Pages per day, rest period, status words for active and finished pages, types that count more |
 | `unread_marker` | Text that marks signals you have not read, for example `[unread]` |
-| `paths.raw_thoughts` | Where your own thoughts are stored |
+| `paths.raw_thoughts` | Where your own thoughts and doubts are stored |
+| `claude` | `false`: the cockpit itself sends nothing to Claude. Claude Code is not affected |
 | `paths.questions`, `paths.question_runs`, `commands.ask` | The vault check, see below |
 
 ## How pages are read

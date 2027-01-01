@@ -38,7 +38,10 @@ def _load(cfg):
 
 
 def _save(cfg, d):
-    f = _file(cfg)
+    write_json(_file(cfg), d)
+
+
+def write_json(f, d):
     f.parent.mkdir(exist_ok=True)
     if not (f.parent / ".gitignore").exists():
         (f.parent / ".gitignore").write_text("*\n", encoding="utf-8")

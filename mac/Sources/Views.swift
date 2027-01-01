@@ -27,10 +27,10 @@ struct WelcomeView: View {
             Text(tr("Your notes are only read until you confirm the settings.", "Deine Notizen werden nur gelesen, bis du die Einstellungen bestätigst."))
                 .font(.callout).foregroundStyle(.secondary)
             if let problem { Text(problem).foregroundStyle(.red).textSelection(.enabled) }
-            if !recents.paths.isEmpty {
+            if !recents.present.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(tr("Recent", "Zuletzt benutzt")).font(.headline)
-                    ForEach(recents.paths.prefix(5), id: \.self) { path in
+                    ForEach(recents.present.prefix(5), id: \.self) { path in
                         Button { open(path) } label: {
                             HStack {
                                 Image(systemName: "folder").accessibilityHidden(true)
@@ -73,6 +73,7 @@ struct VaultView: View {
     @State private var page = PageModel()
     @State private var slow = false
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         Group {
@@ -87,7 +88,7 @@ struct VaultView: View {
         .focusedSceneValue(\.page, page)
         .toolbar {
             Menu {
-                ForEach(Recents.shared.paths, id: \.self) { other in
+                ForEach(Recents.shared.present, id: \.self) { other in
                     Button(other.folderName) { openWindow(id: "vault", value: other) }.disabled(other == path)
                 }
                 Divider()
@@ -101,10 +102,13 @@ struct VaultView: View {
             .help(tr("Switch vaults", "Vault wechseln"))
         }
         .task {
-            if !path.hasPrefix(FileManager.default.temporaryDirectory.path(percentEncoded: false)) { Recents.shared.add(path) }
             server.start(vault: path)
             try? await Task.sleep(for: .seconds(4))
             slow = true
+        }
+        .onChange(of: server.state) { _, new in
+            guard case .running = new, !path.hasPrefix(FileManager.default.temporaryDirectory.path(percentEncoded: false)) else { return }
+            Recents.shared.add(path)
         }
         .onChange(of: page.count) { _, n in Badge.set(n, for: path) }
         .onDisappear {
@@ -130,8 +134,15 @@ struct VaultView: View {
         ContentUnavailableView {
             Label(tr("This vault could not be opened", "Dieses Vault ließ sich nicht öffnen"), systemImage: "exclamationmark.triangle")
         } description: {
-            Text(text).textSelection(.enabled)
+            Text(FileManager.default.fileExists(atPath: path) ? text
+                 : tr("The folder is no longer there: \(path)", "Den Ordner gibt es nicht mehr: \(path)")).textSelection(.enabled)
         } actions: {
+            Button(tr("Open Another Vault…", "Anderes Vault öffnen…")) {
+                if let new = VaultPicker.choose() {
+                    openWindow(id: "vault", value: new)
+                    dismiss()
+                }
+            }
             Button(tr("Try Again", "Erneut versuchen")) { server.start(vault: path) }
         }
     }

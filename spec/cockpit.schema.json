@@ -342,6 +342,10 @@
       },
       "additionalProperties": false
     },
+    "claude": {
+      "type": "boolean",
+      "description": "whether the cockpit itself may send texts to Claude (wording, vault check); true by default"
+    },
     "unread_marker": {
       "type": "string",
       "description": "text that marks signals the owner has not read"

@@ -96,7 +96,7 @@ class Transaction:
     def create(self, path, text):
         """Write a new file; on name clash append -2, -3 ... Returns the path used."""
         base, n = path, 2
-        while path.exists() and path not in self.before:
+        while path.exists():  # also one created a moment ago in this transaction: two files, two names
             path = base.with_name(f"{base.stem}-{n}{base.suffix}")
             n += 1
         return self.write(path, text)

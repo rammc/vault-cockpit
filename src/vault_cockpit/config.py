@@ -85,6 +85,7 @@ DEFAULTS = {
         "question_timeout": 300,
     },
     "unread_marker": "",
+    "claude": True,
     "unconfirmed_trigger_marker": "",
     "commands": {
         "lint": [],
@@ -161,9 +162,11 @@ class Config:
         return {
             "ui_language": d["ui_language"],
             "owner_default": d["owner_default"],
+            "owner_name": d["owner_name"],
             "owners": d["owners"],
             "domains": d["domains"],
             "obsidian_vault": d["obsidian_vault"],
+            "raw_thoughts": d["paths"]["raw_thoughts"],
             "vault_name": self.vault.name,
             "readonly": self.readonly,
             "lint": bool(d["commands"]["lint"]),

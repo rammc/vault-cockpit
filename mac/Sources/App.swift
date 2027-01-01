@@ -45,6 +45,9 @@ final class Recents {
     static let shared = Recents()
     private(set) var paths: [String] = UserDefaults.standard.stringArray(forKey: "vaults") ?? []
 
+    /// Without folders that are gone. They stay in the list, as a drive may only be unplugged.
+    var present: [String] { paths.filter { FileManager.default.fileExists(atPath: $0) } }
+
     func add(_ path: String) { save([path] + paths.filter { $0 != path }) }
     func remove(_ path: String) { save(paths.filter { $0 != path }) }
 
@@ -111,11 +114,11 @@ struct VaultCommands: Commands {
             }
             .keyboardShortcut("o")
             Menu(tr("Open Recent", "Zuletzt benutzt")) {
-                ForEach(recents.paths, id: \.self) { path in
+                ForEach(recents.present, id: \.self) { path in
                     Button(path.folderName) { openWindow(id: "vault", value: path) }
                 }
             }
-            .disabled(recents.paths.isEmpty)
+            .disabled(recents.present.isEmpty)
         }
         CommandGroup(before: .toolbar) {
             Button(tr("Refresh", "Aktualisieren")) { page?.refresh() }

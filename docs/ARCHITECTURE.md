@@ -36,7 +36,12 @@ up after a few weeks of use:
 ### Scope
 
 In scope: open items, the decision register, the generated overview, evidence,
-log, and the state of the wiki (stale pages, changes, unread sources, fixed questions). Out of scope: ingest, search, wiki page authoring. Those stay with the agent.
+log, the state of the wiki (stale pages, changes, unread sources, doubts, fixed questions), and one field for finding and noting down.
+Out of scope: ingest and wiki page authoring, which stay with the agent, and reading, which stays with the vault's editor.
+
+Search was out of scope until 0.7. It came in with the field for own thoughts: whoever writes a thought should see
+what is already there. It compares words, keeps no index on disk, calls no model, and leads to the place
+instead of showing the page. Only a vault without Obsidian gets the plain text of a file, read only.
 
 ## 2. Architecture principles
 
@@ -50,7 +55,8 @@ log, and the state of the wiki (stale pages, changes, unread sources, fixed ques
 | P6 | **Generated, not edited** | Two writers on one page diverge | The overview page is rebuilt from item files on every change |
 | P7 | **Files over database** | The vault must stay readable in any editor | Markdown plus frontmatter, documented in [`spec/`](../spec/FORMAT.md) |
 | P8 | **Configuration over code** | Every vault has its own vocabulary | Paths, status values and field names live in `cockpit.json` |
-| P9 | **Local only** | Vault content is private | Binds to `127.0.0.1`, no external calls of its own, no dependencies. The vault check runs a command the owner configured and starts |
+| P9 | **Read is not true** | Reading a source says nothing about whether a statement is right | A doubt is a state of its own: it stays on the page until the owner settles it, and leaves a trace after that |
+| P10 | **Local only** | Vault content is private | Binds to `127.0.0.1`, no external calls of its own, no dependencies. Text leaves the computer only through Claude Code and only on a click: “Smooth” and “Write email” when Claude does the wording, and the vault check, which runs a command the owner configured. “What goes where” lists what was sent and can switch Claude off |
 
 ## 3. Business architecture
 
@@ -76,7 +82,10 @@ log, and the state of the wiki (stale pages, changes, unread sources, fixed ques
 | Change decision status | ✓ | |
 | Find pages behind their sources | sees them in the cockpit | ✓ (`stale`) |
 | Update such a page | requests it, confirms it, or lets it rest | ✓ (inbox, `done`) |
-| Add an own thought to a source | ✓ | links it, never rewords it |
+| Add an own thought, to a source or on its own | ✓ | links it, never rewords it |
+| Doubt a statement | ✓ raises and settles it | checks it (inbox, `done`), never removes the marker |
+| Wait for a person | ✓ answer is stored under that person's name | attributes it to them |
+| Put many questions aside | ✓ (`park`), they come back as open. Overdue ones only if nobody else owes the answer | |
 | Flag decision for review | | ✓ (`add --decision`) |
 
 ### Value stream: from question to settled knowledge
@@ -138,6 +147,8 @@ erDiagram
 | Decision | `Wiki/<domain>/decisions/<date>-<slug>.md` | Decision file | Cockpit (status), agent (draft sections) |
 | RAW evidence | `RAW/chat/`, `RAW/decisions/` | RAW file | Cockpit, create only |
 | Thought | `RAW/thoughts/<date>-<source>.md` | RAW file | Cockpit, create only |
+| Doubt | `RAW/thoughts/<date>-doubt-<source>.md` and a marker on the line | RAW file | Cockpit; the agent's `done` changes the marker to “checked” |
+| Sent to Claude | `.vault-cockpit/sent.json`, ignored by git | That file | Cockpit: time, purpose and amount, never the text |
 | Care fields | `last_verified`, `update_requested`, `rest_until` on wiki pages | Page file | Cockpit, agent (`done`) |
 | Overview | `Wiki/open.md` | Derived | Generator only |
 | Log | `Wiki/log.md` | Append only | Every transaction |
@@ -185,7 +196,7 @@ flowchart LR
 | Step | What happens | Principle |
 |---|---|---|
 | 1 | The UI loads items, decisions and review hints as one JSON state | |
-| 2 | The answer is posted with the per-session token | P9 |
+| 2 | The answer is posted with the per-session token | P10 |
 | 3 | The verbatim answer becomes a new RAW file | P1, P2 |
 | 4 | The item gets status, evidence link and a history line. For decisions: status and links | P3, P4 |
 | 5 | One log entry per transaction | |
@@ -239,7 +250,7 @@ stateDiagram-v2
     direction LR
     state "Open item" as I {
         [*] --> open
-        open --> waiting: later
+        open --> waiting: later / ask someone
         waiting --> open: reopen
         open --> answered: answer
         open --> discarded: discard / triage stale
@@ -270,7 +281,7 @@ stateDiagram-v2
 
 | Component | File | Responsibility |
 |---|---|---|
-| Web UI | `web/index.html` | Single page, vanilla JS, no build step. Views: Today, questions, item, register, decision, suggestions, knowledge, changes, reading, vault check, inbox, new. German and English, light and dark. Built for the desktop |
+| Web UI | `web/index.html` | Single page, vanilla JS, no build step. Views: Today, questions, waiting for, item, doubt, what goes where, the field for finding and noting down, register, decision, suggestions, knowledge, changes, reading, vault check, inbox, new. German and English, light and dark. Built for the desktop |
 | HTTP API | `server.py` | `GET /api/state`, `POST /api/...` for every action. Host, Origin and token checks |
 | MCP server | `mcp.py` | The agent's actions as tools on stdin/stdout. No tool answers, closes or decides |
 | First setup | `init.py` | Reads a vault and proposes `cockpit.json`; copies the demo vault |
@@ -280,6 +291,7 @@ stateDiagram-v2
 | Pages | `pages.py` | Finds page files, follows links of every kind, reads dates and Notion properties |
 | Reader | `store.py` | Parses items and decisions, attaches review hints |
 | Knowledge | `knowledge.py` | Read only: links between pages, stale pages, areas, changes from git, unread signals, the inbox |
+| Search | `search.py` | Read only: finds words in items, decisions, pages and RAW, and the passage of a source a statement probably comes from |
 | Structure | `structure.py` | Reads types, relations and vocabulary from the pages and points out what does not fit; needs no settings |
 | Tidying up | `cleanup.py` | Keeps the agent's suggestions for page fields, writes the confirmed ones in one transaction, takes the last round back |
 | Connection | `connect.py` | Asks Claude Code about its entry for this vault, adds or renews it after the owner's click; calls no model |
@@ -298,11 +310,17 @@ stateDiagram-v2
 | `GET /api/state` | Web UI | `{config, today, items[], decisions[], care[], reading[], inbox[]}` |
 | `GET /api/{knowledge,changes,diff,check}` | Web UI | loaded when a view needs them |
 | `POST /api/pages/{name}/{request,verify,rest,clear}` | Web UI | care for a page |
-| `POST /api/read/{source}` | Web UI | `{text}`, empty for read without a note |
+| `POST /api/read/{source}` | Web UI | `{text, doubts: [{page, text, why}], rest}`, empty for read without a note; without `rest` only the doubted statements count as read |
+| `POST /api/text` | Web UI | `{path}` of a wiki or RAW file, answered with its plain text |
+| `POST /api/doubts/{id}/{settle,keep}` | Web UI | `{text}`; settle or renew a doubt |
+| `POST /api/{search,thoughts,source/{source}}` | Web UI | `{q}`; `{text}`; `{statements}`, answered with the original and the likely passages |
+| `POST /api/{park,unpark}` | Web UI | `{ids, due}`; everything that is parked |
+| `GET /api/sent`, `POST /api/claude/switch` | Web UI | what the cockpit sent lately; `{on}` |
 | `POST /api/check/{setup,start,cancel}` | Web UI | vault check |
 | `GET /api/claude`, `POST /api/claude/{connect,open}` | Web UI | state of the connection to Claude Code, set it up, start Claude Code in a terminal window |
 | `GET /api/cleanup`, `POST /api/cleanup/{apply,undo}`, `POST /api/cleanup/{id}/decline` | Web UI | `{changes: [{id, to?}]}`; suggestions, apply, take back, decline |
 | `POST /api/items` | Web UI | create item |
+| `POST /api/write/{smooth,mail}` | Web UI | word a text with Claude, or return the prompt for the model on the Mac; writes nothing |
 | `POST /api/items/{id}/{answer,snooze,reopen,discard,duplicate,owner}` | Web UI | item actions |
 | `POST /api/triage` | Web UI | `{verdicts: [{id, verdict, other?}]}` |
 | `POST /api/decisions` | Web UI | create decision |

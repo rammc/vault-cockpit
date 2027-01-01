@@ -20,6 +20,7 @@
   <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
   <key>NSHumanReadableCopyright</key><string>MIT License</string>
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+  <key>NSMicrophoneUsageDescription</key><string>To write down what you dictate. The sound stays on this Mac. / Um aufzuschreiben, was du diktierst. Der Ton bleibt auf diesem Mac.</string>
   <key>NSDocumentsFolderUsageDescription</key><string>To read the vault you opened. / Um das geöffnete Vault zu lesen.</string>
   <key>NSDesktopFolderUsageDescription</key><string>To read the vault you opened. / Um das geöffnete Vault zu lesen.</string>
   <key>NSDownloadsFolderUsageDescription</key><string>To read the vault you opened. / Um das geöffnete Vault zu lesen.</string>

@@ -2,6 +2,29 @@
 
 Notable changes to this project, newest first.
 
+## 0.7.0 (2027-01-01)
+
+### New
+- **A day has an end.** Today starts with a small selection: deadlines first, then a mix of questions, unread sources and pages that fell behind. You choose the size, and everything else is one click away. After three weeks or more away, you can park the other open questions for a month, and the overdue ones with them, except where you wait for somebody.
+- **A doubt stays visible.** While reading a source you can object to a single statement; the others stay unread until you say so. Until now, the marker for “unread” disappeared even then. The doubt now stays on the page, Claude checks it, and only you can settle it. The likely passage of the source is shown next to each statement.
+- **Waiting for.** Questions you sent to somebody are listed by person, with the number of days. An answer from somebody else is stored under their name; until now the evidence always named you.
+- **Find or note down (⌘K).** One field searches questions, decisions, pages and sources, and keeps a new thought without a title or a place. It works without Claude.
+- **What goes where.** One page says which texts leave your computer and when, lists what the cockpit sent to Claude lately, and has a switch to turn that off.
+- **Ask someone.** An open item can go to somebody else by email: the cockpit prepares a draft in your mail program, sets the item to waiting and notes whom you asked. The recipient is optional, and the Mac app lets you choose the mail program. It sends nothing itself.
+- **Dictate.** Every field for your own words has a microphone in the Mac app (macOS 26 or newer). The sound stays on the Mac. The arrow next to it chooses the microphone.
+- **Smooth and write.** “Smooth” removes filler words and adds punctuation, “Write email” turns notes into a mail. You pick who does it: the model on your Mac (macOS 26 with Apple Intelligence) or Claude. The cockpit points out when a “not”, an “only” or a number has changed, and one click brings your text back.
+- If the saved wording differs from what you dictated, the evidence keeps both.
+
+### Changed
+- **Large screens are used.** The form sits next to the text instead of below it, and the list stays beside the entry you opened. What the wiki says now, the source and the history are open next to it. Overviews use columns instead of stretching one table. The text keeps a readable line length.
+- **Fewer sections.** Claude’s suggestions are a filter under “Questions”, the vault check is a tab under “Structure”. Old links still work.
+- **“New entry” stepped back.** The button now sits above the questions and the decisions instead of on every page. For a quick thought there is ⌘K.
+- **Small windows work, too.** In a narrow window the sections stand in one line instead of taking half the height, and the list for today stays beside the entry. In a low window the sidebar moves closer together and its buttons stay in reach. On a phone, table rows fold instead of scrolling sideways.
+
+### Fixed
+- Typing is no longer interrupted when the page loads something in the background. Until now the field could lose the focus in the first two seconds, and what was typed after that was missing from the answer. An error message while saving no longer disappears either.
+- Mac app: folders that no longer exist are not offered any more, and a window for one lets you choose another vault.
+
 ## 0.6.0 (2026-12-27)
 
 ### New

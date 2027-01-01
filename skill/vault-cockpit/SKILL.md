@@ -26,7 +26,8 @@ vault-cockpit inbox --json
 For each entry:
 
 - **item**: read the item file and the RAW evidence in its `sources` (the
-  human's verbatim answer). Update the affected wiki pages (`pages`, links in
+  human's answer). If `answer.by` names somebody, that person said it: attribute
+  the statement to them, not to the owner. Update the affected wiki pages (`pages`, links in
   the text) as the vault schema requires, citing the RAW file. Then:
   `vault-cockpit done <id>`.
 - **decision**: the cockpit created the page with the verbatim statement and
@@ -39,9 +40,19 @@ For each entry:
 - **page**: newer sources refer to this page. Read the page and the listed
   sources, bring the page up to date, cite the sources and set its date. If the
   sources change nothing, leave the text alone. Then: `vault-cockpit done <page>`.
-- **thought**: the human's own note on a source, in RAW. Link it as
-  `[[<file name>]]` on the pages it concerns, as their position, in their words.
-  Never reword or extend it. It leaves the inbox once a page links it.
+- **thought**: the human's own note, on a source or on its own, in RAW. Link it as
+  `[[<file name>]]` on the pages it concerns, as their position, in their words. If the
+  vault's lint rejects links into RAW, name the path of the file instead.
+  Never reword or extend it. It leaves the inbox once a page links it. If no page
+  fits, leave it in the inbox and say so in your report. Do not add an open item for it.
+- **doubt**: the human objects to a statement (`title`, on the page `path`); `text` is
+  the objection, empty if they gave no reason, `was` the statement they objected to.
+  Check it against `sources`. Then correct the statement, back it with a source, or
+  mark it as refuted and say by what. Never delete it. Keep the marker
+  `[doubted: RAW/…]` at the end of its line; it is not yours to remove. If
+  `marker_missing` is true, the page was rewritten without it: put the statement and
+  `[doubted: <first file in sources>]` back first. Then: `vault-cockpit done <id>`.
+  The human settles the doubt in the cockpit.
 
 Report what you changed per entry. If an answer contradicts a page, say so
 instead of choosing silently.

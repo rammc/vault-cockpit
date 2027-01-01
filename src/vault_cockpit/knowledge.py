@@ -10,6 +10,7 @@ import subprocess
 
 from . import fm, pages as reader, store
 from .store import today
+from .texts import TEXTS
 
 DATED = re.compile(r"^\d{4}[-_]\d{2}[-_]\d{2}(?:[-_ ]|$)")
 _cache = {}  # path -> (stamp, parsed page)
@@ -25,8 +26,8 @@ def source_types(cfg):
 
 
 def _read(cfg, p):
-    st, marker = p.stat(), cfg["unread_marker"]
-    stamp = (st.st_mtime_ns, st.st_size, marker)
+    st, marker, mark = p.stat(), cfg["unread_marker"], doubt_mark(cfg)
+    stamp = (st.st_mtime_ns, st.st_size, marker, mark.pattern)
     hit = _cache.get(p)
     if hit and hit[0] == stamp:
         return hit[1]
@@ -37,7 +38,9 @@ def _read(cfg, p):
         if isinstance(v, list) and k not in ("tags", "aliases", "alias", "sources"):
             names |= {str(x).strip("[]") for x in v if x}
     page = {"data": data, "names": names, "paths": set(reader.md_links(text)), "title": title,
-            "unread": [l.strip() for l in body.split("\n") if marker in l] if marker else []}
+            "unread": [l.strip() for l in body.split("\n") if marker in l] if marker else [],
+            "doubted": [l.strip() for l in body.split("\n") if mark.search(l)],
+            "notes": set(re.findall(re.escape(cfg["paths"]["raw_thoughts"]) + r"/[^\]\[(),\n]+?\.md", text))}
     _cache[p] = (stamp, page)
     return page
 
@@ -178,7 +181,7 @@ def stale(cfg, pages=None):
 def brief(p):
     return {"slug": p["slug"], "title": p["title"], "path": p["path"], "type": p["type"], "area": p["area"],
             "domain": p["domain"], "status": p["status"], "updated": p["updated"], "verified": p["verified"],
-            "dated": p["dated"], "requested": p["requested"], "rest_until": p["rest_until"], "inbound": len(p["inbound"]),
+            "dated": p["dated"], "requested": p["requested"], "rest_until": p["rest_until"], "doubts": len(p["doubted"]), "inbound": len(p["inbound"]),
             "summary": p["data"].get("summary") or ""}
 
 
@@ -200,6 +203,13 @@ def signal_source(pages, line):
     return next((x for x in ids if x and pages[x]["is_source"]), None)
 
 
+def signal_text(cfg, line):
+    """A marked line as a sentence, without its bullet and markers."""
+    marker = cfg["unread_marker"]
+    line = doubt_mark(cfg).sub("", line.replace(marker, "") if marker else line)
+    return re.sub(r"^[-*+]\s+", "", line.strip()).strip()
+
+
 def unread(cfg, pages=None):
     """Sources whose signals still carry the unread marker, newest first."""
     pages = scan(cfg) if pages is None else pages
@@ -213,13 +223,61 @@ def unread(cfg, pages=None):
                 s = pages[src]
                 e = out.setdefault(src, {"slug": src, "title": s["title"], "date": s["source_date"], "path": s["path"],
                                          "summary": s["data"].get("summary") or "", "signals": []})
-                e["signals"].append({"page": p["slug"], "text": re.sub(r"^[-*+]\s+", "", line.replace(marker, "").strip())})
+                e["signals"].append({"page": p["slug"], "text": signal_text(cfg, line)})
     return sorted(out.values(), key=lambda e: (e["date"], e["slug"]), reverse=True)
 
 
 def thoughts(cfg):
     d = cfg.path("raw_thoughts")
     return sorted(d.glob("*.md")) if d.is_dir() else []
+
+
+# -- doubts ---------------------------------------------------------------------
+
+def doubt_mark(cfg):
+    """`[doubted: RAW/thoughts/….md]` in any language the cockpit writes."""
+    words = "|".join(re.escape(t[k]) for t in TEXTS.values() for k in ("doubt_checked", "doubted"))
+    return re.compile(r"\[(" + words + r"): (" + re.escape(cfg["paths"]["raw_thoughts"]) + r"/[^\]]+)\]")
+
+
+def _doubt_file(cfg, path):
+    """What the owner wrote down when they doubted a statement; {} if it is something else."""
+    try:
+        data, body = fm.parse(path.read_text(encoding="utf-8", errors="replace"))
+    except OSError:
+        return {}
+    if data.get("kind") != "doubt":
+        return {}
+    _, _, secs, order = store._sections(body)
+    quoted = lambda n: "\n".join(l[1:].strip() for l in (secs[order[n]] if len(order) > n else "").split("\n") if l.startswith(">"))
+    first = lambda k: next((data[t[k]] for t in TEXTS.values() if data.get(t[k])), "")
+    return {"statement": quoted(0), "why": quoted(1), "source": first("thought_on"), "page": first("raw_regarding"), "date": str(data.get("date") or "")}
+
+
+def doubts(cfg, pages=None):
+    """Statements the owner objected to. state: open (Claude's turn), checked (the owner's turn), lost (the
+    page no longer carries the marker, so the objection would be forgotten)."""
+    pages = scan(cfg) if pages is None else pages
+    checked, mark, out = {t["doubt_checked"] for t in TEXTS.values()}, doubt_mark(cfg), []
+    by_path = {p["path"]: p for p in pages.values()}
+    seen = {n for p in pages.values() for n in p["notes"]}
+    def row(p, raw, state, text):
+        said = [f for f in (_doubt_file(cfg, cfg.vault / r) for r in raw) if f]
+        src = by_path.get(said[0]["source"]) if said else None
+        return {"id": raw[0].rsplit("/", 1)[-1][:-3], "page": p["slug"], "title": p["title"], "path": p["path"], "state": state, "raw": raw,
+                "text": text, "was": said[0]["statement"] if said else "", "why": [f["why"] for f in said if f["why"]],
+                "date": said[0]["date"] if said else "", "source": src["slug"] if src else ""}
+    for p in pages.values():
+        for line in p["doubted"]:
+            m = mark.search(line)
+            out.append(row(p, [x.strip() for x in m.group(2).split(",")], "checked" if m.group(1) in checked else "open", signal_text(cfg, line)))
+    for f in thoughts(cfg):
+        path = store.rel(cfg, f)
+        if path not in seen:
+            d = _doubt_file(cfg, f)
+            if d and d["page"] in by_path:
+                out.append(row(by_path[d["page"]], [path], "lost", d["statement"]))
+    return sorted(out, key=lambda d: (d["date"], d["id"]))
 
 
 # -- the agent's inbox --------------------------------------------------------
@@ -234,11 +292,16 @@ def inbox(cfg, pages=None):
     rows += [{"kind": "page", "id": p["slug"], "title": p["title"], "path": p["path"],
               "sources": [s["path"] for s in newer_sources(pages, p)]}
              for p in sorted(pages.values(), key=lambda p: p["slug"]) if p["requested"]]
+    rows += [{"kind": "doubt", "id": d["id"], "title": d["text"], "path": d["path"], "text": "\n\n".join(d["why"]), "was": d["was"],
+              "marker_missing": d["state"] == "lost", "sources": d["raw"] + ([d["source"]] if d["source"] else [])}
+             for d in doubts(cfg, pages) if d["state"] != "checked"]
     linked = {reader.nfc(x).rsplit("/", 1)[-1].removesuffix(".md") for p in pages.values() for x in p["names"] | p["paths"]}
-    cited = {x for p in pages.values() for x in _list(p["data"].get("sources"))}
+    cited = {x for p in pages.values() for x in [*_list(p["data"].get("sources")), *p["notes"]]}
     for t in thoughts(cfg):  # done as soon as a page links or cites it
         if reader.nfc(t.stem) not in linked and store.rel(cfg, t) not in cited:
             data, body = fm.parse(t.read_text(encoding="utf-8", errors="replace"))
+            if data.get("kind") == "doubt":
+                continue
             rows.append({"kind": "thought", "id": t.stem, "title": data.get("title") or t.stem,
                          "path": store.rel(cfg, t), "text": body.strip(), "sources": []})
     return rows
