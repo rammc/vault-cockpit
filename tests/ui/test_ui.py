@@ -460,6 +460,17 @@ class WaitingFor(Page):
         self.saved()
         self.assertEqual(self.item("O-0001")["last_answer"]["by"], "Kim")
 
+    def test_the_state_of_claude_does_not_disturb(self):
+        with slow(server.connect, "status", 1):
+            self.go("item/O-0002/ask")
+            self.page.evaluate("document.querySelector('#m-to').dataset.same = 1")
+            self.page.fill("#m-to", "sam.miller@example.com")
+            self.until("UI.claude")
+            self.assertEqual(self.page.get_attribute("#m-to", "data-same"), "1")  # not drawn again
+            self.page.locator("#m-to").blur()
+            expect(self.page.locator("#m-who")).to_have_value("Sam Miller")
+            expect(self.page.locator("#claude")).to_be_visible()
+
     def test_the_name_comes_from_the_address(self):
         self.go("item/O-0002/ask")
         self.page.fill("#m-to", "sam.miller@example.com")

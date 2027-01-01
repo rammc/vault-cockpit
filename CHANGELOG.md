@@ -2,7 +2,7 @@
 
 Notable changes to this project, newest first.
 
-## Unreleased
+## 0.7.0 (2027-01-01)
 
 ### New
 - **A day has an end.** Today starts with a small selection: deadlines first, then a mix of questions, unread sources and pages that fell behind. You choose the size, and everything else is one click away. After three weeks or more away, you can park the other open questions for a month, and the overdue ones with them, except where you wait for somebody.
@@ -22,7 +22,7 @@ Notable changes to this project, newest first.
 - **Small windows work, too.** In a narrow window the sections stand in one line instead of taking half the height, and the list for today stays beside the entry. In a low window the sidebar moves closer together and its buttons stay in reach. On a phone, table rows fold instead of scrolling sideways.
 
 ### Fixed
-- Typing is no longer interrupted when the page loads something in the background. Until now the field could lose the focus in the first two seconds, and what was typed after that was missing from the answer.
+- Typing is no longer interrupted when the page loads something in the background. Until now the field could lose the focus in the first two seconds, and what was typed after that was missing from the answer. An error message while saving no longer disappears either.
 - Mac app: folders that no longer exist are not offered any more, and a window for one lets you choose another vault.
 
 ## 0.6.0 (2026-12-27)

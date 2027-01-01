@@ -778,7 +778,7 @@ function nav(route){
   const G = [["g_you", [["#/","today",Q.need], ["#/open","open",S.items.filter(isOpen).length], ["#/waiting","waiting",S.items.filter(i=>i.asked).length], ["#/decisions","decisions",hints]]],
              ["g_wiki", [["#/knowledge","knowledge",S.stale_total], ["#/reading","reading",S.reading.length+S.doubts.filter(d=>d.state==="checked").length], ["#/structure","structure",S.cleanup]]],
              ["g_claude", [["#/inbox","inbox",inboxCount()], ["#/privacy","privacy",0]]]];
-  const c = S.config.readonly ? null : claude();
+  const c = S.config.readonly ? null : claude(true);
   $("#nav").innerHTML = G.map(([g,L]) => `<div class="group">${esc(t(g))}</div>` + L.map(([h,k,n]) => `<a href="${h}" ${route===k?'class="on" aria-current="page"':""}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg><span class="grow">${esc(t(k))}</span>${n?`<span class="n">${n}</span>`:""}</a>`).join("")).join("");
   showSection();
   const link = $("#claude"); link.hidden = !c || c.state === "error"; link.classList.toggle("ok", c?.state === "connected");
@@ -1276,11 +1276,13 @@ function viewInbox(){
 
 // ---------- Claude Code ----------
 // Asking takes a second or two, so the answer is kept until something about it can have changed.
-function claude(){
+// Only a page that shows the answer is drawn again when it arrives; elsewhere that would disturb whoever is typing or saving.
+function claude(aside){
+  if (!aside) UI.shows = true;
   if (UI.claude === undefined) {
     UI.claude = null;
     fetch("/api/claude", {cache:"no-store"}).then(async r => { const j = await r.json(); if (!r.ok) throw j; return j; })
-      .catch(e => ({state:"error", detail: e.error || String(e)})).then(j => { UI.claude = j; keepDraft(); render(); });
+      .catch(e => ({state:"error", detail: e.error || String(e)})).then(j => { UI.claude = j; if (UI.shows) { keepDraft(); render(); } else nav(UI.route); });
   }
   return UI.claude;
 }
@@ -1791,7 +1793,7 @@ function bindNew(){
 function render(){
   const h = location.hash.replace(/^#\/?/, "");
   const [r, arg] = [h.split("/")[0], decodeURIComponent(h.split("/").slice(1).join("/"))];
-  if (r === "triage") { UI.filter = {...UI.filter, status:"sugg"}; history.replaceState(null, "", "#/open"); return render(); }  // its address before 0.7
+  if (r === "triage") { UI.filter = {...UI.filter, status:"sugg"}; history.replaceState(null, "", "#/open"); return render(); }  // its address up to 0.6
   const routes = {
     "": ["today", viewToday, bindToday], open: ["open", viewList, bindList], item: ["open", () => viewItem(arg), () => bindItem(arg.split("/")[0])],
     decisions: ["decisions", viewDecisions, bindDecisions], decision: ["decisions", () => viewDecision(arg), () => bindDecision(arg)],
@@ -1804,7 +1806,7 @@ function render(){
   const [key, view, bind] = routes[r] || routes[""];
   const top = $(".queue")?.scrollTop || 0, listed = !!$("#list"), y = window.scrollY;
   const a = document.activeElement, at = a?.dataset.key && [a.dataset.key, a.selectionStart, a.selectionEnd];
-  nav(key);
+  UI.route = key; nav(key); UI.shows = false;
   document.querySelectorAll("#app details[data-keep]").forEach(d => { UI.open[d.dataset.keep] = d.open; });
   $("#app").innerHTML = view();
   $("#app").className = $("#queue") ? "today" : $("#list") ? "today listed" : "";
