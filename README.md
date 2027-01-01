@@ -2,13 +2,15 @@
 
 [![test](https://github.com/rammc/vault-cockpit/actions/workflows/test.yml/badge.svg)](https://github.com/rammc/vault-cockpit/actions/workflows/test.yml)
 
-Claude maintains your wiki. You answer its open questions and make the decisions, in one place.
+**Manage your Knowledge Graph with the help of Claude.** See how your notes connect, find what is outdated,
+answer open questions and tidy up the structure, in one place.
 
 ![The Today view: what is due, which decisions need a review, what Claude suggests, and the selected question with its answer form](docs/today.png)
 
-An [LLM wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) remembers well,
-but it is weak at deciding. Open questions pile up, and settled ones get reopened. Vault Cockpit
-keeps both as plain Markdown files in your vault:
+Linked notes are easy to start and hard to keep in shape. Pages fall behind, open questions pile up, and
+settled ones get reopened. This also happens when Claude maintains them for you, as in an
+[LLM wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f). Vault Cockpit shows what needs
+you, and Claude does the legwork. Everything stays in your vault as plain Markdown files:
 
 - **Today** shows what needs you: due follow-ups, decisions to review, suggestions by Claude, and the oldest questions. You answer right there.
 - **Knowledge that stays current.** It finds pages that fell behind their sources, areas that are getting old, and what was removed from the wiki.
