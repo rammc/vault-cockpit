@@ -56,7 +56,7 @@ instead of showing the page. Only a vault without Obsidian gets the plain text o
 | P7 | **Files over database** | The vault must stay readable in any editor | Markdown plus frontmatter, documented in [`spec/`](../spec/FORMAT.md) |
 | P8 | **Configuration over code** | Every vault has its own vocabulary | Paths, status values and field names live in `cockpit.json` |
 | P9 | **Read is not true** | Reading a source says nothing about whether a statement is right | A doubt is a state of its own: it stays on the page until the owner settles it, and leaves a trace after that |
-| P10 | **Local only** | Vault content is private | Binds to `127.0.0.1`, no external calls of its own, no dependencies. The vault check runs a command the owner configured and starts |
+| P10 | **Local only** | Vault content is private | Binds to `127.0.0.1`, no external calls of its own, no dependencies. Text leaves the computer only through Claude Code and only on a click: “Smooth” and “Write email” when Claude does the wording, and the vault check, which runs a command the owner configured. “What goes where” lists what was sent and can switch Claude off |
 
 ## 3. Business architecture
 
