@@ -19,7 +19,7 @@ you, and Claude does the legwork. Everything stays in your vault as plain Markdo
 - **Your words are kept.** Each answer is stored verbatim as evidence before the wiki changes.
 - **Only you decide.** Claude can ask, suggest and report back. It has no tool to answer, close or decide.
 - **All or nothing.** Every change passes the checks of your vault, or nothing is written.
-- **Local.** It runs on your computer, without dependencies. It makes no external calls itself; only the optional [vault check](docs/REFERENCE.md#vault-check) starts the command you configure.
+- **Local.** It runs on your computer, without dependencies. Your text leaves it only when you use Claude, for example to smooth an answer or to run the [vault check](docs/REFERENCE.md#vault-check). The page “What goes where” shows what was sent and lets you turn Claude off in the cockpit.
 
 ## Try it
 
