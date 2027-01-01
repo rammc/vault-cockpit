@@ -192,8 +192,8 @@ class Fits(Page):
             with self.subTest(width=width):
                 self.show(width, 560, "privacy")  # the last section
                 self.assertLess(self.box("header")["height"], 110)
-                a = self.box("#nav .on")
-                self.assertTrue(a["x"] >= 0 and a["x"] + a["width"] <= width, a)
+                # it moves into sight with the next frame after the window changed
+                self.until("(r => r.left >= 0 && r.right <= innerWidth)(document.querySelector('#nav .on').getBoundingClientRect())")
 
     def test_the_entry_stays_in_sight(self):
         self.show(720, 480)
