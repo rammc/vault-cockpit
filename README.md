@@ -5,7 +5,7 @@
 **Manage your Knowledge Graph with the help of Claude.** See how your notes connect, find what is outdated,
 answer open questions and tidy up the structure, in one place.
 
-![The Today view: what is due, which decisions need a review, what Claude suggests, and the selected question with its answer form](docs/today.png)
+![The Today view: a small selection for the day, the chosen question with what the wiki says now, and the answer form next to it](docs/today.png)
 
 Linked notes are easy to start and hard to keep in shape. Pages fall behind, open questions pile up, and
 settled ones get reopened. This also happens when Claude maintains them for you, as in an
