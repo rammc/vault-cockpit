@@ -177,7 +177,7 @@ class Fits(Page):
     def test_nothing_sticks_out(self):
         server.questions.setup(self.cfg)
         self.go()
-        for width, height in ((390, 844), (720, 480), (1000, 700), (1280, 860), (1920, 1080)):
+        for width, height in ((390, 844), (720, 480), (1000, 700), (1280, 860), (1920, 1080), (2000, 1200)):
             self.page.set_viewport_size({"width": width, "height": height})
             for r in EveryPage.ROUTES:
                 with self.subTest(route=r, width=width):

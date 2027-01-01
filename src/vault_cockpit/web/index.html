@@ -213,7 +213,7 @@ dialog .keep{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding
   .split.even{display:grid;grid-template:"a b" auto "a c" 1fr / minmax(0,1fr) minmax(0,1fr);align-items:start}.even>:nth-child(1){grid-area:a}.even>:nth-child(2){grid-area:b}.even>:nth-child(3){grid-area:c}
 }
 @media (min-width:1360px){.split.act{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,27vw,560px);align-items:start}.act>section{order:2}}
-@media (min-width:1880px){.split.areas{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}}
+@media (min-width:2000px){.split.areas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
 @media (min-width:2000px){.split.even:has(>:nth-child(3)){grid-template:"a b c" auto / repeat(3,minmax(0,1fr))}}
 .person{display:flex;flex-direction:column}.person>header{all:unset;display:flex;align-items:baseline;gap:10px;padding:14px 20px;border-bottom:1px solid var(--line2)}.person ul{list-style:none;margin:0;padding:0}.person li{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line2)}.person li:last-child{border:0}.person li>div:first-child{flex:1 1 320px;min-width:0}
 .claim{border-left:3px solid var(--line);padding-left:14px}.claim.off{border-color:var(--amber)}.claim .head{display:flex;gap:14px;align-items:flex-start}.claim .head>div{flex:1;min-width:0}.passage{margin-top:8px;padding:8px 12px;border-radius:8px;background:var(--line2);font-size:14px;overflow-wrap:anywhere}.passage b{display:block;font-size:12px;font-weight:600;color:var(--muted)}
