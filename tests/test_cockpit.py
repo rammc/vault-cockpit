@@ -208,6 +208,16 @@ class ItemActionsTest(VaultCase):
         self.assertEqual(actions.unpark(self.cfg)["back"], 2)
         self.assertEqual((self.item("O-0003")["status"], self.item("O-0012")["status"]), ("open", "waiting"))
 
+    def test_park_what_is_overdue(self):
+        for i, who in (("O-0003", None), ("O-0004", "Kim")):
+            actions.snooze(self.cfg, i, "2099-02-01", who)
+            p = store.item_path(self.cfg, i)
+            p.write_text(p.read_text(encoding="utf-8").replace("2099-02-01", "2026-01-02"), encoding="utf-8")
+        self.assertEqual(actions.park(self.cfg, ["O-0003", "O-0004"], "2099-01-01")["parked"], 1)
+        self.assertEqual((self.item("O-0003")["due"], self.item("O-0003")["parked"], self.item("O-0004")["due"]), ("2099-01-01", True, "2026-01-02"))
+        actions.unpark(self.cfg)
+        self.assertEqual((self.item("O-0003")["status"], self.item("O-0003")["due"], self.item("O-0003")["parked"]), ("waiting", "2026-01-02", False))
+
     def test_claude_can_be_switched_off_and_what_went_out_is_noted(self):
         done = unittest.mock.Mock(returncode=0, stdout="Fine.", stderr="")
         with unittest.mock.patch.object(writing.shutil, "which", return_value="/x/claude"), \

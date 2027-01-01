@@ -116,8 +116,10 @@ def search(cfg, query, every=""):
     return {"groups": out}
 
 
-def file_text(cfg, path):
-    """One file of the wiki or the evidence as plain text."""
+def file_text(cfg, path, page=""):
+    """One file of the wiki or the evidence as plain text, by its path or as a page by its name."""
+    if page:
+        path = knowledge.scan(cfg)[page]["path"]
     f = (cfg.vault / path).resolve()
     if f not in {p["file"].resolve() for p in knowledge.scan(cfg).values()} | {p.resolve() for p in raw_files(cfg)} or cfg.vault not in f.parents:
         raise KeyError(path)

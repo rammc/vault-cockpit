@@ -5,7 +5,7 @@ Notable changes to this project, newest first.
 ## Unreleased
 
 ### New
-- **A day has an end.** Today starts with a small selection: deadlines first, then a mix of questions, unread sources and pages that fell behind. You choose the size, and everything else is one click away. After three weeks or more away, you can park the other open questions for a month.
+- **A day has an end.** Today starts with a small selection: deadlines first, then a mix of questions, unread sources and pages that fell behind. You choose the size, and everything else is one click away. After three weeks or more away, you can park the other open questions for a month, and the overdue ones with them, except where you wait for somebody.
 - **A doubt stays visible.** While reading a source you can object to a single statement; the others stay unread until you say so. Until now, the marker for “unread” disappeared even then. The doubt now stays on the page, Claude checks it, and only you can settle it. The likely passage of the source is shown next to each statement.
 - **Waiting for.** Questions you sent to somebody are listed by person, with the number of days. An answer from somebody else is stored under their name; until now the evidence always named you.
 - **Find or note down (⌘K).** One field searches questions, decisions, pages and sources, and keeps a new thought without a title or a place. It works without Claude.
@@ -16,7 +16,9 @@ Notable changes to this project, newest first.
 - If the saved wording differs from what you dictated, the evidence keeps both.
 
 ### Changed
-- **Wide windows are used.** The form now sits next to the text instead of below it, and lists use more of the width. The text keeps a readable line length.
+- **Large screens are used.** The form sits next to the text instead of below it, and the list stays beside the entry you opened. What the wiki says now, the source and the history are open next to it. Overviews use columns instead of stretching one table. The text keeps a readable line length.
+- **Fewer sections.** Claude’s suggestions are a filter under “Questions”, the vault check is a tab under “Structure”. Old links still work.
+- **“New entry” stepped back.** The button now sits above the questions and the decisions instead of on every page. For a quick thought there is ⌘K.
 - **Small windows work, too.** In a narrow window the sections stand in one line instead of taking half the height, and the list for today stays beside the entry. In a low window the sidebar moves closer together and its buttons stay in reach. On a phone, table rows fold instead of scrolling sideways.
 
 ### Fixed

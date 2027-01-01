@@ -224,27 +224,31 @@ def reopen(cfg, item_id):
 
 
 def park(cfg, ids, due):
-    """Put many open items aside at once. They come back by themselves, as open questions and not as overdue ones."""
+    """Put many items aside at once: open ones, and overdue ones unless somebody else owes the answer.
+    They come back by themselves, as open questions and not as overdue ones."""
     if not re.match(r"^\d{4}-\d{2}-\d{2}$", due or "") or due <= today():
         raise Invalid("a date in the future (YYYY-MM-DD) is required")
-    line = T(cfg)["parked"].format(due=due)
     with Transaction(cfg, f"cockpit: {len(ids)} items parked until {due}") as tx:
-        done = [i for i in dict.fromkeys(ids) if store.parse_item(cfg, store.item_path(cfg, i))["status"] == "open"]
+        rows = [store.parse_item(cfg, store.item_path(cfg, i)) for i in dict.fromkeys(ids)]
+        done = [i for i in rows if i["status"] == "open" or store.is_due(cfg, i) and not i["asked"]]
         if not done:
-            raise Invalid("none of these items is open")
+            raise Invalid("none of these items is open or overdue")
         for i in done:
-            _update_item(tx, cfg, i, line, status=cfg.ist("waiting"), due=due)
+            line = T(cfg)["parked" if i["status"] == "open" else "parked_due"].format(due=due, was=i["due"])
+            _update_item(tx, cfg, i["id"], line, status=cfg.ist("waiting"), due=due)
         return _result(tx, parked=len(done))
 
 
 def unpark(cfg):
-    """Take back everything that is parked, whatever the date."""
+    """Take back everything that is parked, whatever the date. What was overdue gets its old date again."""
     with Transaction(cfg, "cockpit: parked items are back") as tx:
-        rows = [i["id"] for i in store.items(cfg) if i["parked"]]
+        rows = [i for i in store.items(cfg) if i["parked"]]
         if not rows:
             raise Invalid("nothing is parked")
         for i in rows:
-            _update_item(tx, cfg, i, T(cfg)["reopened"], status=cfg.ist("open"), due=None)
+            was = store.due_before(i["history"])
+            line = T(cfg)["snoozed"].format(due=was) if was else T(cfg)["reopened"]
+            _update_item(tx, cfg, i["id"], line, status=cfg.ist("waiting" if was else "open"), due=was or None)
         return _result(tx, back=len(rows))
 
 

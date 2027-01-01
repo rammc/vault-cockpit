@@ -82,10 +82,10 @@ header .foot{display:flex;gap:4px;padding:12px 2px;border-top:1px solid var(--li
 .bar2{position:sticky;bottom:16px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;box-shadow:var(--shadow)}
 .note{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:var(--green-soft);color:var(--green);border-radius:10px;padding:10px 16px;font-size:14px}
 .cmd{display:flex;gap:10px;align-items:center;margin-top:8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 8px 8px 12px}.cmd code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:12.5px}
-main{min-width:0;padding:28px max(32px,calc((100% - 1600px)/2)) 56px;display:flex;flex-direction:column;gap:18px}
-main>*{width:100%;max-width:1600px}
-main>h2{margin-top:14px}.errslot:empty{display:none}
-main.today{padding:0;display:grid;grid-template-columns:clamp(250px,24vw,400px) minmax(0,1fr);align-items:start;gap:0}
+main{min-width:0;padding:28px max(32px,calc((100% - 2280px)/2)) 56px;display:flex;flex-direction:column;gap:18px}
+main>*{width:100%}
+main>h2{margin-top:14px}.errslot:empty,#now:empty{display:none}
+main.today{padding:0;display:grid;grid-template-columns:clamp(250px,20vw,440px) minmax(0,1fr);align-items:start;gap:0}
 .queue{position:sticky;top:0;height:100vh;overflow-y:auto;border-right:1px solid var(--line);padding:24px 14px;display:flex;flex-direction:column;gap:18px}
 .queue h1,.queue .sub,.queue h2{padding:0 10px}
 .queue h2{font-size:13px;font-weight:600;color:var(--muted);display:flex;justify-content:space-between;margin-bottom:4px}
@@ -97,10 +97,10 @@ main.today{padding:0;display:grid;grid-template-columns:clamp(250px,24vw,400px) 
 .queue .more{font-size:13px;padding:6px 10px;display:inline-block}
 .keys{margin-top:auto;font-size:12px;color:var(--muted);padding:0 10px}
 kbd{font-family:var(--mono);font-size:12px;border:1px solid var(--field);border-radius:4px;padding:0 4px}
-.detail{padding:28px clamp(20px,2.6vw,36px) 56px;max-width:1560px;min-width:0}
+.detail{padding:28px clamp(20px,2.6vw,36px) 56px;max-width:2100px;min-width:0}.detail>.back{display:inline-block;margin-bottom:14px}a.q{color:inherit;text-decoration:none}a.q:hover{color:inherit}
 .cols,.lead,.side,.tail,.form{display:flex;flex-direction:column;gap:18px;min-width:0}.form{gap:16px}.cols{max-width:800px}
-.entry,.detail{container-type:inline-size}.entry{max-width:1480px}
-.alone,.diff{max-width:860px}
+.entry,.detail{container-type:inline-size}
+.alone,.diff{max-width:1100px}
 .back{align-self:flex-start;width:auto;padding:2px 0;font-size:14px;text-decoration:none}
 .box{background:var(--panel);border:1px solid var(--field);border-radius:10px;overflow:hidden;transition:border-color .15s}.box:focus-within{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .box textarea{display:block;border:0;border-radius:0;background:none;padding:10px 12px;outline:0}.box textarea[readonly]{opacity:.75}
@@ -123,7 +123,7 @@ details>summary{cursor:pointer;font-size:14px;color:var(--ink2);padding:2px 0}
 details[open]>summary{margin-bottom:10px}
 h1{margin:0;font-size:24px;font-weight:600;line-height:1.3}
 h2{margin:0;font-size:18px;font-weight:600}
-.sub{color:var(--muted);font-size:14px}.sub,.body>div:not(.row,.cmd){max-width:80ch}
+.sub{color:var(--muted);font-size:14px}.table .sub{max-width:140ch}.sub:not(.table .sub),.body>div:not(.row,.cmd){max-width:80ch}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--lift)}
 .body{display:flex;flex-direction:column;gap:10px;min-width:0}
 .plain{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
@@ -206,18 +206,30 @@ dialog textarea{font-size:17px;padding:16px 18px 10px!important;field-sizing:con
 dialog .keep{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 18px;border-top:1px solid var(--line);flex:none}dialog .keep .sub{flex:1 1 240px;font-size:12.5px;line-height:1.4}dialog .keep .btn{flex:none}
 .queue .hint{margin:0;padding:14px}.queue .hint h2{padding:0;color:var(--amber-ink);font-size:15px;display:block}.queue .hint .sub{padding:0;color:inherit;font-size:13.5px}
 .dayend{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:0 10px;font-size:13px}.dayend a{padding:2px 0}.dayend select{padding:3px 24px 3px 8px;font-size:13px}
-.people,.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,620px),1fr));gap:18px;align-items:start}.pair>section{display:flex;flex-direction:column;gap:12px;min-width:0}.pair{gap:32px 24px}.pair>section>h2,.pair>section>.row{min-height:32px}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px;align-items:start}
+/* Blocks of different height stand in columns that do not know each other's rows, so a short one leaves no hole. */
+.split,.stack{display:flex;flex-direction:column;gap:24px;min-width:0}.stack>section{display:flex;flex-direction:column;gap:12px;min-width:0}.stack>.near{margin-top:-12px}
+@media (min-width:1200px){
+  .split.even{display:grid;grid-template:"a b" auto "a c" 1fr / minmax(0,1fr) minmax(0,1fr);align-items:start}.even>:nth-child(1){grid-area:a}.even>:nth-child(2){grid-area:b}.even>:nth-child(3){grid-area:c}
+}
+@media (min-width:1360px){.split.act{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,27vw,560px);align-items:start}.act>section{order:2}}
+@media (min-width:1880px){.split.areas{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}}
+@media (min-width:2000px){.split.even:has(>:nth-child(3)){grid-template:"a b c" auto / repeat(3,minmax(0,1fr))}}
 .person{display:flex;flex-direction:column}.person>header{all:unset;display:flex;align-items:baseline;gap:10px;padding:14px 20px;border-bottom:1px solid var(--line2)}.person ul{list-style:none;margin:0;padding:0}.person li{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line2)}.person li:last-child{border:0}.person li>div:first-child{flex:1 1 320px;min-width:0}
 .claim{border-left:3px solid var(--line);padding-left:14px}.claim.off{border-color:var(--amber)}.claim .head{display:flex;gap:14px;align-items:flex-start}.claim .head>div{flex:1;min-width:0}.passage{margin-top:8px;padding:8px 12px;border-radius:8px;background:var(--line2);font-size:14px;overflow-wrap:anywhere}.passage b{display:block;font-size:12px;font-weight:600;color:var(--muted)}
 .btn.doubt[aria-pressed=true]{background:var(--amber-soft);border-color:var(--amber);color:var(--amber-ink)}
 .whole{max-height:60vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.55}
 /* The text keeps its line length. Where the entry has room, wherever it stands, what you do with it moves next to it. */
-@container (min-width:980px){
-  .cols{display:grid;grid-template:"lead side" auto "tail side" 1fr / minmax(0,1.2fr) minmax(480px,1fr);gap:18px 40px;align-items:start;max-width:none}
+@container (min-width:840px){
+  .cols{display:grid;grid-template:"lead side" auto "tail side" 1fr / minmax(0,1fr) clamp(400px,48.5%,760px);gap:18px clamp(24px,3cqw,40px);align-items:start;max-width:none}
   .cols .lead{grid-area:lead}.cols .side{grid-area:side}.cols .tail{grid-area:tail}
   @media (min-height:860px){.cols .side{position:sticky;top:28px}}
 }
 @container (min-width:1200px){.lead .text,.lead .srcs{font-size:16px}}
+/* On a large screen the background, such as the source or the page in question, gets a column of its own. */
+@container (min-width:1320px){.cols.deep{grid-template:"lead tail side" auto / minmax(0,1fr) minmax(0,1.05fr) minmax(400px,1fr)}}
+/* The list an entry comes from stays next to it where there is room. */
+@media (max-width:1439px){main.listed{display:block}main.listed .queue{display:none}main.listed .detail{border:0}}
 /* Low windows: the sections still fit without scrolling. */
 @media (min-width:1001px) and (max-height:830px){
   header{padding-top:14px;gap:12px}header .foot{padding-block:6px}nav{gap:0}nav a{padding-block:4px}nav .group{padding-block:8px 2px}.find{margin-top:-4px}
@@ -225,7 +237,7 @@ dialog .keep{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding
 /* Not enough room for the sidebar: one bar, and the sections in one line that scrolls. */
 @media (max-width:1000px){
   body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
-  header{position:static;height:auto;overflow:visible;display:grid;grid-template-columns:minmax(60px,max-content) minmax(150px,1fr) auto auto auto;align-items:center;gap:8px 10px;padding:10px 16px 0;border-right:0;border-bottom:1px solid var(--line)}
+  header{position:static;height:auto;overflow:visible;display:grid;grid-template-columns:minmax(60px,max-content) minmax(150px,1fr) auto auto;align-items:center;gap:8px 10px;padding:10px 16px 0;border-right:0;border-bottom:1px solid var(--line)}
   header .id{padding:0;line-height:1.3}header .id>div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .find{order:-1;margin:0}header .id{order:-2}.ro{grid-column:1/-1;order:1}
   nav{order:2;grid-column:1/-1;flex-direction:row;margin:0 -16px;padding:0 40px 8px 16px;overflow-x:auto;scrollbar-width:none;position:relative}
@@ -248,7 +260,7 @@ dialog .keep{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding
   .table td{padding:0;border:0}.table td:empty{display:none}.table td[data-l]::before{content:attr(data-l) " ";font-size:13px;color:var(--muted)}
   .table .t{order:-1;flex:1 1 calc(100% - 48px);min-width:0!important}.table .pick{order:-2}.table .w{flex:1 0 100%;min-width:0;overflow-wrap:anywhere}.table .end{margin-left:auto}
 
-  header{grid-template-columns:minmax(0,1fr) auto auto;padding-inline:12px}
+  header{grid-template-columns:minmax(0,1fr) auto;padding-inline:12px}
   .find{width:38px;height:38px;justify-content:center;padding:0}.find span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .strip{order:2;grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:0 -12px;padding:0 40px 8px 12px;overflow-x:auto;scrollbar-width:none;position:relative}
   nav{display:contents}.conn[hidden]{display:none}.conn{flex:none;padding:0 6px}
@@ -259,7 +271,6 @@ dialog .keep{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding
 <body>
 <header>
   <div class="id"><div class="brand" data-t="brand"></div><div class="vault" id="vaultname"></div></div>
-  <a class="btn primary" href="#/new" data-t="new"></a>
   <button class="find" id="findbtn" type="button"></button>
   <a class="ro" id="ro" href="#/setup" hidden></a>
   <div class="strip">
@@ -284,27 +295,27 @@ const I18N = {
     q_doubt:"Doubts Claude has checked", dy_title:"For today", dy_size:"Per day", dy_all:"all", dy_show:"Show everything", dy_only:"Only today’s selection", dy_more:"{n} more",
     dy_done:"That is enough for today", dy_done_t:"More will be waiting tomorrow. Nothing gets lost.", dy_inbox_1:"1 entry is ready for Claude.", dy_inbox_n:"{n} entries are ready for Claude.",
     k_read:"unread source", k_open:"question", k_care:"page behind its sources",
-    bk_title:"Good to have you back", bk_text:"You were away for {w} weeks. {n} questions are open beyond today’s selection. You can park them for a month, they come back by themselves.", bk_keep:"Due dates stay. Pages behind their sources and unread sources stay visible, too.", bk_park:"Park them for a month", bk_no:"Leave them",
+    bk_title:"Good to have you back", bk_text:"You were away for {w} weeks. Beyond today’s selection, {n} questions are still waiting. You can park them for a month, they come back by themselves.", bk_due_1:"Park 1 overdue question, too", bk_due_n:"Park {n} overdue questions, too", bk_keep:"Questions where you wait for somebody stay. Pages behind their sources and unread sources stay visible, too.", bk_park:"Park them for a month", bk_no:"Leave them",
     pk_1:"1 question parked until {d}", pk_n:"{n} questions parked until {d}", pk_back:"Bring them back",
     wt_sub:"Whom you asked, and since when. An answer is stored under the name of the person who gave it.", wt_noname:"Asked, without a name", wt_date:"Waiting for a date only", wt_none:"You are not waiting for anybody.", wt_since:"asked on {d}", wt_days_1:"for 1 day", wt_days_n:"for {n} days", wt_today:"asked today", wt_answer:"Enter the answer", wt_again:"Ask again", wt_times:"asked {n} times", q_1:"1 question", q_n:"{n} questions",
     by_who:"Who said this?", by_words:"The answer", by_you:"You", by_hint:"Leave it empty if these are your own words.", by_other:"Somebody else said this", asked_who:"Asked {who} on {d}", asked_open:"Asked on {d}",
     m_who:"Whom do you ask?", m_who_ph:"Name, as it should appear in the vault", m_remind:"may I remind you of my question from {d}?",
     db:"Doubt", db_why:"What is wrong with it?", db_why_ph:"One sentence is enough. You can also leave it empty.", db_save:"Save", db_note:"The doubt stays visible on the page, and Claude gets it as a task.",
     db_title:"Doubts", db_open:"Claude’s turn", db_checked:"checked, your turn", db_lost:"marker missing on the page", db_now:"On the page now", db_was:"Before", db_yours:"Your objection", db_noreason:"You gave no reason.", db_ask:"Is it right now?", db_settle:"Doubt settled", db_keep:"The doubt remains", db_drop:"Take the doubt back", db_more:"What is still wrong? (optional)", db_wait:"Claude looks at this when it works through the inbox. After that you decide.", db_lost_t:"The page was rewritten and no longer carries your doubt. Claude gets the task to put it back.", db_page_1:"1 doubted statement", db_page_n:"{n} doubted statements",
-    sr_here:"Probably from this passage", sr_none:"No matching passage found. Look at the whole source below.", sr_full:"The whole source, word for word", sr_own:"The original is not stored as text. This is the source page Claude wrote.", sr_cut:"The rest is not shown.",
+    sr_here:"Probably from this passage", sr_none:"No matching passage found. The whole source is on this page.", sr_full:"The whole source, word for word", sr_own:"The original is not stored as text. This is the source page Claude wrote.", sr_cut:"The rest is not shown.",
     fd_ph:"Search, or write down a thought", fd_none:"Nothing found.", fd_keep:"Keep as a thought", fd_kept:"Kept", fd_hint:"No title, no place needed. Claude finds the place later. Until then the thought is listed as not placed yet.", fd_similar:"Already there", fd_item:"Questions", fd_decision:"Decisions", fd_page:"Pages", fd_thought:"Your thoughts", fd_source:"Sources", fd_raw:"Originals", fd_of:"{a} of {b}", not_placed:"not placed yet",
     pr_sub:"Everything the cockpit does with your texts, in one place.", pr_mac:"stays on this computer", pr_out:"goes to Anthropic", pr_mail:"goes to your mail program", pr_off:"switched off",
     pr_notes:"Your notes", pr_notes_t:"The cockpit reads and writes only in your vault folder. Search and thoughts work without Claude. If commits are switched on, they stay on this computer, too.",
     pr_dict:"Dictation", pr_dict_t:"macOS turns speech into text on the device. The sound is not stored.", pr_local:"Smooth and write, on the Mac", pr_local_t:"The language model of macOS gets the text and does the wording.",
     pr_smooth:"Smooth, with Claude", pr_smooth_t:"Your text and the titles of up to 150 pages, so that names are spelled right. Titles can contain names of customers.", pr_write:"Write email, with Claude", pr_write_t:"Your notes, the question with its background, and your name as the sender.",
-    pr_check:"Vault check", pr_check_t:"Runs `{c}` in your vault for each question. Claude reads the pages it needs for the answer. Starts only when you click.", pr_code:"Claude Code", pr_code_t:"Reads pages and sources while it works in your vault. Starts only when you start it. What it reads is not listed below, and the switch below does not affect it.",
+    pr_check:"Vault check", pr_check_t:"Runs `{c}` in your vault for each question. Claude reads the pages it needs for the answer. Starts only when you click.", pr_code:"Claude Code", pr_code_t:"Reads pages and sources while it works in your vault. Starts only when you start it. What it reads is not in the list of what was sent, and the switch does not affect it.",
     pr_mails:"Ask someone", pr_mails_t:"The cockpit only prepares a draft. You send it yourself.",
     pr_sent:"Last sent by the cockpit", pr_sent_t:"When and how much, never the text. The list is kept in `.vault-cockpit` in your vault.", pr_none:"Nothing so far.", pr_t_smooth:"Smoothed", pr_t_mail:"Email written", pr_t_check:"Vault check", pr_chars:"{n} characters", pr_titles:"{n} page titles", pr_qs:"{n} questions",
     pr_turn_off:"Switch Claude off in the cockpit", pr_turn_on:"Switch Claude on in the cockpit", pr_is_off:"Claude is switched off here. The cockpit sends nothing.",
     d_waiting:"Whom you asked, and since when.", d_privacy:"Which texts leave this computer, and when.",
     st_parked:"parked", back:"← Back", db_save_rest:"Save, and mark the rest as read", db_rest:"Only the doubted statement counts as read. The others stay unread.", w_thought:"your thought, if you write one", w_doubt:"your doubt", rd_done:"You have read this source.", fd_all:"Show all {n}", fd_writes:"Saved as a new file in {p}.",
     dy_checked_1:"Claude checked a doubt, it is your turn.", dy_checked_n:"Claude checked {n} doubts, it is your turn.", dy_due_1:"1 more question is due.", dy_due_n:"{n} more questions are due.",
-    ck_off:"Claude is switched off in the cockpit, so the check cannot run.", pg_text:"The text of this page", pg_open:"Open questions about this page", m_hello_who:"Hello {who},", tx_none:"This file is not there.",
+    ck_off:"Claude is switched off in the cockpit, so the check cannot run.", pg_text:"The text of this page", pg_now:"What the wiki says now: {p}", pg_open:"Open questions about this page", m_hello_who:"Hello {who},", tx_none:"This file is not there.",
     brand:"Vault Cockpit", new:"New entry", open:"Questions", decisions:"Decisions", inbox:"Inbox for Claude", triage:"Suggestions",
     today:"Today", today_n:"{n} entries need you", today_1:"1 entry needs you", q_due:"Due", q_dec:"Decisions to review", q_sugg:"Suggested by Claude", q_open:"Open, oldest first",
     more:"All {n} open questions", all_done:"Nothing needs you today", next_due:"The next follow-up is on {d}.", keys:"next and previous, ", keys2:"save",
@@ -372,7 +383,7 @@ const I18N = {
     s_unread:"Mark unread sources", s_unread_y:"Signals you have not read appear under Reading.", s_unread_n:"Set `unread_marker` in `cockpit.json`, for example `[unread]`, and let Claude add it to what you have not read.",
     s_check:"Set up the vault check", s_check_y:"Your fixed questions are ready.", 
     h_daily:"Every day",
-    d_today:"Start here. The list holds what needs you, the most urgent first.", d_inbox:"What you handed over, for Claude to work in.", d_decisions:"What you decided, why, and when to look at it again.", d_triage:"Claude thinks these questions are settled. You confirm or keep them.", d_knowledge:"Which areas are getting old, and what changed in the wiki.", d_reading:"Sources Claude took in and you have not read. Add your own thought.", d_check:"Does Claude find the right page for your fixed questions?",
+    d_today:"Start here. The list holds what needs you, the most urgent first.", d_inbox:"What you handed over, for Claude to work in.", d_decisions:"What you decided, why, and when to look at it again.", d_open:"All questions. The filter “Suggestions” shows the ones Claude thinks are settled.", d_knowledge:"Which areas are getting old, and what changed in the wiki.", d_reading:"Sources Claude took in and you have not read. Add your own thought.", d_check:"Does Claude find the right page for your fixed questions?",
     h_rules:"What you can rely on", r1:"Your words are stored exactly as you wrote them.", r2:"Only you close questions and decide. Claude can only suggest.", r3:"The cockpit keeps everything as plain Markdown files on your computer. If a check fails, nothing is written.",
     th_auto:"Theme: system", th_light:"Theme: light", th_dark:"Theme: dark", sections:"Sections", files:"files",
     search:"Search", all:"All", status:"Status", domain:"Domain", owner:"Owner", age:"Age",
@@ -412,7 +423,7 @@ const I18N = {
     a_withdraw:"Withdraw", a_withdraw_d:"no successor",
     new_title:"Title of the new version", confirm_triggers:"Also confirm the “review when” triggers",
     review_hint:"Review hint", 
-    tri_title:"Suggestions by Claude", tri_sub:"Claude proposes, you decide. Closed items are kept, never deleted.",
+    tri_sub:"Claude proposes, you decide. Closed items are kept, never deleted.",
     sg_done:"probably done", sg_stale:"stale", sg_duplicate:"duplicate",
     claude_reason:"Claude’s reason", your_verdict:"Your verdict",
     v_keep:"keep open", v_done:"close as done", v_stale:"close as stale", v_duplicate:"duplicate",
@@ -431,27 +442,27 @@ const I18N = {
     q_doubt:"Zweifel, von Claude geprüft", dy_title:"Für heute", dy_size:"Pro Tag", dy_all:"alle", dy_show:"Alles anzeigen", dy_only:"Nur die Auswahl für heute", dy_more:"Noch {n}",
     dy_done:"Das reicht für heute", dy_done_t:"Morgen geht es weiter. Es geht nichts verloren.", dy_inbox_1:"1 Eintrag liegt für Claude bereit.", dy_inbox_n:"{n} Einträge liegen für Claude bereit.",
     k_read:"ungelesene Quelle", k_open:"Frage", k_care:"Seite hinter ihren Quellen",
-    bk_title:"Schön, dass du wieder da bist", bk_text:"Du warst {w} Wochen nicht hier. Außer der Auswahl für heute sind {n} Fragen offen. Du kannst sie einen Monat parken, danach kommen sie von selbst wieder.", bk_keep:"Fristen bleiben stehen. Auch veraltete Seiten und ungelesene Quellen bleiben sichtbar.", bk_park:"Einen Monat parken", bk_no:"So lassen",
+    bk_title:"Schön, dass du wieder da bist", bk_text:"Du warst {w} Wochen nicht hier. Außer der Auswahl für heute warten noch {n} Fragen. Du kannst sie einen Monat parken, danach kommen sie von selbst wieder.", bk_due_1:"Auch 1 überfällige Frage parken", bk_due_n:"Auch {n} überfällige Fragen parken", bk_keep:"Fragen, bei denen du auf jemanden wartest, bleiben stehen. Auch veraltete Seiten und ungelesene Quellen bleiben sichtbar.", bk_park:"Einen Monat parken", bk_no:"So lassen",
     pk_1:"1 Frage geparkt bis {d}", pk_n:"{n} Fragen geparkt bis {d}", pk_back:"Zurückholen",
     wt_sub:"Wen du gefragt hast, und seit wann. Eine Antwort wird unter dem Namen der Person gespeichert, die sie gegeben hat.", wt_noname:"Nachgefragt, ohne Namen", wt_date:"Wartet nur auf ein Datum", wt_none:"Du wartest auf niemanden.", wt_since:"gefragt am {d}", wt_days_1:"seit 1 Tag", wt_days_n:"seit {n} Tagen", wt_today:"heute gefragt", wt_answer:"Antwort eintragen", wt_again:"Nachfassen", wt_times:"{n}-mal gefragt", q_1:"1 Frage", q_n:"{n} Fragen",
     by_who:"Wer hat das gesagt?", by_words:"Die Antwort", by_you:"Du", by_hint:"Leer lassen, wenn es deine eigenen Worte sind.", by_other:"Das hat jemand anderes gesagt", asked_who:"{who} am {d} gefragt", asked_open:"Am {d} nachgefragt",
     m_who:"Wen fragst du?", m_who_ph:"Name, wie er im Vault stehen soll", m_remind:"darf ich an meine Frage vom {d} erinnern?",
     db:"Zweifel", db_why:"Was stimmt daran nicht?", db_why_ph:"Ein Satz genügt. Du kannst es auch leer lassen.", db_save:"Speichern", db_note:"Der Zweifel bleibt auf der Seite sichtbar, und Claude bekommt ihn als Auftrag.",
     db_title:"Zweifel", db_open:"Claude ist dran", db_checked:"geprüft, du bist dran", db_lost:"Vermerk fehlt auf der Seite", db_now:"Steht jetzt auf der Seite", db_was:"Vorher", db_yours:"Dein Einwand", db_noreason:"Du hast keinen Grund genannt.", db_ask:"Stimmt es jetzt?", db_settle:"Zweifel geklärt", db_keep:"Zweifel bleibt", db_drop:"Zweifel zurücknehmen", db_more:"Was stimmt noch nicht? (optional)", db_wait:"Claude sieht sich das an, wenn es die Inbox abarbeitet. Danach entscheidest du.", db_lost_t:"Die Seite wurde umgeschrieben und trägt deinen Zweifel nicht mehr. Claude hat den Auftrag, ihn wieder einzutragen.", db_page_1:"1 bezweifelte Aussage", db_page_n:"{n} bezweifelte Aussagen",
-    sr_here:"Vermutlich aus dieser Stelle", sr_none:"Keine passende Stelle gefunden. Unten steht die ganze Quelle.", sr_full:"Die ganze Quelle im Wortlaut", sr_own:"Das Original liegt nicht als Text vor. Das ist die Quellen-Seite, die Claude geschrieben hat.", sr_cut:"Der Rest wird nicht angezeigt.",
+    sr_here:"Vermutlich aus dieser Stelle", sr_none:"Keine passende Stelle gefunden. Die ganze Quelle steht auf dieser Seite.", sr_full:"Die ganze Quelle im Wortlaut", sr_own:"Das Original liegt nicht als Text vor. Das ist die Quellen-Seite, die Claude geschrieben hat.", sr_cut:"Der Rest wird nicht angezeigt.",
     fd_ph:"Suchen oder einen Gedanken festhalten", fd_none:"Nichts gefunden.", fd_keep:"Als Gedanken festhalten", fd_kept:"Festgehalten", fd_hint:"Titel und Ort sind nicht nötig. Claude ordnet den Gedanken später ein. Bis dahin steht er als „noch nicht eingeordnet“ in der Inbox.", fd_similar:"Schon vorhanden", fd_item:"Fragen", fd_decision:"Entscheidungen", fd_page:"Seiten", fd_thought:"Deine Gedanken", fd_source:"Quellen", fd_raw:"Originale", fd_of:"{a} von {b}", not_placed:"noch nicht eingeordnet",
     pr_sub:"Was das Cockpit mit deinen Texten macht, an einer Stelle.", pr_mac:"bleibt auf diesem Rechner", pr_out:"geht an Anthropic", pr_mail:"geht an dein Mailprogramm", pr_off:"ausgeschaltet",
     pr_notes:"Deine Notizen", pr_notes_t:"Das Cockpit liest und schreibt nur in deinem Vault-Ordner. Suche und Gedanken kommen ohne Claude aus. Sind Commits eingeschaltet, bleiben auch sie auf diesem Rechner.",
     pr_dict:"Diktieren", pr_dict_t:"macOS wandelt die Sprache auf dem Gerät in Text um. Der Ton wird nicht gespeichert.", pr_local:"Glätten und Formulieren, lokal", pr_local_t:"Das Sprachmodell von macOS bekommt den Text und formuliert.",
     pr_smooth:"Glätten, mit Claude", pr_smooth_t:"Dein Text und die Titel von bis zu 150 Seiten, damit Namen stimmen. Titel können Namen von Kunden enthalten.", pr_write:"E-Mail formulieren, mit Claude", pr_write_t:"Deine Stichworte, die Frage mit ihrem Hintergrund und dein Name als Absender.",
-    pr_check:"Vault-Test", pr_check_t:"Führt für jede Frage `{c}` in deinem Vault aus. Claude liest dafür die Seiten, die es für die Antwort braucht. Startet nur auf deinen Klick.", pr_code:"Claude Code", pr_code_t:"Liest Seiten und Quellen, während es in deinem Vault arbeitet. Startet nur, wenn du es startest. Was es liest, steht nicht in der Liste unten, und der Schalter unten gilt dafür nicht.",
+    pr_check:"Vault-Test", pr_check_t:"Führt für jede Frage `{c}` in deinem Vault aus. Claude liest dafür die Seiten, die es für die Antwort braucht. Startet nur auf deinen Klick.", pr_code:"Claude Code", pr_code_t:"Liest Seiten und Quellen, während es in deinem Vault arbeitet. Startet nur, wenn du es startest. Was es liest, steht nicht in der Liste des Gesendeten, und der Schalter gilt dafür nicht.",
     pr_mails:"Nachfragen", pr_mails_t:"Das Cockpit bereitet nur einen Entwurf vor. Abschicken musst du ihn selbst.",
     pr_sent:"Zuletzt vom Cockpit gesendet", pr_sent_t:"Wann und wie viel, nie der Text. Die Liste liegt unter `.vault-cockpit` in deinem Vault.", pr_none:"Bisher nichts.", pr_t_smooth:"Geglättet", pr_t_mail:"E-Mail formuliert", pr_t_check:"Vault-Test", pr_chars:"{n} Zeichen", pr_titles:"{n} Seitentitel", pr_qs:"{n} Fragen",
     pr_turn_off:"Claude im Cockpit ausschalten", pr_turn_on:"Claude im Cockpit einschalten", pr_is_off:"Claude ist hier ausgeschaltet. Das Cockpit sendet nichts.",
     d_waiting:"Wen du gefragt hast, und seit wann.", d_privacy:"Welche Texte diesen Rechner verlassen, und wann.",
     st_parked:"geparkt", back:"← Zurück", db_save_rest:"Speichern und den Rest als gelesen markieren", db_rest:"Nur die angezweifelte Aussage gilt als gelesen. Die anderen bleiben ungelesen.", w_thought:"dein Gedanke, falls du einen schreibst", w_doubt:"dein Zweifel", rd_done:"Diese Quelle hast du gelesen.", fd_all:"Alle {n} anzeigen", fd_writes:"Wird als neue Datei unter {p} gespeichert.",
     dy_checked_1:"Claude hat einen Zweifel geprüft, jetzt bist du dran.", dy_checked_n:"Claude hat {n} Zweifel geprüft, jetzt bist du dran.", dy_due_1:"1 weitere Frage ist fällig.", dy_due_n:"{n} weitere Fragen sind fällig.",
-    ck_off:"Claude ist im Cockpit ausgeschaltet, deshalb kann der Test nicht laufen.", pg_text:"Der Text dieser Seite", pg_open:"Offene Fragen zu dieser Seite", m_hello_who:"Hallo {who},", tx_none:"Diese Datei gibt es nicht.",
+    ck_off:"Claude ist im Cockpit ausgeschaltet, deshalb kann der Test nicht laufen.", pg_text:"Der Text dieser Seite", pg_now:"Das steht jetzt im Wiki: {p}", pg_open:"Offene Fragen zu dieser Seite", m_hello_who:"Hallo {who},", tx_none:"Diese Datei gibt es nicht.",
     brand:"Vault Cockpit", new:"Neuer Eintrag", open:"Fragen", decisions:"Entscheidungen", inbox:"Inbox für Claude", triage:"Vorschläge",
     today:"Heute", today_n:"{n} Einträge brauchen dich", today_1:"1 Eintrag braucht dich", q_due:"Fällig", q_dec:"Entscheidungen prüfen", q_sugg:"Von Claude vorgeschlagen", q_open:"Offen, älteste zuerst",
     more:"Alle {n} offenen Fragen", all_done:"Heute wartet nichts auf dich", next_due:"Die nächste Wiedervorlage ist am {d}.", keys:"weiter und zurück, ", keys2:"speichern",
@@ -519,7 +530,7 @@ const I18N = {
     s_unread:"Ungelesenes kennzeichnen", s_unread_y:"Was du noch nicht gelesen hast, erscheint unter „Lesen“.", s_unread_n:"Trage in `cockpit.json` einen `unread_marker` ein, zum Beispiel `[nicht gelesen]`, und lass Claude damit kennzeichnen, was du nicht gelesen hast.",
     s_check:"Vault-Test einrichten", s_check_y:"Deine festen Fragen sind bereit.", 
     h_daily:"Jeden Tag",
-    d_today:"Hier fängst du an. Die Liste enthält, was dich braucht, das Dringendste zuerst.", d_inbox:"Was du übergeben hast und Claude einarbeitet.", d_decisions:"Was du entschieden hast, warum, und wann du es wieder ansehen willst.", d_triage:"Diese Fragen hält Claude für erledigt. Du bestätigst oder behältst sie.", d_knowledge:"Welche Bereiche alt werden, und was sich im Wiki geändert hat.", d_reading:"Quellen, die Claude eingearbeitet hat und du noch nicht gelesen hast. Ergänze deinen eigenen Gedanken.", d_check:"Findet Claude zu deinen festen Fragen die richtige Seite?",
+    d_today:"Hier fängst du an. Die Liste enthält, was dich braucht, das Dringendste zuerst.", d_inbox:"Was du übergeben hast und Claude einarbeitet.", d_decisions:"Was du entschieden hast, warum, und wann du es wieder ansehen willst.", d_open:"Alle Fragen. Der Filter „Vorschläge“ zeigt die, die Claude für erledigt hält.", d_knowledge:"Welche Bereiche alt werden, und was sich im Wiki geändert hat.", d_reading:"Quellen, die Claude eingearbeitet hat und du noch nicht gelesen hast. Ergänze deinen eigenen Gedanken.", d_check:"Findet Claude zu deinen festen Fragen die richtige Seite?",
     h_rules:"Worauf du dich verlassen kannst", r1:"Deine Worte werden genau so gespeichert, wie du sie schreibst.", r2:"Nur du schließt Fragen und entscheidest. Claude kann nur vorschlagen.", r3:"Das Cockpit speichert alles als einfache Markdown-Dateien auf deinem Rechner. Schlägt eine Prüfung fehl, wird nichts geschrieben.",
     th_auto:"Darstellung: System", th_light:"Darstellung: hell", th_dark:"Darstellung: dunkel", sections:"Bereiche", files:"Dateien",
     search:"Suchen", all:"Alle", status:"Status", domain:"Domäne", owner:"Owner", age:"Alter",
@@ -559,7 +570,7 @@ const I18N = {
     a_withdraw:"Zurücknehmen", a_withdraw_d:"ohne Nachfolger",
     new_title:"Titel der neuen Fassung", confirm_triggers:"„Neu prüfen, wenn“-Auslöser mit bestätigen",
     review_hint:"Prüfhinweis", 
-    tri_title:"Vorschläge von Claude prüfen", tri_sub:"Claude schlägt vor, du entscheidest. Geschlossene Punkte bleiben erhalten, nichts wird gelöscht.",
+    tri_sub:"Claude schlägt vor, du entscheidest. Geschlossene Punkte bleiben erhalten, nichts wird gelöscht.",
     sg_done:"vermutlich erledigt", sg_stale:"veraltet", sg_duplicate:"doppelt",
     claude_reason:"Begründung von Claude", your_verdict:"Dein Urteil",
     v_keep:"offen lassen", v_done:"als erledigt schließen", v_stale:"als veraltet schließen", v_duplicate:"doppelt",
@@ -764,9 +775,9 @@ const ICON = {
 };
 function nav(route){
   const Q = queue(), hints = S.decisions.filter(d=>d.hints.length).length;
-  const G = [["g_you", [["#/","today",Q.need], ["#/open","open",S.items.filter(isOpen).length], ["#/triage","triage",S.items.filter(i=>isLive(i)&&i.suggestion).length], ["#/waiting","waiting",S.items.filter(i=>i.asked).length], ["#/decisions","decisions",hints]]],
+  const G = [["g_you", [["#/","today",Q.need], ["#/open","open",S.items.filter(isOpen).length], ["#/waiting","waiting",S.items.filter(i=>i.asked).length], ["#/decisions","decisions",hints]]],
              ["g_wiki", [["#/knowledge","knowledge",S.stale_total], ["#/reading","reading",S.reading.length+S.doubts.filter(d=>d.state==="checked").length], ["#/structure","structure",S.cleanup]]],
-             ["g_claude", [["#/inbox","inbox",inboxCount()], ["#/check","check",0], ["#/privacy","privacy",0]]]];
+             ["g_claude", [["#/inbox","inbox",inboxCount()], ["#/privacy","privacy",0]]]];
   const c = S.config.readonly ? null : claude();
   $("#nav").innerHTML = G.map(([g,L]) => `<div class="group">${esc(t(g))}</div>` + L.map(([h,k,n]) => `<a href="${h}" ${route===k?'class="on" aria-current="page"':""}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg><span class="grow">${esc(t(k))}</span>${n?`<span class="n">${n}</span>`:""}</a>`).join("")).join("");
   showSection();
@@ -774,7 +785,6 @@ function nav(route){
   link.title = t(c?.state === "connected" ? "cl_on" : "cl_off"); link.innerHTML = `<i></i><span>${esc(link.title)}</span>`;
   $("#nav").setAttribute("aria-label", t("sections"));
   $("#ro").hidden = !S.config.readonly; $("#ro").textContent = t("ro_note");
-  $("header > .btn").hidden = S.config.readonly;
   $("#vaultname").textContent = S.config.vault_name;
   document.querySelectorAll("[data-t]").forEach(e => e.textContent = t(e.dataset.t));
   const label = (id, text) => { $(id).title = text; $(id).setAttribute("aria-label", text); };
@@ -845,9 +855,11 @@ function away(){
   return ageDays(v.from);
 }
 const toPark = Q => Q.open.filter(i => i.status==="open" && !(Q.keys || recall(mine("vc-day"))?.keys || []).includes("item:"+i.id));
+// Overdue as well, but only if nobody else owes the answer.
+const overdue = Q => S.items.filter(i => i.due_now && !i.parked && !i.asked && !(Q.keys || recall(mine("vc-day"))?.keys || []).includes("item:"+i.id));
 function backAgain(Q){
-  const d = away(), n = toPark(Q).length;
-  return d < 21 || n <= 3 || S.config.readonly ? "" : `<section class="hint"><h2>${esc(t("bk_title"))}</h2><div class="sub">${esc(t("bk_text",{w:Math.floor(d/7),n}))}</div><div class="sub">${esc(t("bk_keep"))}</div>
+  const d = away(), late = overdue(Q).length, n = toPark(Q).length + late;
+  return d < 21 || n <= 3 || S.config.readonly ? "" : `<section class="hint"><h2>${esc(t("bk_title"))}</h2><div class="sub">${esc(t("bk_text",{w:Math.floor(d/7),n}))}</div><div class="sub">${esc(t("bk_keep"))}</div>${late?`<label class="row sub" style="gap:6px;flex-wrap:nowrap"><input type="checkbox" id="parkdue" ${UI.parkDue?"checked":""}>${esc(plural("bk_due",late))}</label>`:""}
     <div class="row"><button type="button" class="btn small" id="park">${esc(t("bk_park"))}</button><button type="button" class="btn small" id="nopark">${esc(t("bk_no"))}</button></div><div class="errslot"></div></section>`;
 }
 function parkedNote(){
@@ -872,7 +884,8 @@ function bindDay(){
   $("#size")?.addEventListener("change", e => { keepDraft(); keep("vc-size", +e.target.value); store(mine("vc-day")); UI.whole = false; render(); });
   $("#daymore")?.addEventListener("click", () => { keep(mine("vc-day"), {date:S.today, keys:[...Q.keys, ...Q.rest.slice(0, daySize()).map(e => e.key)]}); render(); });
   const settled = () => keep(mine("vc-seen"), {date:S.today, from:S.today});
-  $("#park")?.addEventListener("click", e => act(e.target, "park", {ids:toPark(Q).map(i => i.id), due:inDays(30)}, settled));
+  $("#park")?.addEventListener("click", e => act(e.target, "park", {ids:[...toPark(Q), ...(UI.parkDue ? overdue(Q) : [])].map(i => i.id), due:inDays(30)}, settled));
+  $("#parkdue")?.addEventListener("change", e => { UI.parkDue = e.target.checked; });
   $("#nopark")?.addEventListener("click", () => { settled(); render(); });
   bindParked();
 }
@@ -929,27 +942,32 @@ document.addEventListener("keydown", e => {
 });
 
 // ---------- open items ----------
+const suggested = () => S.items.filter(i => i.suggestion && isLive(i));
+function filtered(){
+  const F = UI.filter, q = F.q.trim().toLowerCase();
+  return (F.status==="sugg" ? suggested() : S.items).filter(i =>
+    (!F.status || F.status==="sugg" || (F.status==="due" ? i.due_now : F.status==="open" ? isOpen(i) : i.status===F.status)) &&
+    (!F.domain || i.domain===F.domain) && (!F.owner || i.owner===F.owner) &&
+    (!F.age || ageDays(i.created) > +F.age) &&
+    (!q || (i.id+" "+i.title+" "+i.text+" "+i.pages.join(" ")+" "+i.origin+" "+(i.asked?.who||"")+" "+(i.last_answer?.by||"")).toLowerCase().includes(q)));
+}
+const addNew = () => S.config.readonly ? "" : `<a class="btn small" href="#/new">${esc(t("new"))}</a>`;
 function viewList(){
   const F = UI.filter, items = S.items;
   const domains = [...new Set(items.map(i=>i.domain).filter(Boolean))].sort();
   const owners = [...new Set(items.map(i=>i.owner).filter(Boolean))].sort();
-  const q = F.q.trim().toLowerCase();
-  const rows = items.filter(i =>
-    (!F.status || (F.status==="due" ? i.due_now : F.status==="open" ? isOpen(i) : i.status===F.status)) &&
-    (!F.domain || i.domain===F.domain) && (!F.owner || i.owner===F.owner) &&
-    (!F.age || ageDays(i.created) > +F.age) &&
-    (!q || (i.id+" "+i.title+" "+i.text+" "+i.pages.join(" ")+" "+i.origin+" "+(i.asked?.who||"")+" "+(i.last_answer?.by||"")).toLowerCase().includes(q)));
+  const rows = filtered(), sugg = suggested().length;
   const opt = (v, cur, label) => `<option value="${esc(v)}" ${v===cur?"selected":""}>${esc(label)}</option>`;
   return `
-  <h1>${esc(t("open"))}</h1>
-  <div class="chips">${[["open",items.filter(isOpen).length],["due",items.filter(i=>i.due_now).length],["waiting",items.filter(i=>i.status==="waiting").length],["answered",items.filter(i=>i.status==="answered").length],["discarded",items.filter(i=>i.status==="discarded").length],["duplicate",items.filter(i=>i.status==="duplicate").length],["",items.length]].map(([k,n])=>`<button type="button" class="${F.status===k?"on":""}" aria-pressed="${F.status===k}" data-fs="${k}">${esc(k==="due"?t("due"):k?t("st_"+k):t("all"))} ${n}</button>`).join("")}</div>
+  <div class="row"><h1 class="grow">${esc(t("open"))}</h1>${addNew()}</div>
+  <div class="chips">${[["open",items.filter(isOpen).length],["due",items.filter(i=>i.due_now).length],...(sugg || F.status==="sugg" ? [["sugg",sugg]] : []),["waiting",items.filter(i=>i.status==="waiting").length],["answered",items.filter(i=>i.status==="answered").length],["discarded",items.filter(i=>i.status==="discarded").length],["duplicate",items.filter(i=>i.status==="duplicate").length],["",items.length]].map(([k,n])=>`<button type="button" class="${F.status===k?"on":""}" aria-pressed="${F.status===k}" data-fs="${k}">${esc(k==="due"?t("due"):k==="sugg"?t("triage"):k?t("st_"+k):t("all"))} ${n}</button>`).join("")}</div>
   <div class="row filters">
     <input type="search" id="fq" placeholder="${esc(t("search"))}" aria-label="${esc(t("search"))}" value="${esc(F.q)}">
     <select id="fdomain" aria-label="${esc(t("domain"))}">${opt("",F.domain,t("domain")+": "+t("all"))}${domains.map(d=>opt(d,F.domain,d)).join("")}</select>
     <select id="fowner" aria-label="${esc(t("owner"))}">${opt("",F.owner,t("owner")+": "+t("all"))}${owners.map(d=>opt(d,F.owner,d)).join("")}</select>
     <select id="fage" aria-label="${esc(t("age"))}">${opt("",F.age,t("any_age"))}${opt("30",F.age,t("older30"))}${opt("90",F.age,t("older90"))}</select>
   </div>
-  <div class="panel scroll">${rows.length ? `<table class="table">
+  ${F.status==="sugg" ? suggestions(rows) : `<div class="panel scroll">${rows.length ? `<table class="table">
     <thead><tr><th>${esc(t("id"))}</th><th>${esc(t("item"))}</th><th class="hide-s">${esc(t("pages"))}</th><th class="hide-s">${esc(t("domain"))}</th><th>${esc(t("since"))}</th><th class="hide-s">${esc(t("owner"))}</th><th></th></tr></thead>
     <tbody>${rows.map(i => `<tr class="click" data-go="#/item/${esc(i.id)}">
       <td class="mono nowrap">${esc(i.id)}</td>
@@ -959,7 +977,7 @@ function viewList(){
       <td class="nowrap"><span class="mono">${ageDays(i.created)}</span> ${esc(t("days"))}</td>
       <td class="hide-s">${esc(i.owner)}</td>
       <td class="nowrap end">${isLive(i)?`<a class="btn small" href="#/item/${esc(i.id)}">${esc(t("answer"))}</a>`:""}</td>
-    </tr>`).join("")}</tbody></table>` : `<div class="empty">${md(items.length ? t("nothing") : t("no_items"))}</div>`}</div>`;
+    </tr>`).join("")}</tbody></table>` : `<div class="empty">${md(items.length ? t("nothing") : t("no_items"))}</div>`}</div>`}`;
 }
 function bindList(){
   const F = UI.filter;
@@ -968,18 +986,26 @@ function bindList(){
   for (const [id,k] of [["#fdomain","domain"],["#fowner","owner"],["#fage","age"]])
     $(id).addEventListener("change", e => { F[k] = e.target.value; render(); });
   document.querySelectorAll("[data-fs]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); F.status = a.dataset.fs; render(); }));
+  bindTriage();
 }
 
 // Back to the page one came from, for example the search on any page or the list of people one waits for.
 const backTo = h => UI.back || h, backLink = (h, k) => `<a id="back" class="back" href="${esc(backTo(h))}">${esc(t(UI.back && UI.back !== h ? "back" : k))}</a>`;
+// An entry with the list it comes from beside it (shown from 1440 px on).
+const beside = (title, href, rows, back, body) => `<div class="queue" id="list"><div class="row" style="justify-content:space-between"><h1>${esc(title)}</h1><a href="${esc(href)}" class="sub">${esc(t("all"))}</a></div>
+  <ul>${rows.slice(0,200).map(([h, x, m, on]) => `<li><a class="q ${on?"on":""}" ${on?'aria-current="true"':""} href="${esc(h)}">${esc(x)}${m?`<span class="m">${esc(m)}</span>`:""}</a></li>`).join("")}</ul></div>
+  <div class="detail">${back}${body}</div>`;
+// Background that is open from the start where it has a place beside the text.
+const roomy = () => innerWidth >= (isToday() ? 1440 : 1200) ? "open" : "";
+const withItems = (id, back, body) => { const L = filtered(), rows = L.some(i => i.id===id) ? L : S.items.filter(i => isOpen(i) || i.id===id);
+  return beside(t("open"), "#/open", rows.map(i => ["#/item/"+i.id, i.title, [i.due_now ? t("due")+" "+fmtDate(i.due) : i.status==="open" ? "" : t("st_"+stOf(i)), i.pages[0] || i.domain].filter(Boolean).join(", "), i.id===id]), back, body); };
 function viewItem(arg){
   const [id, tab] = arg.split("/");
   const i = S.items.find(x => x.id === id);
   if (tab && !UI.itemTab) UI.itemTab = tab;
-  return `${backLink("#/open", "back_list")}
-  ${i ? `<div class="entry">${entry(i)}</div>` : `<div class="empty">${esc(t("nothing"))}</div>`}`;
+  return withItems(id, backLink("#/open", "back_list"), i ? entry(i) : `<div class="empty">${esc(t("nothing"))}</div>`);
 }
-const cols = (lead, side, tail) => `<div class="cols"><div class="lead">${lead}</div><div class="side">${side}</div><div class="tail">${tail}</div></div>`;
+const cols = (lead, side, tail, deep) => `<div class="cols ${deep?"deep":""}"><div class="lead">${lead}</div><div class="side">${side}</div><div class="tail">${tail}</div></div>`;
 function entry(i){
   const live = isLive(i), tab = UI.itemTab || "answer";
   const tabs = ["answer","ask","later","discard","dup"].map(k => `<button type="button" class="${tab===k?"on":""}" aria-pressed="${tab===k}" data-tab="${k}">${esc(t(k))}</button>`).join("");
@@ -999,7 +1025,8 @@ function entry(i){
     ${live ? `<div class="chips">${tabs}</div><div id="tabbody">${itemTab(i, tab)}</div>` :
       `<div class="row">${stChip(i.status)}<button class="btn" type="button" id="reopen">${esc(t("reopen"))}</button></div><div class="errslot"></div>`}
   </section>`, `
-  <details id="more" ${UI.more?"open":""}><summary>${esc(t("more_info"))}</summary>
+  ${i.pages.length?pageOf(i.pages[0]):""}
+  <details id="more" ${UI.more ?? roomy() ? "open" : ""}><summary>${esc(t("more_info"))}</summary>
     <section style="display:flex;flex-direction:column;gap:12px">
       <div class="history" style="display:flex;flex-direction:column;gap:6px">${i.history.map(h => { const m = h.match(/^(\d{4}-\d{2}-\d{2})\s+(.*)$/); return `<div><span class="d">${esc(m?fmtDate(m[1]):"")}</span><span style="overflow-wrap:anywhere">${md(m?m[2]:h)}</span></div>`; }).join("")}</div>
       <div class="sub" style="overflow-wrap:anywhere">${i.origin?`${esc(t("origin"))}: ${esc(i.origin)}<br>`:""}<span class="mono" style="font-size:12px">${[i.path,...i.sources].map(esc).join("<br>")}</span></div>
@@ -1008,7 +1035,7 @@ function entry(i){
         <datalist id="owners">${[S.config.owner_default,...S.config.owners].map(o=>`<option value="${esc(o)}">`).join("")}</datalist>
         <button class="btn small" type="button" id="setown">${esc(t("set_owner"))}</button></div>
       <div class="errslot"></div>
-    </section></details>`);
+    </section></details>`, true);
 }
 function itemTab(i, tab){
   const raw = `<div><span class="add">${esc(t("new_raw"))}</span>  RAW/…/${esc(S.today)}-${esc(i.id.toLowerCase())}.md</div>`;
@@ -1086,7 +1113,7 @@ function bindItem(id){
   $("#mailapp")?.addEventListener("click", async e => { const at = $("#f .duo").getBoundingClientRect(); NATIVE.mail = await mac({do:"mailapp", x:String(at.left), y:String(at.bottom + 4)}); const b = $("#f .duo [type=submit]"); if (b) b.textContent = goMail(); });
   $("#other")?.addEventListener("click", () => { keepDraft(); UI.other = id; render(); $("#by")?.focus(); });
   $("#m-to")?.addEventListener("change", e => { const w = $("#m-who"); if (!w.value.trim()) w.value = nameOf(e.target.value); });
-  $("#more")?.addEventListener("toggle", e => { UI.more = e.target.open; });
+  $("#more>summary")?.addEventListener("click", () => { UI.more = !$("#more").open; });
   $("#setown")?.addEventListener("click", e => act(e.target, `items/${id}/owner`, {owner: $("#own").value}));
   $("#reopen")?.addEventListener("click", e => act(e.target, `items/${id}/reopen`, {}));
   const f = $("#f"); if (!f) return;
@@ -1117,12 +1144,14 @@ function viewWaiting(){
   const G = [...by.values()].sort((a,b) => !a[0].asked.who - !b[0].asked.who);
   const where = i => [i.domain, ...i.pages.slice(0,2)].filter(Boolean).join(", ");
   const long = i => { const n = ageDays(i.asked.since); return n ? plural("wt_days", n) : t("wt_today"); };
-  return `<div><h1>${esc(t("waiting"))}</h1><div class="sub">${esc(t("wt_sub"))}</div></div>
-  ${G.length ? `<div class="people">` + G.map(L => `<section class="panel person"><header><h2>${esc(L[0].asked.who || t("wt_noname"))}</h2><span class="sub">${esc(plural("q",L.length))}</span></header><ul>${L.map(i => `<li>
+  const person = L => `<section class="panel person"><header><h2>${esc(L[0].asked.who || t("wt_noname"))}</h2><span class="sub">${esc(plural("q",L.length))}</span></header><ul>${L.map(i => `<li>
     <div><a href="#/item/${esc(i.id)}">${esc(i.title)}</a><div class="sub">${[where(i), t("wt_since",{d:fmtDate(i.asked.since)}), i.asked.times>1?t("wt_times",{n:i.asked.times}):"", t("wait_until",{d:fmtDate(i.due)})].filter(Boolean).map(esc).join(" · ")}</div></div>
     <span class="chip ${i.due_now?"amber":"grey"}">${esc(long(i))}</span>
-    <div class="row"><a class="btn small" href="#/item/${esc(i.id)}/answer">${esc(t("wt_answer"))}</a><a class="btn small" href="#/item/${esc(i.id)}/ask">${esc(t("wt_again"))}</a></div></li>`).join("")}</ul></section>`).join("") + `</div>` : `<div class="panel empty">${esc(t("wt_none"))}</div>`}
-  ${D.length ? `<section class="panel person"><header><h2>${esc(t("wt_date"))}</h2><span class="sub">${esc(plural("q",D.length))}</span></header><ul>${D.map(i => `<li><div><a href="#/item/${esc(i.id)}">${esc(i.title)}</a><div class="sub">${esc(where(i))}</div></div><span class="chip ${i.due_now?"amber":"grey"}">${esc(t("wait_until",{d:fmtDate(i.due)}))}</span></li>`).join("")}</ul></section>` : ""}
+    <div class="row"><a class="btn small" href="#/item/${esc(i.id)}/answer">${esc(t("wt_answer"))}</a><a class="btn small" href="#/item/${esc(i.id)}/ask">${esc(t("wt_again"))}</a></div></li>`).join("")}</ul></section>`;
+  const dates = D.length ? `<section class="panel person"><header><h2>${esc(t("wt_date"))}</h2><span class="sub">${esc(plural("q",D.length))}</span></header><ul>${D.map(i => `<li><div><a href="#/item/${esc(i.id)}">${esc(i.title)}</a><div class="sub">${esc(where(i))}</div></div><span class="chip ${i.due_now?"amber":"grey"}">${esc(t("wait_until",{d:fmtDate(i.due)}))}</span></li>`).join("")}</ul></section>` : "";
+  let half = 0; for (let n = 0; n < rows.length / 2; half++) n += G[half].length;
+  return `<div><h1>${esc(t("waiting"))}</h1><div class="sub">${esc(t("wt_sub"))}</div></div>
+  ${G.length || dates ? `<div class="split even">${[D.length ? G : G.slice(0, half), D.length ? [] : G.slice(half)].map((L, n) => `<div class="stack">${L.map(person).join("") || (n ? dates : `<div class="panel empty">${esc(t("wt_none"))}</div>`)}</div>`).join("")}</div>` : `<div class="panel empty">${esc(t("wt_none"))}</div>`}
   ${parkedNote()}`;
 }
 
@@ -1136,7 +1165,7 @@ function viewDecisions(){
   const rows = D.filter(d => !f || (f==="hints" ? d.hints.length : d.status === f));
   const chip = (k, label) => `<button type="button" class="${f===k?"on":""}" data-df="${k}">${esc(label)}</button>`;
   return `
-  <div class="row"><div class="grow"><h1>${esc(t("reg_title"))}</h1><div class="sub">${esc(t("reg_sub"))}</div></div></div>
+  <div class="row"><div class="grow"><h1>${esc(t("reg_title"))}</h1><div class="sub">${esc(t("reg_sub"))}</div></div>${addNew()}</div>
   ${hints.length?`<div class="hint"><div>${esc(t("hints_banner",{h:plural("hints",hints.length)}))}</div><div class="row">${hints.map(d=>`<a href="#/decision/${esc(d.slug)}">${esc(d.title)}</a>`).join(" · ")}</div></div>`:""}
   <div class="chips">${chip("",t("all")+" "+D.length)}${chip("hints",t("hints")+" "+hints.length)}${["proposed","valid","superseded","withdrawn"].map(s=>chip(s,t("ds_"+s)+" "+counts(s))).join("")}</div>
   <div class="panel scroll">${rows.length?`<table class="table">
@@ -1152,8 +1181,8 @@ function bindDecisions(){ document.querySelectorAll("[data-df]").forEach(b => b.
 
 function viewDecision(slug){
   const d = S.decisions.find(x => x.slug === slug);
-  return `<a class="back" href="#/decisions">${esc(t("back_reg"))}</a>
-  ${d ? `<div class="entry">${decisionBody(d)}</div>` : `<div class="empty">${esc(t("nothing"))}</div>`}`;
+  return beside(t("decisions"), "#/decisions", S.decisions.map(x => ["#/decision/"+x.slug, x.title, t("ds_"+x.status)+", "+fmtDate(x.decided_on), x===d]),
+    `<a class="back" href="#/decisions">${esc(t("back_reg"))}</a>`, d ? decisionBody(d) : `<div class="empty">${esc(t("nothing"))}</div>`);
 }
 function decisionBody(d){
   const slug = d.slug;
@@ -1197,9 +1226,8 @@ function bindDecision(slug){
   });
 }
 
-// ---------- triage ----------
-function viewTriage(){
-  const rows = S.items.filter(i => i.suggestion && (i.status==="open"||i.status==="waiting"));
+// ---------- what Claude holds settled: a filter of the questions ----------
+function suggestions(rows){
   const by = k => rows.filter(i => i.suggestion === k).length;
   const f = UI.triFilter || "";
   const shown = rows.filter(i => !f || i.suggestion === f);
@@ -1207,14 +1235,11 @@ function viewTriage(){
   const sel = shown.filter(i => UI.tri[i.id].on);
   const tile = (k) => `<button type="button" class="${f===k?"on":""}" aria-pressed="${f===k}" data-tf="${k}">${esc(k?t("sg_"+k):t("all"))} ${k?by(k):rows.length}</button>`;
   const vopt = (i) => ["keep","done","stale","duplicate"].map(v=>`<option value="${v}" ${UI.tri[i.id].verdict===v?"selected":""}>${esc(t("v_"+v))}</option>`).join("");
-  return `
-  <div><h1>${esc(t("tri_title"))}</h1><div class="sub">${esc(t("tri_sub"))}</div></div>
-  <div class="chips">${tile("")}${tile("done")}${tile("stale")}${tile("duplicate")}</div>
-  <div class="panel">
+  return `<div class="panel">
     <div class="row pad" style="border-bottom:1px solid var(--line2)">
       <label class="row" style="font-size:14px;font-weight:500"><input type="checkbox" id="tall" ${sel.length===shown.length&&shown.length?"checked":""}> ${esc(t("select_all"))}</label>
-      <span class="grow"></span><div class="errslot"></div>
-      <button class="btn primary" type="button" id="tapply" ${sel.length?"":"disabled"}>${esc(t("apply",{n:sel.length}))}</button>
+      <div class="chips">${tile("")}${["done","stale","duplicate"].filter(by).map(tile).join("")}</div><span class="sub grow">${esc(t("tri_sub"))}</span><div class="errslot"></div>
+      <button class="btn primary" style="margin-left:auto" type="button" id="tapply" ${sel.length?"":"disabled"}>${esc(t("apply",{n:sel.length}))}</button>
     </div>
     <div class="scroll">${shown.length?`<table class="table"><thead><tr><th></th><th>${esc(t("id"))}</th><th>${esc(t("item"))}</th><th>${esc(t("claude_reason"))}</th><th>${esc(t("your_verdict"))}</th></tr></thead>
     <tbody>${shown.map(i=>`<tr>
@@ -1244,9 +1269,9 @@ function viewInbox(){
   const c = claude(), off = c && c.state !== "connected";
   return `
   <div><h1>${esc(t("inbox_title"))}</h1><div class="sub">${esc(t("inbox_sub"))}</div></div>
-${rows.length?`<section class="panel pad body"><div>${md(t("inbox_how"))}</div>${off?claudeStatus():startClaude()}</section>`:""}
+<div class="${rows.length?"split act":""}">${rows.length?`<section class="panel pad body"><div>${md(t("inbox_how"))}</div>${off?claudeStatus():startClaude()}</section>`:""}
   <div class="panel scroll">${rows.length?`<table class="table"><tbody>${rows.map(r=>`<tr ${r.href?`class="click" data-go="${esc(r.href)}"`:""}>
-    <td class="mono">${r.kind==="item"?esc(r.id):`<span class="chip violet">${esc(KIND[r.kind])}</span>`}</td><td class="t">${r.href?`<a href="${esc(r.href)}">${esc(r.title)}</a>`:esc(r.title)}${r.kind==="thought"?`<div class="sub">${esc(t("not_placed"))}</div>`:""}</td><td class="mono sub hide-s" style="font-size:12px">${esc(r.path)}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">${esc(t("nothing"))}</div>`}</div>`;
+    <td class="mono">${r.kind==="item"?esc(r.id):`<span class="chip violet">${esc(KIND[r.kind])}</span>`}</td><td class="t">${r.href?`<a href="${esc(r.href)}">${esc(r.title)}</a>`:esc(r.title)}${r.kind==="thought"?`<div class="sub">${esc(t("not_placed"))}</div>`:""}</td><td class="mono sub hide-s" style="font-size:12px">${esc(r.path)}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">${esc(t("nothing"))}</div>`}</div></div>`;
 }
 
 // ---------- Claude Code ----------
@@ -1320,13 +1345,13 @@ function viewHelp(){
   <ol class="flow">${[1,2,3].map(n=>`<li class="panel"><span class="mark">${n}</span><b>${esc(t("f"+n))}</b><span class="sub">${esc(t("f"+n+"_t"))}</span></li>`).join("")}</ol>`;
   return `
   <div><h1>${esc(t("h_title"))}</h1><div class="sub">${esc(t("h_sub"))}</div></div>
-  ${ready ? flow + setup : setup + flow}
-  <h2>${esc(t("h_more"))}</h2>
+  <div class="split even"><div class="stack"><section>${ready ? flow + setup : setup + flow}</section>
+  <section><h2>${esc(t("h_more"))}</h2>
   <div class="panel"><ol class="steps">${more.map(([ok,k,v,x])=>`<li class="${ok?"ok":""}"><span class="mark">${ok?"✓":""}</span><div class="body"><b>${esc(t(k))}</b><div class="sub">${md(t(ok?k+"_y":k+"_n",v))}</div>${ok?"":x}</div></li>`).join("")}</ol></div>
-  <h2>${esc(t("h_daily"))}</h2>
-  <div class="panel scroll"><table class="table"><tbody>${[["#/","today"],["#/waiting","waiting"],["#/inbox","inbox"],["#/decisions","decisions"],["#/triage","triage"],["#/knowledge","knowledge"],["#/reading","reading"],["#/structure","structure"],["#/check","check"],["#/privacy","privacy"]].map(([h,k])=>`<tr class="click" data-go="${h}"><td class="nowrap t short"><a href="${h}">${esc(t(k))}</a></td><td class="w">${esc(t("d_"+k))}</td></tr>`).join("")}</tbody></table></div>
-  <h2>${esc(t("h_rules"))}</h2>
-  <div class="panel pad"><ul class="plain">${[1,2,3].map(n=>`<li>${esc(t("r"+n))}</li>`).join("")}</ul></div>`;
+  </section></div><div class="stack"><section><h2>${esc(t("h_daily"))}</h2>
+  <div class="panel scroll"><table class="table"><tbody>${[["#/","today"],["#/waiting","waiting"],["#/inbox","inbox"],["#/open","open"],["#/decisions","decisions"],["#/knowledge","knowledge"],["#/reading","reading"],["#/structure","structure"],["#/privacy","privacy"]].map(([h,k])=>`<tr class="click" data-go="${h}"><td class="nowrap t short"><a href="${h}">${esc(t(k))}</a></td><td class="w">${esc(t("d_"+k))}</td></tr>`).join("")}</tbody></table></div>
+  </section><section><h2>${esc(t("h_rules"))}</h2>
+  <div class="panel pad"><ul class="plain">${[1,2,3].map(n=>`<li>${esc(t("r"+n))}</li>`).join("")}</ul></div></section></div></div>`;
 }
 
 // ---------- settings of a vault that has none yet ----------
@@ -1360,7 +1385,17 @@ function need(key, url, body){
 const waiting = d => d === null ? `<div class="empty">${esc(t("loading"))}</div>` : d.error ? `<div class="err">${esc(d.error)}</div>` : "";
 const pageHref = s => "#/page/" + encodeURIComponent(s);
 const pageLinks = (title, L) => L.length ? `<div><div class="label">${esc(title)}</div><ul class="srcs" style="gap:8px">${L.map(([h,x,m]) => `<li><a href="${esc(h)}">${esc(x)}</a> <span class="sub">${esc(m)}</span></li>`).join("")}</ul></div>` : "";
-const pageText = p => { const f = need("text:"+p.path, "text", {path:p.path}); return f && !f.error ? `<details data-keep="page" style="margin-top:14px"><summary>${esc(t("pg_text"))}</summary>${fileBox(f)}</details>` : ""; };
+const pageText = (f, title) => f && !f.error ? `<details data-keep="page" ${roomy()}><summary>${esc(title)}</summary>${fileBox(f, x => md(x.replace(/^# .*\n+/, "").replace(/^#+ +(.+)$/gm, (_, h) => `**${h.replace(/\*/g, "")}**`)))}</details>` : "";
+// What the wiki says now, next to the question about it.
+// It comes a moment later and goes only into its own place: drawing everything again would disturb whoever is typing already.
+function pageOf(slug){
+  const key = "page:"+slug, box = UI.data, show = () => pageText(box[key], t("pg_now",{p:box[key]?.title || slug}));
+  if (!(key in box)) {
+    box[key] = null;
+    post("text", {page:slug}).catch(() => ({error:1})).then(f => { box[key] = f; const at = $("#now"); if (UI.data === box && at?.dataset.page === slug) at.innerHTML = show(); });
+  }
+  return `<div id="now" data-page="${esc(slug)}">${show()}</div>`;
+}
 function pageBody(p){
   const src = p.new_sources || [], btn = (a, main) => `<button type="button" class="btn ${main?"primary":""}" data-care="${a}">${esc(t("c_"+a))}</button>`;
   const checked = p.verified > p.updated ? p.verified : p.updated, by = checked===p.updated && {git:"by_git",file:"by_file"}[p.dated];
@@ -1375,7 +1410,7 @@ function pageBody(p){
     <div class="row">${btn("request",1)}${btn("verify")}${btn("rest")}</div>`}
     <div class="errslot"></div>
   </section>`, `<div class="row" style="font-size:14px;gap:18px">${wl(p.slug, p.path)}<a href="#/diff/${esc(encodeURIComponent(p.slug))}">${esc(t("show_changes"))}</a></div>
-  ${S.config.obsidian_vault ? "" : pageText(p)}`);
+  ${pageText(need("text:"+p.path, "text", {path:p.path}), t("pg_text"))}`, true);
 }
 function bindPage(slug){
   document.querySelectorAll("[data-care]").forEach(b => b.addEventListener("click", () => act(b, `pages/${encodeURIComponent(slug)}/${b.dataset.care}`, {}, () => { if (!isToday()) location.hash = "#/knowledge"; })));
@@ -1383,27 +1418,30 @@ function bindPage(slug){
 function viewPage(slug){
   const K = need("knowledge", "/api/knowledge"), w = waiting(K);
   const p = w ? null : K.stale.find(x => x.slug === slug) || K.pages.find(x => x.slug === slug);
-  return `${backLink("#/knowledge","back_know")}${w || (p ? `<div class="entry">${pageBody(p)}</div>` : `<div class="empty">${esc(t("nothing"))}</div>`)}`;
+  return beside(t("knowledge"), "#/knowledge", w ? [] : pageRows(K).map(x => [pageHref(x.slug), x.title, [x.area, x.behind ? plural("new_src",x.behind) : fmtDate(x.updated)].join(", "), x.slug===slug]),
+    backLink("#/knowledge","back_know"), w || (p ? pageBody(p) : `<div class="empty">${esc(t("nothing"))}</div>`));
 }
 const knowHead = tab => `<div><h1>${esc(t("kn_title"))}</h1><div class="sub">${esc(t(tab==="changes"?"ch_sub":"kn_sub"))}</div></div>
   <div class="tabs">${[["areas","#/knowledge"],["changes","#/changes"]].map(([k,h]) => `<a href="${h}" ${k===tab?'aria-current="page"':""}>${esc(t("tab_"+k))}</a>`).join("")}</div>`;
+const pageRows = K => K.pages.filter(p => (!UI.area || p.area===UI.area) && (!UI.behind || p.behind)).sort((a,b) => a.updated.localeCompare(b.updated) || b.inbound - a.inbound);
 function viewKnowledge(){
   const K = need("knowledge", "/api/knowledge"), w = waiting(K);
   if (w) return knowHead("areas") + w;
   const A = [...K.areas].sort((a,b) => b.older/b.pages - a.older/a.pages || b.behind - a.behind);
   const seg = (a, k, c, l) => a[k] ? `<i class="${c}" style="flex:${a[k]}" title="${esc(t(l))}: ${a[k]}"></i>` : "";
-  const rows = K.pages.filter(p => (!UI.area || p.area===UI.area) && (!UI.behind || p.behind)).sort((a,b) => a.updated.localeCompare(b.updated) || b.inbound - a.inbound);
+  const rows = pageRows(K);
   const shown = UI.all ? rows : rows.slice(0, 50);
-  return knowHead("areas") + `
+  return knowHead("areas") + `<div class="split areas"><div class="stack"><section>
   <div class="legend">${esc(t("freshness"))}: ${[["b7","l7"],["b30","l30"],["b90","l90"],["bold","lold"]].map(([c,l])=>`<span><i class="${c}"></i>${esc(t(l))}</span>`).join("")}</div>
   <div class="panel scroll"><table class="table"><thead><tr><th>${esc(t("area"))}</th><th style="width:34%">${esc(t("freshness"))}</th><th class="num">${esc(t("pages_n"))}</th><th class="num">${esc(t("col_old"))}</th><th class="num">${esc(t("col_behind"))}</th><th class="num hide-s">${esc(t("col_last"))}</th></tr></thead>
     <tbody>${A.map(a=>`<tr class="click" data-area="${esc(a.area)}"><td class="t short"><button type="button" class="linkish" aria-pressed="${UI.area===a.area}">${esc(a.area==="."?"/":a.area)}</button></td><td class="w"><div class="bar">${seg(a,"d7","b7","l7")}${seg(a,"d30","b30","l30")}${seg(a,"d90","b90","l90")}${seg(a,"older","bold","lold")}</div></td><td class="num" data-l="${esc(t("pages_n"))}">${a.pages}</td><td class="num" data-l="${esc(t("col_old"))}">${a.older} (${Math.round(100*a.older/a.pages)} %)</td><td class="num" data-l="${esc(t("col_behind"))}">${a.behind||""}</td><td class="num hide-s">${esc(fmtDate(a.last))}</td></tr>`).join("")}</tbody></table></div>
+  </section></div><div class="stack"><section>
   <div class="row" id="pages"><h2 class="grow">${esc(UI.area||t("all_areas"))}, ${esc(t("oldest_first"))} (${rows.length})</h2>
     ${UI.area?`<button type="button" class="btn small" id="noarea">${esc(t("all_areas"))}</button>`:""}
     <label class="row" style="font-size:14px;gap:6px"><input type="checkbox" id="behind" ${UI.behind?"checked":""}> ${esc(t("only_behind"))}</label></div>
   <div class="panel scroll">${rows.length?`<table class="table"><thead><tr><th>${esc(t("page"))}</th><th class="hide-s">${esc(t("area"))}</th><th class="num">${esc(t("col_last"))}</th><th class="num">${esc(t("col_behind"))}</th><th class="num hide-s">${esc(t("col_links"))}</th></tr></thead>
     <tbody>${shown.map(p=>`<tr class="click" data-go="${esc(pageHref(p.slug))}"><td class="t"><a href="${esc(pageHref(p.slug))}">${esc(p.title)}</a>${p.requested?` <span class="chip">${esc(t("k_inbox"))}</span>`:""}${p.doubts?` <span class="chip amber">${esc(plural("db_page",p.doubts))}</span>`:""}</td><td class="hide-s sub">${esc(p.area)}</td><td class="num" data-l="${esc(t("col_last"))}">${esc(fmtDate(p.updated))}</td><td class="num" data-l="${esc(t("col_behind"))}">${p.behind||""}</td><td class="num hide-s">${p.inbound}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">${esc(t("nothing"))}</div>`}</div>
-  ${rows.length>shown.length?`<div><button type="button" class="btn" id="showall">${esc(t("show_all",{n:rows.length}))}</button></div>`:""}`;
+  ${rows.length>shown.length?`<div><button type="button" class="btn" id="showall">${esc(t("show_all",{n:rows.length}))}</button></div>`:""}</section></div></div>`;
 }
 function bindKnowledge(){
   document.querySelectorAll("[data-area]").forEach(r => r.addEventListener("click", () => { UI.area = UI.area===r.dataset.area ? "" : r.dataset.area; UI.all = false; render(); $("#pages")?.scrollIntoView({block:"start"}); }));
@@ -1419,8 +1457,8 @@ function viewChanges(){
   const by = {}; for (const r of C.rows) { const a = by[r.area] ||= {n:0, add:0, del:0}; a.n++; a.add += r.added; a.del += r.removed; }
   const row = r => `<tr class="click" data-go="#/diff/${esc(encodeURIComponent(r.slug))}"><td class="t"><a href="#/diff/${esc(encodeURIComponent(r.slug))}">${esc(r.title)}</a></td><td class="sub hide-s">${esc(r.area)}</td><td class="num" style="color:var(--red)">${r.removed?"−"+r.removed:""}</td><td class="num" style="color:var(--green)">${r.added?"+"+r.added:""}</td></tr>`;
   return knowHead("changes") + chips + (C.rows.length ? `
-  <div class="panel scroll"><table class="table"><thead><tr><th>${esc(t("area"))}</th><th class="num">${esc(t("pages_n"))}</th><th class="num">${esc(t("removed"))}</th><th class="num">${esc(t("added"))}</th></tr></thead><tbody>${Object.entries(by).sort((a,b)=>b[1].n-a[1].n).map(([a,v])=>`<tr><td class="t">${esc(a)}</td><td class="num" data-l="${esc(t("pages_n"))}">${v.n}</td><td class="num" data-l="${esc(t("removed"))}">${v.del} ${esc(t("lines"))}</td><td class="num" data-l="${esc(t("added"))}">${v.add} ${esc(t("lines"))}</td></tr>`).join("")}</tbody></table></div>
-  <div class="panel scroll"><table class="table"><thead><tr><th>${esc(t("page"))}</th><th class="hide-s">${esc(t("area"))}</th><th class="num">${esc(t("removed"))}</th><th class="num">${esc(t("added"))}</th></tr></thead><tbody>${C.rows.map(row).join("")}</tbody></table></div>` : `<div class="panel empty">${esc(t("nothing"))}</div>`);
+  <div class="split areas"><div class="panel scroll"><table class="table"><thead><tr><th>${esc(t("area"))}</th><th class="num">${esc(t("pages_n"))}</th><th class="num">${esc(t("removed"))}</th><th class="num">${esc(t("added"))}</th></tr></thead><tbody>${Object.entries(by).sort((a,b)=>b[1].n-a[1].n).map(([a,v])=>`<tr><td class="t">${esc(a)}</td><td class="num" data-l="${esc(t("pages_n"))}">${v.n}</td><td class="num" data-l="${esc(t("removed"))}">${v.del} ${esc(t("lines"))}</td><td class="num" data-l="${esc(t("added"))}">${v.add} ${esc(t("lines"))}</td></tr>`).join("")}</tbody></table></div>
+  <div class="panel scroll"><table class="table"><thead><tr><th>${esc(t("page"))}</th><th class="hide-s">${esc(t("area"))}</th><th class="num">${esc(t("removed"))}</th><th class="num">${esc(t("added"))}</th></tr></thead><tbody>${C.rows.map(row).join("")}</tbody></table></div></div>` : `<div class="panel empty">${esc(t("nothing"))}</div>`);
 }
 function bindChanges(){ document.querySelectorAll("[data-days]").forEach(b => b.addEventListener("click", () => { UI.days = +b.dataset.days; render(); })); }
 function viewDiff(slug){
@@ -1434,8 +1472,8 @@ function viewDiff(slug){
 
 // ---------- reading ----------
 const passageBox = (O, n) => !O || O.error ? "" : O.passages[n] ? `<div class="passage"><b>${esc(t("sr_here"))}</b>${md(firstLines(O.passages[n], 420))}</div>` : `<div class="sub" style="margin-top:6px">${esc(t("sr_none"))}</div>`;
-const fileBox = f => `<div class="panel pad" style="margin-bottom:10px"><div class="mono sub" style="font-size:12px;margin-bottom:8px;overflow-wrap:anywhere">${esc(f.path)}</div><div class="whole" tabindex="0">${esc(f.text)}${f.cut?`\n\n${esc(t("sr_cut"))}`:""}</div></div>`;
-const wholeSource = (O, open) => O && !O.error ? `<details data-keep="source" style="margin-top:14px" ${open?"open":""}><summary>${esc(t("sr_full"))}</summary>${O.own?`<div class="sub" style="margin-bottom:8px">${esc(t("sr_own"))}</div>`:""}${O.files.map(fileBox).join("")}</details>` : O?.error ? `<div class="err">${esc(O.error)}</div>` : "";
+const fileBox = (f, show = esc) => `<div class="panel pad" style="margin-bottom:10px"><div class="mono sub" style="font-size:12px;margin-bottom:8px;overflow-wrap:anywhere">${esc(f.path)}</div><div class="whole" tabindex="0">${show(f.text)}${f.cut?`\n\n${esc(t("sr_cut"))}`:""}</div></div>`;
+const wholeSource = (O, open) => O && !O.error ? `<details data-keep="source" ${open?"open":roomy()}><summary>${esc(t("sr_full"))}</summary>${O.own?`<div class="sub" style="margin-bottom:8px">${esc(t("sr_own"))}</div>`:""}${O.files.map(f => fileBox(f)).join("")}</details>` : O?.error ? `<div class="err">${esc(O.error)}</div>` : "";
 const doubtKey = (slug, x) => `doubt:${slug}:${x.page}:${x.text}`;
 function readBody(r){
   const O = need("source:"+r.slug, "source/"+encodeURIComponent(r.slug), {statements:r.signals.map(x => x.text)}), any = r.signals.some(x => UI.doubt[doubtKey(r.slug, x)]), some = any && r.signals.some(x => !UI.doubt[doubtKey(r.slug, x)]);
@@ -1453,7 +1491,7 @@ function readBody(r){
     <div class="errslot"></div>
     <div class="row"><button class="btn primary" type="submit">${esc(t(any?"db_save":"thought_save"))}</button>${any?some?`<button class="btn" type="button" id="rest">${esc(t("db_save_rest"))}</button>`:"":`<button class="btn" type="button" id="readonly">${esc(t("read_only"))}</button>`}</div>
   </form></section>`, `<div style="font-size:14px">${wl(r.slug, r.path)}</div>
-  ${wholeSource(O)}`);
+  ${wholeSource(O)}`, true);
 }
 function bindRead(slug){
   const r = S.reading.find(x => x.slug === slug); if (!r) return;
@@ -1478,20 +1516,22 @@ function doubtBody(d){
     ${mine ? `<div class="field"><label for="ag">${esc(t("db_more"))}</label><div class="box"><textarea id="ag" data-key="${esc(k)}" rows="3">${esc(UI.draft[k]||"")}</textarea>${tools(k)}</div></div>` : `<div>${esc(t(d.state==="lost"?"db_lost_t":"db_wait"))}</div>`}
     <div class="errslot"></div>
     <div class="row">${mine ? `<button type="button" class="btn primary" data-settle="settle">${esc(t("db_settle"))}</button><button type="submit" class="btn">${esc(t("db_keep"))}</button>` : `<button type="button" class="btn" data-settle="settle">${esc(t("db_drop"))}</button>`}</div>
-  </form></section>`, d.source ? wholeSource(O) : "");
+  </form></section>`, d.source ? wholeSource(O) : "", !!d.source);
 }
 function bindDoubt(id){
   const go = (b, what) => act(b, `doubts/${encodeURIComponent(id)}/${what}`, {text: what==="keep" ? $("#ag").value : ""}, () => { if (!isToday()) location.hash = "#/reading"; });
   document.querySelectorAll("[data-settle]").forEach(b => b.addEventListener("click", () => go(b, "settle")));
   $("#f")?.addEventListener("submit", e => { e.preventDefault(); const b = e.target.querySelector("[type=submit]"); if (b) go(b, "keep"); });
 }
+const withReading = (e, back, body) => beside(t("reading"), "#/reading", [...S.doubts.map(d => ["#/doubt/"+encodeURIComponent(d.id), plainText(d.text), t("db_"+d.state)+", "+d.title, d===e]),
+  ...S.reading.map(r => ["#/read/"+encodeURIComponent(r.slug), r.title, [fmtDate(r.date), plural("signals",r.signals.length)].join(", "), r===e])], back, body);
 function viewDoubt(id){
   const d = S.doubts.find(x => x.id === id);
-  return `${backLink("#/reading","back_read")}${d?`<div class="entry">${doubtBody(d)}</div>`:`<div class="empty">${esc(t("nothing"))}</div>`}`;
+  return withReading(d, backLink("#/reading","back_read"), d ? doubtBody(d) : `<div class="empty">${esc(t("nothing"))}</div>`);
 }
 // ---------- structure ----------
 const structHead = (tab, sub) => `<div><h1>${esc(t("x_title"))}</h1><div class="sub">${esc(sub)}</div></div>
-  <div class="tabs">${[["","#/structure",t("x_tab"),0],["tidy","#/tidy",t("td_tab"),S.cleanup]].map(([k,h,l,n]) => `<a href="${h}" ${k===tab?'aria-current="page"':""}>${esc(l)}${n?` <span class="n">${n}</span>`:""}</a>`).join("")}</div>`;
+  <div class="tabs">${[["","#/structure",t("x_tab"),0],["tidy","#/tidy",t("td_tab"),S.cleanup],["check","#/check",t("ck_title"),0]].map(([k,h,l,n]) => `<a href="${h}" ${k===tab?'aria-current="page"':""}>${esc(l)}${n?` <span class="n">${n}</span>`:""}</a>`).join("")}</div>`;
 const typeName = k => k || t("x_none");
 function typeMap(X){
   const T = X.types.slice(0, 8), W = innerWidth < 640 ? 400 : 760, H = 380, big = Math.max(...T.map(x => x.n)), at = {};
@@ -1525,17 +1565,17 @@ function viewStructure(){
   const chips = L => L.map(([k,n]) => `${esc(typeName(k))} <span class="sub">${n}</span>`).join(" · ");
   const map = typeMap(X);
   return head(X.total) + `
-  <div class="pair">
+  <div class="split even"><div class="stack">
   <section><div class="row"><h2 class="grow">${esc(t("x_look"))}</h2>${finds.length?`<a class="btn small" href="#/tidy">${esc(t("td_open"))}</a>`:""}</div>
   <div class="panel">${finds.length?`<ul class="finds">${finds.map(([n,a,b,c])=>`<li><details><summary><span class="n">${n}</span><span><b>${esc(a)}</b><span class="sub" style="display:block">${esc(b)}</span></span></summary><div class="in">${c}</div></details></li>`).join("")}</ul>`:`<div class="empty">${esc(t("x_clean"))}</div>`}</div></section>
+  <section><div><h2>${esc(t("x_types"))}</h2>${X.relations.length?"":`<div class="sub">${esc(t("x_norel"))}</div>`}</div>
+  <div class="panel scroll"><table class="table"><thead><tr><th>${esc(t("x_type"))}</th><th class="num">${esc(t("pages_n"))}</th><th>${esc(t("x_status"))}</th></tr></thead><tbody>${X.types.map(x=>`<tr><td class="t short">${esc(typeName(x.type))}</td><td class="num" data-l="${esc(t("pages_n"))}">${x.n}</td><td class="w">${chips(x.status)}</td></tr>`).join("")}</tbody></table></div></section></div>
+  <div class="stack">
   ${map?`<section><h2>${esc(t("x_map"))}</h2><div class="panel pad"><div class="sub">${esc(t("x_map_t"))}</div>${map}</div></section>`:""}
-  <section><h2>${esc(t("x_types"))}</h2>
-  <div class="panel scroll"><table class="table"><thead><tr><th>${esc(t("x_type"))}</th><th class="num">${esc(t("pages_n"))}</th><th>${esc(t("x_status"))}</th></tr></thead><tbody>${X.types.map(x=>`<tr><td class="t short">${esc(typeName(x.type))}</td><td class="num" data-l="${esc(t("pages_n"))}">${x.n}</td><td class="w">${chips(x.status)}</td></tr>`).join("")}</tbody></table></div></section>
-  <section><div><h2>${esc(t("x_rel"))}</h2><div class="sub">${esc(t(X.relations.length?"x_rel_t":"x_norel"))}</div></div>
-  ${X.relations.length?`<div class="panel scroll"><table class="table"><thead><tr><th>${esc(t("x_field"))}</th><th>${esc(t("x_from"))}</th><th>${esc(t("x_to"))}</th><th class="num">${esc(t("x_n"))}</th></tr></thead><tbody>${X.relations.map(r=>`<tr><td class="mono t short">${esc(r.field)}</td><td class="w" data-l="${esc(t("x_from"))}">${chips(r.from)}</td><td class="w" data-l="${esc(t("x_to"))}">${chips(r.to)}</td><td class="num" data-l="${esc(t("x_n"))}">${r.n}</td></tr>`).join("")}</tbody></table></div>`:""}</section>
-  </div>
+  ${X.relations.length?`<section><div><h2>${esc(t("x_rel"))}</h2><div class="sub">${esc(t("x_rel_t"))}</div></div><div class="panel scroll"><table class="table"><thead><tr><th>${esc(t("x_field"))}</th><th>${esc(t("x_from"))}</th><th>${esc(t("x_to"))}</th><th class="num">${esc(t("x_n"))}</th></tr></thead><tbody>${X.relations.map(r=>`<tr><td class="mono t short">${esc(r.field)}</td><td class="w" data-l="${esc(t("x_from"))}">${chips(r.from)}</td><td class="w" data-l="${esc(t("x_to"))}">${chips(r.to)}</td><td class="num" data-l="${esc(t("x_n"))}">${r.n}</td></tr>`).join("")}</tbody></table></div></section>`:""}</div>
+  <div class="stack"><section>
   <div><h2>${esc(t("x_words"))}</h2><div class="sub">${esc(t("x_words_t"))}</div></div>
-  <div class="panel scroll"><table class="table"><thead><tr><th>${esc(t("x_field"))}</th><th>${esc(t("x_values"))}</th></tr></thead><tbody>${X.words.map(f=>`<tr><td class="mono t short">${esc(f.field)}</td><td class="w">${chips(f.values.map(v=>[v.word,v.n]))}</td></tr>`).join("")}<tr><td class="t">${esc(t("x_tags"))}</td><td class="w">${esc(t("x_tags_n",{a:X.tags.total,b:X.tags.once}))}</td></tr></tbody></table></div>
+  <div class="panel scroll"><table class="table"><thead><tr><th>${esc(t("x_field"))}</th><th>${esc(t("x_values"))}</th></tr></thead><tbody>${X.words.map(f=>`<tr><td class="mono t short">${esc(f.field)}</td><td class="w">${chips(f.values.map(v=>[v.word,v.n]))}</td></tr>`).join("")}<tr><td class="t">${esc(t("x_tags"))}</td><td class="w">${esc(t("x_tags_n",{a:X.tags.total,b:X.tags.once}))}</td></tr></tbody></table></div></section></div></div>
   ${X.lists.length?`<div class="sub">${esc(t("x_lists",{n:X.lists.join(", ")}))}</div>`:""}`;
 }
 
@@ -1584,7 +1624,7 @@ function viewReading(){
   const list = L => L.length ? `<h2>${esc(t("db_title"))}</h2><div class="panel scroll"><table class="table"><tbody>${L.map(d=>`<tr class="click" data-go="#/doubt/${esc(encodeURIComponent(d.id))}"><td class="mono nowrap">${esc(fmtDate(d.date))}</td><td class="t"><a href="#/doubt/${esc(encodeURIComponent(d.id))}">${esc(firstLines(d.text.replace(/[*_\[\]]/g,""),150))}</a><div class="sub">${esc(d.title)}</div></td><td>${dbChip(d)}</td></tr>`).join("")}</tbody></table></div>` : "", my = S.doubts.filter(d => d.state==="checked");
   return `<div><h1>${esc(t("rd_title"))}</h1><div class="sub">${esc(t("rd_sub"))}</div></div>
   ${list(my)}
-  <div class="panel scroll">${S.reading.length?`<table class="table"><tbody>${S.reading.map(r=>`<tr class="click" data-go="#/read/${esc(encodeURIComponent(r.slug))}"><td class="mono nowrap">${esc(fmtDate(r.date))}</td><td class="t"><a href="#/read/${esc(encodeURIComponent(r.slug))}">${esc(r.title)}</a><div class="sub">${esc(firstLines(r.signals[0].text.replace(/[*_\[\]]/g,""),150))}</div></td><td class="num sub">${esc(plural("signals",r.signals.length))}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">${md(t(S.config.unread?"rd_none":"rd_setup"))}</div>`}</div>
+  <div class="panel scroll">${S.reading.length?`<table class="table"><tbody>${S.reading.map(r=>`<tr class="click" data-go="#/read/${esc(encodeURIComponent(r.slug))}"><td class="mono nowrap">${esc(fmtDate(r.date))}</td><td class="t"><a href="#/read/${esc(encodeURIComponent(r.slug))}">${esc(r.title)}</a><div class="sub">${esc(firstLines(r.signals[0].text.replace(/[*_\[\]]/g,""),240))}</div></td><td class="num sub">${esc(plural("signals",r.signals.length))}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">${md(t(S.config.unread?"rd_none":"rd_setup"))}</div>`}</div>
   ${list(S.doubts.filter(d => !my.includes(d)))}`;
 }
 // A source that was read can still be looked up.
@@ -1598,12 +1638,12 @@ function viewText(path){
 }
 function viewRead(slug){
   const r = S.reading.find(x => x.slug === slug);
-  return `${backLink("#/reading","back_read")}${r?`<div class="entry">${readBody(r)}</div>`:readAgain(slug)}`;
+  return withReading(r, backLink("#/reading","back_read"), r ? readBody(r) : readAgain(slug));
 }
 
 // ---------- vault check ----------
 function viewCheck(){
-  const head = `<div><h1>${esc(t("ck_title"))}</h1><div class="sub">${esc(t("ck_sub"))}</div></div>`;
+  const head = structHead("check", t("ck_sub"));
   const C = need("check", "/api/check"), w = waiting(C); if (w) return head + w;
   if (!C.questions.length || !S.config.ask) return head + `<section class="panel pad body"><h2>${esc(t("ck_new"))}</h2>
     <div>${md(C.questions.length?t("ck_new_ask"):t("ck_new_t",{q:S.config.questions||"checks/questions.md"}))}</div><div class="sub">${esc(t("ck_what"))}</div>
@@ -1614,7 +1654,7 @@ function viewCheck(){
     const was = (live ? last : prev)?.rows[q.question];
     const c = r.error||r.failed ? ["amber","r_fail"] : r.hit ? ["green","r_hit"] : ["red","r_miss"];
     return [`<span class="chip ${c[0]}">${esc(t(c[1]))}</span>${was&&was.hit!==r.hit?`<div class="sub">${esc(t(r.hit?"r_better":"r_worse"))}</div>`:""}`, r.found.map(x=>wl(x)).join(", ")]; };
-  return head + `
+  return head + `<div class="split act">
   <section class="panel pad form">
     ${live?`<div>${esc(t("ck_running",{a:C.run.done,b:C.run.total}))}</div><progress max="${C.run.total}" value="${C.run.done}"></progress><div><button type="button" class="btn" id="ckstop">${esc(t("ck_cancel"))}</button></div>`:`
     <div>${last?`<strong>${esc(t("ck_hits",{a:last.hits,b:last.total}))}</strong> <span class="sub">${esc(fmtDate(last.name.slice(0,10)))}${prev?" · "+esc(t("ck_prev",{a:prev.hits,b:prev.total})):""}</span>`:esc(t("ck_none"))}</div>
@@ -1624,7 +1664,7 @@ function viewCheck(){
     <div class="errslot"></div>
   </section>
   <div class="panel scroll"><table class="table"><thead><tr><th>#</th><th>${esc(t("question"))}</th><th>${esc(t("expected"))}</th><th>${esc(t("result"))}</th><th class="hide-s">${esc(t("found"))}</th></tr></thead>
-  <tbody>${C.questions.map(q=>{ const [a,b]=res(q); return `<tr><td class="num pick">${esc(q.n)}</td><td class="t">${esc(q.question)}</td><td class="w" data-l="${esc(t("expected"))}">${q.expected.map(x=>wl(x)).join(", ")}</td><td>${a}</td><td class="hide-s">${b}</td></tr>`; }).join("")}</tbody></table></div>`;
+  <tbody>${C.questions.map(q=>{ const [a,b]=res(q); return `<tr><td class="num pick">${esc(q.n)}</td><td class="t">${esc(q.question)}</td><td class="w" data-l="${esc(t("expected"))}">${q.expected.map(x=>wl(x)).join(", ")}</td><td>${a}</td><td class="hide-s">${b}</td></tr>`; }).join("")}</tbody></table></div></div>`;
 }
 function bindCheck(){
   $("#ckmake")?.addEventListener("click", e => act(e.target, "check/setup", {}));
@@ -1646,11 +1686,11 @@ function viewPrivacy(){
   const row = (k, to, v) => `<tr><td class="t"><strong>${esc(t("pr_"+k))}</strong></td><td class="w">${md(t("pr_"+k+"_t", v))}</td><td class="nowrap"><span class="chip ${{mac:"green",out:"amber",mail:"",off:"grey"}[to]}">${esc(t("pr_"+to))}</span></td></tr>`;
   const what = r => [r.chars && t("pr_chars",{n:r.chars}), r.titles && t("pr_titles",{n:r.titles}), r.questions && t("pr_qs",{n:r.questions})].filter(Boolean).join(", ");
   return `<div><h1>${esc(t("privacy"))}</h1><div class="sub">${esc(t("pr_sub"))}</div></div>
-  <div class="panel scroll"><table class="table"><tbody>${row("notes","mac")}${NATIVE.dictate?row("dict","mac"):""}${NATIVE.local?row("local","mac"):""}${row("mails","mail")}
+  <div class="split act"><div class="panel scroll"><table class="table"><tbody>${row("notes","mac")}${NATIVE.dictate?row("dict","mac"):""}${NATIVE.local?row("local","mac"):""}${row("mails","mail")}
     ${row("smooth",off?"off":"out")}${row("write",off?"off":"out")}${row("check",off?"off":"out",{c:C || "claude -p"})}${row("code","out")}</tbody></table></div>
   <section class="panel pad body"><h2>${esc(t("pr_sent"))}</h2><div class="sub">${md(t("pr_sent_t"))}</div>
     ${waiting(L) || (L.rows.length ? `<div class="scroll"><table class="table"><tbody>${L.rows.slice(0,20).map(r=>`<tr><td class="mono nowrap">${esc(fmtDate(r.at.slice(0,10)))} ${esc(r.at.slice(11,16))}</td><td>${esc(t("pr_t_"+r.task))}</td><td class="sub">${esc(what(r))}</td></tr>`).join("")}</tbody></table></div>` : `<div>${esc(t("pr_none"))}</div>`)}
-    ${off?`<div>${esc(t("pr_is_off"))}</div>`:""}<div class="row"><button type="button" class="btn" id="claudeswitch">${esc(t(off?"pr_turn_on":"pr_turn_off"))}</button></div><div class="errslot"></div></section>`;
+    ${off?`<div>${esc(t("pr_is_off"))}</div>`:""}<div class="row"><button type="button" class="btn" id="claudeswitch">${esc(t(off?"pr_turn_on":"pr_turn_off"))}</button></div><div class="errslot"></div></section></div>`;
 }
 function bindPrivacy(){ $("#claudeswitch")?.addEventListener("click", e => act(e.target, "claude/switch", {on:!S.claude_on})); }
 
@@ -1751,26 +1791,28 @@ function bindNew(){
 function render(){
   const h = location.hash.replace(/^#\/?/, "");
   const [r, arg] = [h.split("/")[0], decodeURIComponent(h.split("/").slice(1).join("/"))];
+  if (r === "triage") { UI.filter = {...UI.filter, status:"sugg"}; history.replaceState(null, "", "#/open"); return render(); }  // its address before 0.7
   const routes = {
     "": ["today", viewToday, bindToday], open: ["open", viewList, bindList], item: ["open", () => viewItem(arg), () => bindItem(arg.split("/")[0])],
     decisions: ["decisions", viewDecisions, bindDecisions], decision: ["decisions", () => viewDecision(arg), () => bindDecision(arg)],
     waiting: ["waiting", viewWaiting, bindParked], privacy: ["privacy", viewPrivacy, bindPrivacy], text: ["", () => viewText(arg), () => {}], doubt: ["reading", () => viewDoubt(arg), () => bindDoubt(arg)],
-    triage: ["triage", viewTriage, bindTriage], inbox: ["inbox", viewInbox, bindClaude],
+    inbox: ["inbox", viewInbox, bindClaude],
     knowledge: ["knowledge", viewKnowledge, bindKnowledge], page: ["knowledge", () => viewPage(arg), () => bindPage(arg)],
     changes: ["knowledge", viewChanges, bindChanges], diff: ["knowledge", () => viewDiff(arg), () => {}],
-    reading: ["reading", viewReading, () => {}], read: ["reading", () => viewRead(arg), () => bindRead(arg)], check: ["check", viewCheck, bindCheck], structure: ["structure", viewStructure, () => {}], tidy: ["structure", viewTidy, bindTidy], help: ["help", viewHelp, bindClaude], setup: ["setup", viewSetup, bindSetup], new: ["", viewNew, bindNew],
+    reading: ["reading", viewReading, () => {}], read: ["reading", () => viewRead(arg), () => bindRead(arg)], check: ["structure", viewCheck, bindCheck], structure: ["structure", viewStructure, () => {}], tidy: ["structure", viewTidy, bindTidy], help: ["help", viewHelp, bindClaude], setup: ["setup", viewSetup, bindSetup], new: ["", viewNew, bindNew],
   };
   const [key, view, bind] = routes[r] || routes[""];
-  const top = $("#queue")?.scrollTop || 0, y = window.scrollY;
+  const top = $(".queue")?.scrollTop || 0, listed = !!$("#list"), y = window.scrollY;
   const a = document.activeElement, at = a?.dataset.key && [a.dataset.key, a.selectionStart, a.selectionEnd];
   nav(key);
   document.querySelectorAll("#app details[data-keep]").forEach(d => { UI.open[d.dataset.keep] = d.open; });
   $("#app").innerHTML = view();
-  $("#app").className = $("#queue") ? "today" : "";
-  document.querySelectorAll("#app details[data-keep]").forEach(d => { if (UI.open[d.dataset.keep]) d.open = true; });
+  $("#app").className = $("#queue") ? "today" : $("#list") ? "today listed" : "";
+  document.querySelectorAll("#app details[data-keep]").forEach(d => { if (d.dataset.keep in UI.open) d.open = UI.open[d.dataset.keep]; });
   if (V.key && !field(V.key)) { if (V.on) mac({do:"cancel"}); V = {}; } else if (V.key) paint();
   bind();
   if ($("#queue")) $("#queue").scrollTop = top;
+  if ($("#list")) { const L = $("#list"), on = $("#list .on"); L.scrollTop = listed ? top : 0; if (on && (on.offsetTop < L.scrollTop || on.offsetTop + on.offsetHeight > L.scrollTop + L.clientHeight)) L.scrollTop = on.offsetTop - L.clientHeight / 3; }
   const same = at && field(at[0]);  // drawn again while somebody types: they go on where they were
   if (same) { same.focus({preventScroll:true}); same.setSelectionRange(at[1], at[2]); }
   window.scrollTo(0, y);

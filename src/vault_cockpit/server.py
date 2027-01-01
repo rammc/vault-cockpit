@@ -174,7 +174,7 @@ def make_handler(cfg, token, port):
             if parts == ["search"]:
                 return search.search(cfg, str(b.get("q", ""))[:2000], str(b.get("all", "")))
             if parts == ["text"]:
-                return search.file_text(cfg, str(b.get("path", "")))
+                return search.file_text(cfg, str(b.get("path", "")), str(b.get("page", "")))
             if parts == ["thoughts"]:
                 return actions.add_thought(cfg, b.get("text", ""), b.get("dictated", ""))
             if len(parts) == 2 and parts[0] == "source":

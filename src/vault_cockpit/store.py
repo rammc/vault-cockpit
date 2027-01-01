@@ -100,6 +100,12 @@ def asked(history):
 
 
 _PARKED = tuple(t["parked"].split("{")[0] for t in TEXTS.values())
+_WAS_DUE = [re.compile(re.escape(t["parked_due"]).replace(r"\{due\}", r"\d{4}-\d{2}-\d{2}").replace(r"\{was\}", r"(\d{4}-\d{2}-\d{2})") + "$") for t in TEXTS.values()]
+
+
+def due_before(history):
+    """The date an overdue item had before it was parked, or ""."""
+    return next((m.group(1) for m in (r.match(history[-1][11:]) for r in _WAS_DUE) if m), "") if history else ""
 
 
 def last_answer(cfg, sources):

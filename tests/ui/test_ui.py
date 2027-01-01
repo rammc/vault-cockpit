@@ -207,6 +207,46 @@ class Fits(Page):
         for b in ("#help", "#lang"):
             self.assertLessEqual(self.box(b)["y"] + self.box(b)["height"], 480)
 
+    def test_short_blocks_leave_no_hole(self):
+        for width in (1280, 1680, 2560):
+            self.show(width, 1000, "structure")
+            self.until("document.querySelectorAll('.stack section').length > 3")
+            gaps = self.page.evaluate("""[...document.querySelectorAll('.stack')].flatMap(s => [...s.children].slice(1).map(
+                e => e.getBoundingClientRect().top - e.previousElementSibling.getBoundingClientRect().bottom))""")
+            self.assertTrue(gaps and max(gaps) < 40, (width, gaps))
+
+    def test_large_screens_are_used(self):
+        for where in ("", "item/O-0001", "open", "structure", "inbox", "waiting", "knowledge", "read/2026-12-01-shop-newsletter"):
+            with self.subTest(route=where):
+                self.show(2400, 1300, where)
+                self.until("Object.values(UI.data).every(x => x)")
+                right = self.page.evaluate("Math.max(...[...document.querySelectorAll('#app .panel')].map(e => e.getBoundingClientRect().right))")
+                self.assertGreater(right, 2300)
+
+    def test_the_list_stays_beside_the_entry(self):
+        self.show(1680, 1000, "item/O-0001")
+        expect(self.page.locator("#list .on")).to_contain_text("Payment at launch")
+        expect(self.page.locator(".whole")).to_be_visible()  # what the wiki says now
+        self.page.fill("#ans", "Half a thought")
+        self.page.locator("#list .q", has_text="Which product category").click()
+        expect(self.page.locator("h1").last).to_contain_text("Which product category")
+        self.page.go_back()
+        expect(self.page.locator("#ans")).to_have_value("Half a thought")
+        self.page.set_viewport_size({"width": 1280, "height": 860})
+        expect(self.page.locator("#list")).to_be_hidden()
+
+    def test_suggestions_are_a_filter_of_the_questions(self):
+        self.go("triage")  # the old address still works
+        expect(self.page.locator("h1")).to_have_text("Questions")
+        n = self.page.locator("[data-ton]").count()
+        self.assertGreater(n, 1)
+        self.page.locator("[data-ton]").first.uncheck()
+        self.button(f"Apply {n - 1}").click()
+        self.saved()
+        expect(self.page.locator("[data-ton]")).to_have_count(1)
+        self.page.locator("[data-fs=open]").click()
+        expect(self.page.locator("#tapply")).to_have_count(0)
+
     def test_an_answer_fits_the_first_window(self):
         self.show(1280, 860, "item/O-0001")
         save = self.button("Save").bounding_box()
@@ -272,7 +312,7 @@ class Answering(Page):
         self.go("item/O-0001")
         text, form = self.page.locator(".lead").bounding_box(), self.page.locator(".side").bounding_box()
         self.assertGreater(form["x"], text["x"] + text["width"])
-        self.page.set_viewport_size({"width": 1000, "height": 900})
+        self.page.set_viewport_size({"width": 860, "height": 900})
         text, form = self.page.locator(".lead").bounding_box(), self.page.locator(".side").bounding_box()
         self.assertGreaterEqual(form["y"], text["y"] + text["height"])
 
@@ -320,6 +360,20 @@ class TheDay(Page):
         expect(self.page.locator("[data-unpark]")).to_have_count(0)
         self.assertFalse(any(i["parked"] for i in store.items(self.cfg)))
 
+    def test_overdue_questions_can_be_parked_too(self):
+        for i in ("O-0001", "O-0002", "O-0003", "O-0004"):
+            p = store.item_path(self.cfg, i)
+            server.actions.snooze(self.cfg, i, "2099-01-01", "Kim" if i == "O-0004" else None)
+            p.write_text(p.read_text().replace("2099-01-01", "2026-01-02"))
+        self.go()
+        self.page.evaluate("keep(mine('vc-day'), {date: S.today, keys: ['item:O-0001']}); keep(mine('vc-seen'), {date: inDays(-40), from: inDays(-50)}); render()")
+        self.page.locator("#parkdue").check()
+        self.button("Park them for a month").click()
+        self.saved()
+        parked = {i["id"] for i in store.items(self.cfg) if i["parked"]}
+        self.assertLessEqual({"O-0002", "O-0003"}, parked)
+        self.assertFalse({"O-0001", "O-0004"} & parked)  # chosen for today; Kim owes the answer
+
 
 class Doubting(Page):
     SRC = "read/2026-12-01-shop-newsletter"
@@ -353,7 +407,12 @@ class Doubting(Page):
 
     def test_the_rest_of_the_source_stays_unread(self):
         self.go(self.SRC)
-        self.page.locator("summary", has_text="The whole source").click()
+        source = self.page.locator("summary", has_text="The whole source")
+        source.click()
+        self.button("Doubt").first.click()
+        expect(self.page.locator(".whole")).to_be_hidden()  # closed by hand stays closed
+        source.click()
+        self.button("Doubt").first.click()
         self.button("Doubt").first.click()
         expect(self.page.locator(".whole")).to_be_visible()  # still open to quote from
         self.button("Save").first.click()
@@ -404,6 +463,7 @@ class WaitingFor(Page):
     def test_the_name_comes_from_the_address(self):
         self.go("item/O-0002/ask")
         self.page.fill("#m-to", "sam.miller@example.com")
+        self.until("document.querySelector('.whole')")  # what loads meanwhile does not disturb the form
         self.page.locator("#m-to").blur()
         expect(self.page.locator("#m-who")).to_have_value("Sam Miller")
 

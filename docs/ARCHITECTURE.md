@@ -85,7 +85,7 @@ instead of showing the page. Only a vault without Obsidian gets the plain text o
 | Add an own thought, to a source or on its own | ✓ | links it, never rewords it |
 | Doubt a statement | ✓ raises and settles it | checks it (inbox, `done`), never removes the marker |
 | Wait for a person | ✓ answer is stored under that person's name | attributes it to them |
-| Put many questions aside | ✓ (`park`), they come back as open | |
+| Put many questions aside | ✓ (`park`), they come back as open. Overdue ones only if nobody else owes the answer | |
 | Flag decision for review | | ✓ (`add --decision`) |
 
 ### Value stream: from question to settled knowledge

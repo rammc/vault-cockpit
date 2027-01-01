@@ -15,7 +15,8 @@ if "$python" -c 'import playwright' 2>/dev/null; then
     start "ui-$b-pages" env BROWSER=$b "$python" tests/ui/test_ui.py EveryPage
     start "ui-$b-use" env BROWSER=$b "$python" tests/ui/test_ui.py Answering InABrowser LookFirst
     start "ui-$b-day" env BROWSER=$b "$python" tests/ui/test_ui.py TheDay Doubting
-    start "ui-$b-find" env BROWSER=$b "$python" tests/ui/test_ui.py WaitingFor Finding WhatGoesWhere Fits
+    start "ui-$b-find" env BROWSER=$b "$python" tests/ui/test_ui.py WaitingFor Finding WhatGoesWhere
+    start "ui-$b-fits" env BROWSER=$b "$python" tests/ui/test_ui.py Fits
     start "ui-$b-mac" env BROWSER=$b "$python" tests/ui/test_ui.py InTheMacApp
   done
 else echo "skipped: the page in a browser (see docs/TESTING.md)"; fi
